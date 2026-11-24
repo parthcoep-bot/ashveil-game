@@ -346,17 +346,19 @@ export class WorldGenerator {
           // Terrain color variation
           groundTiles[ty][tx] = noise > 0.82 ? 2 : noise > 0.44 ? 1 : 0;
 
-          // Outer map boundary peaks (beyond 62,800 or under 1,200)
+          // Outer map boundary peaks (beyond 63,900 or under 64)
           const isNearBorder =
-            tileWorldX <= 960 || tileWorldX >= 63040 || tileWorldY <= 960 || tileWorldY >= 63040;
+            tileWorldX <= 64 || tileWorldX >= 63936 || tileWorldY <= 64 || tileWorldY >= 63936;
 
           if (isNearBorder) {
             // Check if near portal exit
             const nearPortal = mr.portalExits.some(p => Math.hypot(tileWorldX - p.x, tileWorldY - p.y) < 320);
             if (!nearPortal) solid = true;
           } else if (noise > 0.94) {
-            // Occasional boulder/ruin formation
-            solid = true;
+            // Occasional boulder/ruin formation (kept outside story zones 0..8000, 0..3000)
+            if (tileWorldX >= 8000 || tileWorldY >= 3000) {
+              solid = true;
+            }
           }
 
           // Shrines & Boss clearing

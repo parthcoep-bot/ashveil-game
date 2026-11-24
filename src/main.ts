@@ -31,6 +31,7 @@ import {
 import { drawMinimap, renderGame } from './renderer';
 import { ChunkManager } from './world/ChunkManager';
 import { QuestEngine } from './story/QuestEngine';
+import { StoryDirector } from './story/StoryDirector';
 import { ParrySystem } from './combat/ParrySystem';
 import { BossAIManager } from './combat/bosses/BossAI';
 import { InventoryManager, ALL_RELICS, DATASET_WEAPONS, DATASET_RECIPES, UPGRADE_CURVE } from './rpg/Inventory';
@@ -81,6 +82,7 @@ const state = {
   lanInfo: null as LanInfo | null,
   chunkManager: new ChunkManager(),
   questEngine: new QuestEngine(),
+  storyDirector: StoryDirector.get(),
   guiltRemnants: [] as GuiltRemnant[],
   hazardTimer: 0,
   tacticalPings: [] as TacticalPing[],
@@ -221,6 +223,19 @@ function performAction(player: Player, act: string, angle: number, extra?: any):
         player.atk * combo.dmgMult,
         activeEl
       );
+
+      if (state.storyDirector) {
+        const hitX = player.x + Math.cos(angle) * 55;
+        const hitY = player.y + Math.sin(angle) * 55;
+        const broke = state.storyDirector.hitWall(hitX, hitY, player.atk * combo.dmgMult);
+        if (broke) {
+          Sound.play('execute_slash');
+          state.camera.shake = 12;
+          spawnParticles(state.particles, hitX, hitY, '#d97706', 22, 180, 0.6);
+          addFloatText(state.floatTexts, hitX, hitY - 20, 'SECRET WALL SHATTERED!', '#fbbf24', 16);
+          net.broadcastWorldInteract({ type: 'break_wall', x: hitX, y: hitY });
+        }
+      }
 
       state.enemies.forEach(e => {
         if (e.dead) return;
@@ -417,6 +432,40 @@ function performAction(player: Player, act: string, angle: number, extra?: any):
       updateCoreSlotUI(player);
     }
   } else if (act === 'interact') {
+    // 1. Advance active story dialogue
+    if (state.storyDirector?.isDialogueActive()) {
+      state.storyDirector.advanceDialogue();
+      return;
+    }
+
+    // 2. StoryDirector interactables (Chests, Levers, NPCs, Lore Tablets)
+    if (state.storyDirector) {
+      const item = state.storyDirector.getNearbyInteractable(player.x, player.y, 90);
+      if (item) {
+        if (item.type === 'npc' || item.type === 'lore_tablet') {
+          if (item.storyEvent) state.storyDirector.triggerStoryEvent(item.storyEvent, player.heroId);
+        } else if (item.type === 'lever') {
+          const opened = state.storyDirector.pullLever(item.id);
+          if (opened) {
+            Sound.play('shrine');
+            showToast('⚙️ Heavy Iron Portcullis raised!', 'success');
+            addFloatText(state.floatTexts, item.x, item.y - 20, 'GATE OPENED', '#c8a45d', 15);
+            net.broadcastWorldInteract({ type: 'lever', id: item.id });
+          }
+        } else if (item.type === 'chest') {
+          const opened = state.storyDirector.openChest(item.id);
+          if (opened) {
+            Sound.play('shrine');
+            showToast(`🎁 Relic Chest Opened: ${item.reward || 'Ancient Spoils'}!`, 'success');
+            addFloatText(state.floatTexts, item.x, item.y - 20, `+${item.reward}`, '#fde047', 16);
+            net.broadcastWorldInteract({ type: 'chest', id: item.id, reward: item.reward });
+          }
+        }
+        return;
+      }
+    }
+
+    // 3. Shrines
     for (const sh of state.shrines) {
       if (Math.hypot(sh.x - player.x, sh.y - player.y) < 88) {
         player.hp = player.maxHp;
@@ -433,12 +482,24 @@ function performAction(player: Player, act: string, angle: number, extra?: any):
   }
 }
 
+// Wire world interaction network sync
+net.onWorldInteractSync = (data) => {
+  if (!state.storyDirector || !data) return;
+  if (data.type === 'lever') {
+    state.storyDirector.pullLever(data.id);
+  } else if (data.type === 'chest') {
+    state.storyDirector.openChest(data.id);
+  } else if (data.type === 'break_wall') {
+    state.storyDirector.hitWall(data.x, data.y, 999);
+  }
+};
+
 // =========================================================================
 // NETWORK EVENT HANDLERS
 // =========================================================================
 net.onPlayerJoined = (data) => {
   if (!state.players[data.id]) {
-    state.players[data.id] = createPlayerInstance(data.id, data.name, data.heroId, 32000 + (Math.random() - 0.5) * 80, 32000);
+    state.players[data.id] = createPlayerInstance(data.id, data.name, data.heroId, 420 + (Math.random() - 0.5) * 80, 900);
     showToast(`${data.name} joined Guild Starfall!`, 'success');
     updatePartyUI();
   }
@@ -576,6 +637,21 @@ function updateSimulation(dt: number) {
   const me = state.players[net.localId];
   if (!me) return;
 
+  // Local authoritative respawn check (prevents permanent 0 HP / death lock in all modes)
+  if (me.dead) {
+    me.respawnTimer -= dt;
+    if (me.respawnTimer <= 0) {
+      me.dead = false;
+      me.hp = me.maxHp;
+      me.mp = me.maxMp;
+      me.x = me.lastShrine?.x || 420;
+      me.y = me.lastShrine?.y || 900;
+      me.invuln = 2.5;
+      showToast('✦ Resurrected at Aether Shrine ✦', 'info');
+      Sound.play('shrine');
+    }
+  }
+
   // Local Movement & Inputs
   if (!me.dead) {
     const im = InputManager.get();
@@ -602,14 +678,24 @@ function updateSimulation(dt: number) {
     const ny = me.dashTime > 0 ? me.y + me.vy * dt : me.y + my * spd * dt;
     if (me.dashTime > 0) me.dashTime -= dt;
 
-    const canWalk = (wx: number, wy: number) => !state.chunkManager.isColliding(wx, wy);
-    if (canWalk(nx, ny)) {
-      me.x = nx;
-      me.y = ny;
-    } else if (canWalk(nx, me.y)) {
-      me.x = nx;
-    } else if (canWalk(me.x, ny)) {
-      me.y = ny;
+    // 1. Resolve against StoryDirector 2.5D stone walls & gates with smooth sliding
+    let resolvedX = nx;
+    let resolvedY = ny;
+    if (state.storyDirector) {
+      const res = state.storyDirector.resolveWallCollision(resolvedX, resolvedY, me.radius || 18);
+      resolvedX = res.x;
+      resolvedY = res.y;
+    }
+
+    // 2. Check world chunk collision with axis-independent sliding
+    const canWalk = (wx: number, wy: number) => !state.chunkManager.isColliding(wx, wy, me.radius || 18);
+    if (canWalk(resolvedX, resolvedY)) {
+      me.x = resolvedX;
+      me.y = resolvedY;
+    } else if (canWalk(resolvedX, me.y)) {
+      me.x = resolvedX;
+    } else if (canWalk(me.x, resolvedY)) {
+      me.y = resolvedY;
     }
 
     // Shared Cartography Update (broadcast newly revealed 256px cells)
@@ -633,14 +719,37 @@ function updateSimulation(dt: number) {
       }
     }
 
-    // Portal Prompt
+    // StoryDirector Tick & Zone Discovery
+    if (state.storyDirector) {
+      state.storyDirector.update(dt);
+      state.storyDirector.updateCurrentZone(me.x, me.y, (name) => {
+        showEpisodeBanner('ZONE ENTERED', name, 'VERDANT REACH • ACT I');
+      });
+      const tr = state.storyDirector.checkStoryTriggers(me.x, me.y);
+      if (tr) {
+        state.storyDirector.triggerStoryEvent(tr, me.heroId);
+      }
+    }
+
+    // Interaction Prompts (Story Director NPCs/Chests/Levers + World Portals)
+    const nearbyStoryItem = state.storyDirector?.getNearbyInteractable(me.x, me.y, 85);
     const nearbyPortal = state.chunkManager.getNearbyPortal(me.x, me.y, 90);
     const interactPromptEl = document.getElementById('interactPrompt');
     const interactLabelEl = document.getElementById('interactLabel');
-    if (nearbyPortal && interactPromptEl && interactLabelEl) {
-      interactPromptEl.classList.remove('hidden');
-      const targetR = MEGA_REALMS.find(r => r.id === nearbyPortal.toRealm);
-      interactLabelEl.textContent = `[E] Enter Portal to ${targetR?.name || 'New Realm'}`;
+    if (interactPromptEl && interactLabelEl) {
+      if (state.storyDirector?.isDialogueActive()) {
+        interactPromptEl.classList.remove('hidden');
+        interactLabelEl.textContent = '[F / Space] Advance Dialogue';
+      } else if (nearbyStoryItem) {
+        interactPromptEl.classList.remove('hidden');
+        interactLabelEl.textContent = `[F] ${nearbyStoryItem.prompt || 'Interact'}`;
+      } else if (nearbyPortal) {
+        interactPromptEl.classList.remove('hidden');
+        const targetR = MEGA_REALMS.find(r => r.id === nearbyPortal.toRealm);
+        interactLabelEl.textContent = `[F] Enter Portal to ${targetR?.name || 'New Realm'}`;
+      } else {
+        interactPromptEl.classList.add('hidden');
+      }
     }
 
     // Aiming (with Target Lock-On support)
@@ -668,14 +777,17 @@ function updateSimulation(dt: number) {
     if (mouse.down) queueOrExecuteAction('atk');
   }
 
-  // Smooth Camera Follow (biased toward locked target if active)
-  // Camera x/y = top-left corner of viewport in world space
-  // To center player: camera = player - half_viewport
+  // Smooth Camera Follow (Camera x/y = top-left corner; centers player: camera = player - half_viewport)
   const halfW = window.innerWidth / 2;
   const halfH = window.innerHeight / 2;
   let camTargetX = me.x - halfW;
   let camTargetY = me.y - halfH;
-  if (me.lockedTargetId) {
+
+  if (state.storyDirector && state.storyDirector.isCameraPanning()) {
+    const pan = state.storyDirector.cameraPan!;
+    camTargetX = pan.targetX - halfW;
+    camTargetY = pan.targetY - halfH;
+  } else if (me.lockedTargetId) {
     const lockEnemy = state.enemies.find(e => e.id === me.lockedTargetId && !e.dead);
     if (lockEnemy) {
       const lockCenterX = me.x + (lockEnemy.x - me.x) * 0.25;
@@ -684,10 +796,8 @@ function updateSimulation(dt: number) {
       camTargetY = lockCenterY - halfH;
     }
   }
-  // Clamp camera to world bounds so out-of-map areas never show
-  const WORLD_PX = 64000;
-  camTargetX = Math.max(0, Math.min(WORLD_PX - window.innerWidth, camTargetX));
-  camTargetY = Math.max(0, Math.min(WORLD_PX - window.innerHeight, camTargetY));
+
+  // Camera lerp (always smoothly centers the hero)
   state.camera.x += (camTargetX - state.camera.x) * Math.min(1, dt * 8);
   state.camera.y += (camTargetY - state.camera.y) * Math.min(1, dt * 8);
 
@@ -2266,17 +2376,31 @@ function startGame(mode: 'solo' | 'host' | 'client') {
   state.props = world.props;
   state.enemies = world.enemies;
 
+  // Add Oakhaven Courtyard Safe Shrine so environmental hazards never trigger in town
+  if (!state.shrines.some(s => s.id === 'shrine_oakhaven')) {
+    state.shrines.unshift({
+      id: 'shrine_oakhaven',
+      name: 'Oakhaven Bastion Shrine',
+      realmId: 'verdant',
+      x: 420,
+      y: 840,
+      radius: 32
+    });
+  }
+
   state.players = {};
   state.players[net.localId] = createPlayerInstance(
     net.localId,
     customName || HEROES[state.selectedHero].name,
     state.selectedHero,
-    32000,
-    32000
+    420,
+    900
   );
   const me = state.players[net.localId];
   me.hp = me.maxHp;
+  me.dead = false;
   me.soulIntegrity = 6;
+  me.lastShrine = { x: 420, y: 900 };
   state.camera.x = me.x - window.innerWidth / 2;
   state.camera.y = me.y - window.innerHeight / 2;
   state.started = true;
@@ -2368,18 +2492,43 @@ if (slotFlask) {
 
 setupInventoryModalTabs();
 
+// 1. Host Global Online Spire via PeerJS WebRTC (Free, zero-server)
+const btnHostGlobal = document.getElementById('btnHostGlobal');
+if (btnHostGlobal) {
+  btnHostGlobal.onclick = () => {
+    const st = document.getElementById('lobbyStatus')!;
+    st.textContent = 'Opening Global Online Spire via PeerJS WebRTC...';
+    const name = (document.getElementById('playerNameInput') as HTMLInputElement).value.trim();
+
+    net.hostGlobal(
+      name,
+      state.selectedHero,
+      (code) => {
+        startGame('host');
+        showToast(`✦ Global Spire Open! Room Code: ${code} ✦`, 'success');
+        document.getElementById('btnCopyInvite')?.classList.remove('hidden');
+      },
+      (err) => {
+        st.textContent = err;
+      }
+    );
+  };
+}
+
+// 2. Host Local Wi-Fi LAN Spire via Socket.io
 document.getElementById('btnHostCoop')!.onclick = () => {
   const st = document.getElementById('lobbyStatus')!;
   st.textContent = 'Opening LAN Spire on local port 3000...';
   const name = (document.getElementById('playerNameInput') as HTMLInputElement).value.trim();
 
-  net.host(
+  net.hostLan(
     name,
     state.selectedHero,
     (code) => {
       startGame('host');
       showToast(`LAN Spire Open! Code: ${code}`, 'success');
       document.getElementById('btnShowQr')!.classList.remove('hidden');
+      document.getElementById('btnCopyInvite')?.classList.remove('hidden');
 
       if (state.lanInfo) {
         (document.getElementById('qrImage') as HTMLImageElement).src = state.lanInfo.qrDataUrl;
@@ -2394,9 +2543,9 @@ document.getElementById('btnHostCoop')!.onclick = () => {
   );
 };
 
+// 3. Join Spire by 4-Digit Code (checks LAN first, then Global Online P2P)
 document.getElementById('btnJoinCoop')!.onclick = () => {
   const st = document.getElementById('lobbyStatus')!;
-  const targetHost = (document.getElementById('joinServerInput') as HTMLInputElement).value.trim();
   const code = (document.getElementById('joinCodeInput') as HTMLInputElement).value.trim();
   const name = (document.getElementById('playerNameInput') as HTMLInputElement).value.trim();
 
@@ -2405,21 +2554,71 @@ document.getElementById('btnJoinCoop')!.onclick = () => {
     return;
   }
 
-  st.textContent = 'Connecting to LAN Spire...';
-  net.join(
-    targetHost,
+  st.textContent = `Connecting to Spire ${code}...`;
+  net.joinSpire(
     code,
     name,
     state.selectedHero,
+    'auto',
     () => {
       startGame('client');
-      showToast(`Joined LAN Spire ${code}!`, 'success');
+      showToast(`Joined Spire ${code}!`, 'success');
+      document.getElementById('btnCopyInvite')?.classList.remove('hidden');
     },
     (err) => {
       st.textContent = err;
     }
   );
 };
+
+// 4. 1-Click Shareable Invite Link button in HUD
+const btnCopyInvite = document.getElementById('btnCopyInvite');
+if (btnCopyInvite) {
+  btnCopyInvite.onclick = () => {
+    const link = net.getInviteLink();
+    navigator.clipboard?.writeText(link).then(() => {
+      showToast('📋 1-Click Invite Link copied to clipboard! Send to friends.', 'success');
+    }).catch(() => {
+      prompt('Share this 1-click invite link:', link);
+    });
+  };
+}
+
+// 5. Detect 1-Click Invite in URL (?join=4821&net=p2p) on page load
+const urlParams = new URLSearchParams(window.location.search);
+const inviteCode = urlParams.get('join');
+if (inviteCode) {
+  const codeClean = inviteCode.trim();
+  const inputEl = document.getElementById('joinCodeInput') as HTMLInputElement;
+  if (inputEl) inputEl.value = codeClean;
+
+  const banner = document.getElementById('inviteBanner');
+  const codeSpan = document.getElementById('inviteBannerCode');
+  if (banner && codeSpan) {
+    codeSpan.textContent = codeClean;
+    banner.classList.remove('hidden');
+  }
+
+  const btnAutoJoin = document.getElementById('btnAutoJoinInvite');
+  if (btnAutoJoin) {
+    btnAutoJoin.onclick = () => {
+      const name = (document.getElementById('playerNameInput') as HTMLInputElement).value.trim();
+      net.joinSpire(
+        codeClean,
+        name,
+        state.selectedHero,
+        urlParams.get('net') === 'p2p' ? 'p2p' : 'auto',
+        () => {
+          startGame('client');
+          showToast(`Joined Friend's Spire ${codeClean}!`, 'success');
+        },
+        (err) => {
+          showToast(`Could not join Spire: ${err}`, 'danger');
+        }
+      );
+    };
+  }
+}
 
 document.getElementById('btnShowQr')!.onclick = () => {
   if (state.lanInfo && net.roomCode) {
@@ -2710,7 +2909,8 @@ function gameLoop(now: number) {
     tacticalPings: state.tacticalPings,
     rallyBeacons: state.rallyBeacons,
     roleObstacles: state.roleSystem.getObstaclesForRealm(state.chunkManager.currentRealmId),
-    starfallOverdriveCharge: state.starfallOverdriveCharge
+    starfallOverdriveCharge: state.starfallOverdriveCharge,
+    storyDirector: state.storyDirector
   });
 
   InputManager.get().postUpdate();

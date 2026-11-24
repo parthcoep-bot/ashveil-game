@@ -48,6 +48,7 @@ export class NetworkManager {
   public onRemoteRallyBeacon?: (data: RallyBeacon) => void;
   public onRemoteStarfallOverdrive?: (data: { charge: number; triggered: boolean }) => void;
   public onRemoteCoopVaultSync?: (data: CoopVaultDef) => void;
+  public onWorldInteractSync?: (data: any) => void;
 
   public async fetchLanInfo(): Promise<LanInfo | null> {
     try {
@@ -242,7 +243,10 @@ export class NetworkManager {
     this.socket.on('player_left', (data) => this.onPlayerLeft?.(data));
     this.socket.on('world_state', (payload) => this.onWorldState?.(payload));
     this.socket.on('remote_client_sync', (data) => this.onRemoteClientSync?.(data));
+    this.socket.on('client_pos', (data) => this.onRemoteClientSync?.(data));
     this.socket.on('remote_player_action', (data) => this.onRemoteAction?.(data));
+    this.socket.on('client_action', (data) => this.onRemoteAction?.(data));
+    this.socket.on('world_interact_sync', (data) => this.onWorldInteractSync?.(data));
     this.socket.on('cutin', (data) => this.onCutIn?.(data));
     this.socket.on('toast', (data) => this.onToast?.(data));
     this.socket.on('remote_cartography_reveal', (data) => this.onRemoteCartographyReveal?.(data));
@@ -303,6 +307,7 @@ export class NetworkManager {
     else if (type === 'remote_rally_beacon') this.onRemoteRallyBeacon?.(data);
     else if (type === 'remote_starfall_overdrive') this.onRemoteStarfallOverdrive?.(data);
     else if (type === 'remote_coop_vault_sync') this.onRemoteCoopVaultSync?.(data);
+    else if (type === 'world_interact_sync') this.onWorldInteractSync?.(data);
   }
 
   private broadcastPeerPacket(packet: any, excludePeerId?: string) {
@@ -408,6 +413,64 @@ export class NetworkManager {
     } else if (this.socket && this.socket.connected) {
       this.socket.emit('coop_vault_sync', vault);
     }
+  }
+
+  public broadcastWorldInteract(data: any) {
+    if (this.isPeerFallback) {
+      this.broadcastPeerPacket({ type: 'world_interact_sync', data });
+    } else if (this.socket && this.socket.connected) {
+      this.socket.emit('world_interact_sync', data);
+    }
+  }
+
+  public getInviteLink(): string {
+    if (!this.roomCode) return window.location.href;
+    const base = window.location.origin + window.location.pathname;
+    const netParam = this.isPeerFallback ? 'p2p' : 'socket';
+    return `${base}?join=${encodeURIComponent(this.roomCode)}&net=${netParam}`;
+  }
+
+  public hostGlobal(
+    playerName: string,
+    heroId: HeroId,
+    onReady: (code: string) => void,
+    onError: (err: string) => void
+  ) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    this.startPeerHostFallback(code, playerName, heroId, onReady, onError);
+  }
+
+  public hostLan(
+    playerName: string,
+    heroId: HeroId,
+    onReady: (code: string) => void,
+    onError: (err: string) => void
+  ) {
+    this.host(playerName, heroId, onReady, onError);
+  }
+
+  public joinSpire(
+    code: string,
+    playerName: string,
+    heroId: HeroId,
+    preferMode: 'auto' | 'socket' | 'p2p' = 'auto',
+    onSuccess: () => void,
+    onError: (err: string) => void
+  ) {
+    const cleanCode = code.trim();
+    if (preferMode === 'p2p') {
+      this.startPeerJoinFallback(cleanCode, playerName, heroId, onSuccess, onError);
+      return;
+    }
+    // Try LAN socket first, fallback to P2P automatically
+    this.join('', cleanCode, playerName, heroId, onSuccess, (err) => {
+      if (preferMode === 'auto') {
+        console.info('[Network] Socket join failed, trying P2P WebRTC fallback...');
+        this.startPeerJoinFallback(cleanCode, playerName, heroId, onSuccess, onError);
+      } else {
+        onError(err);
+      }
+    });
   }
 
   public isConnected(): boolean {

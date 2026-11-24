@@ -37,6 +37,7 @@ import { ELEMENTS, HEROES } from './heroes';
 import { OPEN_WORLD_REALMS } from './world/WorldGenerator';
 import { ChunkManager } from './world/ChunkManager';
 import { QuestEngine } from './story/QuestEngine';
+import { StoryDirector } from './story/StoryDirector';
 import assetsManifest from './data/assets_manifest.json';
 
 // ============================================================================
@@ -116,6 +117,7 @@ export interface RenderContext {
   rallyBeacons?: RallyBeacon[];
   roleObstacles?: RoleObstacle[];
   starfallOverdriveCharge?: number;
+  storyDirector?: StoryDirector;
 }
 
 interface WeaponTrailPoint {
@@ -231,6 +233,13 @@ export function renderGame(rc: RenderContext): void {
     chunkManager.renderActiveChunks(ctx, activeChunks, camera.x, camera.y, w, h, time);
   }
 
+  // Render Paved Roads & Lanterns
+  if (rc.storyDirector) {
+    rc.storyDirector.renderRoads(ctx, time);
+    rc.storyDirector.renderWalls(ctx, time);
+    rc.storyDirector.renderInteractables(ctx, time);
+  }
+
   // Guilt Remnants (Dropped on Death)
   if (guiltRemnants) {
     renderGuiltRemnants(ctx, guiltRemnants, time);
@@ -338,6 +347,9 @@ export function renderGame(rc: RenderContext): void {
   // 7. Quest & Story Cutscene Overlay
   if (questEngine) {
     questEngine.renderOverlay(ctx, w, h);
+  }
+  if (rc.storyDirector) {
+    rc.storyDirector.renderDialogueOverlay(ctx, w, h);
   }
 
   // 5. Update Minimap / World Radar
@@ -1261,11 +1273,10 @@ function renderDynamicLightingPass(
 
   // Player Halos
   Object.values(players).forEach(p => {
-    if (p.dead) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     const sx = (p.x - camera.x) * dpr;
     const sy = (p.y - camera.y) * dpr;
-    const radius = (240 + Math.sin(time * 3 + p.x) * 15) * dpr;
+    const radius = ((p.dead ? 160 : 240) + Math.sin(time * 3 + p.x) * 15) * dpr;
 
     const grad = lCtx.createRadialGradient(sx, sy, 10, sx, sy, radius);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
@@ -1281,6 +1292,7 @@ function renderDynamicLightingPass(
   lCtx.globalCompositeOperation = 'source-over';
 
   ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(lCanvas, 0, 0);
   ctx.restore();
 }

@@ -20,8 +20,14 @@ try {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
+
+// Health check endpoint for free cloud hosting (Render.com / Railway / Cloudflare)
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', activeRooms: rooms.size });
+});
 
 // Expose Master Data endpoint
 app.get('/api/master-data', (req, res) => {
@@ -195,70 +201,102 @@ io.on('connection', (socket) => {
   let currentRoom = null;
   let playerId = socket.id;
 
-  socket.on('create_room', (data, callback) => {
-    const code = data.code || String(Math.floor(1000 + Math.random() * 9000));
+  // 1. Host room (Supports both host_room and create_room)
+  const handleHost = (data, callback) => {
+    const code = (data && (data.code || data.roomCode)) || String(Math.floor(1000 + Math.random() * 9000));
     currentRoom = code;
     socket.join(code);
+    socket.data = socket.data || {};
+    socket.data.roomCode = code;
 
     const roomData = {
       code,
       hostId: socket.id,
+      hostName: (data && data.playerName) || (data && data.name) || 'Starfall Host',
+      realm: (data && data.realm) || 'Verdant Reach',
+      createdAt: Date.now(),
       players: new Map([[socket.id, {
         id: socket.id,
-        name: data.name,
-        heroId: data.heroId,
-        realmId: data.realmId || 'realm_01_verdant_reach',
-        x: data.x || 32000,
-        y: data.y || 32000
+        name: (data && data.playerName) || (data && data.name) || 'Starfall Host',
+        heroId: (data && data.heroId) || 'kaelen',
+        realmId: (data && data.realmId) || 'realm_01_verdant_reach',
+        x: (data && data.x) || 420,
+        y: (data && data.y) || 900,
+        isHost: true
       }]])
     };
     rooms.set(code, roomData);
 
-    if (callback) callback({ success: true, code, playerId: socket.id });
-    console.log(`[LAN Server] Room created: ${code} by ${data.name} (${socket.id})`);
-  });
+    const lanIp = getLocalLanIp();
+    const resPayload = {
+      ok: true,
+      success: true,
+      code,
+      playerId: socket.id,
+      hostId: socket.id,
+      lanUrl: `http://${lanIp}:${PORT}`
+    };
+    if (callback) callback(resPayload);
+    console.log(`[LAN Server] Room created: ${code} by ${roomData.hostName} (${socket.id})`);
+  };
 
+  socket.on('host_room', handleHost);
+  socket.on('create_room', handleHost);
+
+  // 2. Join room
   socket.on('join_room', (data, callback) => {
-    const cleanCode = String(data.code).trim();
+    const cleanCode = String((data && (data.code || data.roomCode)) || '').trim();
     const room = rooms.get(cleanCode);
 
     if (!room) {
-      if (callback) callback({ success: false, error: 'Spire Room not found on LAN.' });
+      if (callback) callback({ ok: false, success: false, error: 'Spire Room not found on this server.' });
       return;
     }
 
     if (room.players.size >= 6) {
-      if (callback) callback({ success: false, error: 'Spire Room is full (6/6 Heroes).' });
+      if (callback) callback({ ok: false, success: false, error: 'Spire Room is full (6/6 Heroes).' });
       return;
     }
 
     currentRoom = cleanCode;
     socket.join(cleanCode);
-    room.players.set(socket.id, {
-      id: socket.id,
-      name: data.name,
-      heroId: data.heroId,
-      realmId: data.realmId || 'realm_01_verdant_reach',
-      x: data.x || 32000,
-      y: data.y || 32000
-    });
+    socket.data = socket.data || {};
+    socket.data.roomCode = cleanCode;
 
-    // Notify room host of new player
-    socket.to(cleanCode).emit('player_joined', {
+    const pName = (data && (data.playerName || data.name)) || 'Starfall Ally';
+    const hero = (data && data.heroId) || 'sylphie';
+    const playerObj = {
       id: socket.id,
-      name: data.name,
-      heroId: data.heroId,
-      realmId: data.realmId || 'realm_01_verdant_reach'
-    });
+      name: pName,
+      heroId: hero,
+      realmId: (data && data.realmId) || 'realm_01_verdant_reach',
+      x: (data && data.x) || 420,
+      y: (data && data.y) || 900,
+      isHost: false
+    };
+    room.players.set(socket.id, playerObj);
 
-    if (callback) callback({ success: true, code: cleanCode, playerId: socket.id });
-    console.log(`[LAN Server] Player ${data.name} joined room ${cleanCode}`);
+    // Notify room of new player
+    socket.to(cleanCode).emit('player_joined', playerObj);
+
+    if (callback) {
+      callback({
+        ok: true,
+        success: true,
+        code: cleanCode,
+        playerId: socket.id,
+        hostId: room.hostId,
+        players: Object.fromEntries(room.players)
+      });
+    }
+    console.log(`[LAN Server] Player ${pName} joined room ${cleanCode}`);
   });
 
-  // Client position & realm sync
-  socket.on('client_sync', (data) => {
-    if (!currentRoom) return;
-    const room = rooms.get(currentRoom);
+  // Client position sync (both client_pos and client_sync)
+  const handleClientPos = (data) => {
+    const code = (socket.data && socket.data.roomCode) || currentRoom;
+    if (!code) return;
+    const room = rooms.get(code);
     if (room && room.players.has(socket.id)) {
       const p = room.players.get(socket.id);
       if (data.x !== undefined) p.x = data.x;
@@ -266,14 +304,38 @@ io.on('connection', (socket) => {
       if (data.realmId) p.realmId = data.realmId;
     }
 
-    socket.to(currentRoom).emit('remote_client_sync', {
-      id: socket.id,
-      ...data
-    });
+    socket.to(code).volatile.emit('client_pos', { id: socket.id, ...data });
+    socket.to(code).volatile.emit('remote_client_sync', { id: socket.id, ...data });
+  };
+  socket.on('client_pos', handleClientPos);
+  socket.on('client_sync', handleClientPos);
+
+  // Client action (both client_action and player_action)
+  const handleClientAction = (data) => {
+    const code = (socket.data && socket.data.roomCode) || currentRoom;
+    if (!code) return;
+    socket.to(code).emit('client_action', { id: socket.id, ...data });
+    socket.to(code).emit('remote_player_action', { id: socket.id, ...data });
+  };
+  socket.on('client_action', handleClientAction);
+  socket.on('player_action', handleClientAction);
+
+  // Broadcast events (Sakuga cut-ins, banners, toasts)
+  socket.on('broadcast_event', (payload) => {
+    const code = (socket.data && socket.data.roomCode) || currentRoom;
+    if (!code) return;
+    socket.to(code).emit('broadcast_event', payload);
+  });
+
+  // World interactions (Gates, Levers, Secret Walls)
+  socket.on('world_interact_sync', (syncData) => {
+    const code = (socket.data && socket.data.roomCode) || currentRoom;
+    if (!code) return;
+    socket.to(code).emit('world_interact_sync', syncData);
   });
 
   // Host authoritative world state sync with Interest Management (1600px radius filter)
-  socket.on('host_world_state', (payload) => {
+  const handleWorldState = (payload) => {
     if (!currentRoom) return;
     const room = rooms.get(currentRoom);
     if (!room) return;
@@ -336,7 +398,9 @@ io.on('connection', (socket) => {
         pickups: nearbyPickups
       });
     }
-  });
+  };
+  socket.on('world_state', handleWorldState);
+  socket.on('host_world_state', handleWorldState);
 
   // Actions: attack, dash, skill, ult, core_swap, interact
   socket.on('player_action', (data) => {

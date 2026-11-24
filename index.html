@@ -7,6 +7,14 @@
   <title>Aetheria: Shattered Spire — 2D Anime Co-op Action RPG</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Socket.io & PeerJS for Play-Anywhere Multiplayer (LAN + Global Online P2P) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    if (typeof io === 'undefined') {
+      document.write('<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"><\/script>');
+    }
+  </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,6 +338,17 @@
       <!-- 6 Heroes Grid -->
       <div id="heroGrid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 mb-5"></div>
 
+      <!-- 1-Click Invite Auto-Join Banner -->
+      <div id="inviteBanner" class="hidden mb-4 p-3 rounded-xl bg-gradient-to-r from-amber-950/80 to-purple-950/80 border border-amber-400/60 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-anime text-amber-300 font-bold">✦ INVITATION DETECTED ✦</div>
+          <div id="inviteBannerText" class="text-xs text-slate-200">You were invited to Spire <span id="inviteBannerCode" class="text-emerald-400 font-mono font-bold">----</span></div>
+        </div>
+        <button id="btnAutoJoinInvite" class="aether-btn px-4 py-2 rounded-lg font-anime text-xs font-bold text-amber-200 border-amber-400/80">
+          JOIN FRIEND'S SPIRE NOW
+        </button>
+      </div>
+
       <!-- Play Modes -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 border-t border-cyan-400/20">
         <!-- Solo Mode -->
@@ -345,39 +364,44 @@
           </button>
         </div>
 
-        <!-- Host Offline LAN Room -->
+        <!-- Host Multiplayer (Global Online or Wi-Fi LAN) -->
         <div class="bg-slate-950/60 border border-sky-400/25 rounded-xl p-3.5 flex flex-col justify-between">
           <div>
-            <div class="font-anime text-sky-300 text-sm font-bold mb-1">Host Offline LAN Spire</div>
-            <p class="text-xs text-slate-400 mb-2">Host a zero-lag room on your Wi-Fi router. Generates a QR Code for
-              phone/laptop instant scan.</p>
+            <div class="font-anime text-sky-300 text-sm font-bold mb-1">Host Multiplayer Spire</div>
+            <p class="text-xs text-slate-400 mb-2">Host for friends anywhere in the world (Global P2P) or same Wi-Fi router (LAN).</p>
             <div id="lanIpBadge"
-              class="text-[11px] text-cyan-300 font-mono bg-sky-950/40 px-2 py-1 rounded border border-sky-400/30 mb-3 truncate">
-              Detecting Local LAN IP...
+              class="text-[11px] text-cyan-300 font-mono bg-sky-950/40 px-2 py-1 rounded border border-sky-400/30 mb-2 truncate">
+              Detecting LAN / Global signaling...
             </div>
           </div>
-          <button id="btnHostCoop"
-            class="w-full py-2.5 rounded-xl font-anime text-sm font-bold tracking-wider bg-sky-900/70 hover:bg-sky-800/80 border border-sky-400/60 text-sky-100 transition">
-            HOST LAN SPIRE
-          </button>
+          <div class="space-y-2 mt-1">
+            <button id="btnHostGlobal"
+              class="w-full py-2 rounded-xl font-anime text-xs font-bold tracking-wider bg-gradient-to-r from-purple-900/80 to-indigo-900/80 hover:from-purple-800 hover:to-indigo-800 border border-purple-400/60 text-purple-100 transition shadow-sm">
+              🌐 HOST GLOBAL ONLINE SPIRE
+            </button>
+            <button id="btnHostCoop"
+              class="w-full py-2 rounded-xl font-anime text-xs font-bold tracking-wider bg-sky-900/70 hover:bg-sky-800/80 border border-sky-400/60 text-sky-100 transition">
+              📡 HOST LOCAL WI-FI LAN
+            </button>
+          </div>
         </div>
 
-        <!-- Join LAN Room -->
+        <!-- Join Spire by 4-Digit Code -->
         <div class="bg-slate-950/60 border border-emerald-400/25 rounded-xl p-3.5 flex flex-col justify-between">
           <div>
-            <div class="font-anime text-emerald-300 text-sm font-bold mb-1">Join Friend's LAN Spire</div>
+            <div class="font-anime text-emerald-300 text-sm font-bold mb-1">Join by 4-Digit Code</div>
             <div id="lanRoomsContainer" class="hidden mb-2">
               <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">Active Rooms on Same Wi-Fi:</span>
               <div id="lanRoomsList" class="space-y-1 max-h-20 overflow-y-auto pr-1"></div>
             </div>
             <input id="joinServerInput" type="text" placeholder="Host IP (Optional e.g. 192.168.1.5:3000)"
-              class="w-full bg-slate-950/90 border border-emerald-400/40 rounded-lg px-2.5 py-1 text-xs text-emerald-100 focus:outline-none focus:border-emerald-300 mb-2" />
+              class="hidden w-full bg-slate-950/90 border border-emerald-400/40 rounded-lg px-2.5 py-1 text-xs text-emerald-100 focus:outline-none focus:border-emerald-300 mb-2" />
             <input id="joinCodeInput" type="text" maxlength="6" placeholder="4-DIGIT CODE (e.g. 5920)"
-              class="w-full bg-slate-950/90 border border-emerald-400/40 rounded-lg px-3 py-1.5 text-sm text-emerald-100 uppercase tracking-widest focus:outline-none focus:border-emerald-300 mb-3" />
+              class="w-full bg-slate-950/90 border border-emerald-400/40 rounded-lg px-3 py-2 text-base text-emerald-200 text-center font-mono font-bold uppercase tracking-widest focus:outline-none focus:border-emerald-300 mb-2 shadow-inner" />
           </div>
           <button id="btnJoinCoop"
             class="w-full py-2.5 rounded-xl font-anime text-sm font-bold tracking-wider bg-emerald-900/70 hover:bg-emerald-800/80 border border-emerald-400/60 text-emerald-100 transition">
-            JOIN LAN SPIRE
+            JOIN SPIRE (ONLINE / LAN)
           </button>
         </div>
       </div>
@@ -468,10 +492,17 @@
         </div>
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
           <span id="netModeLabel" class="text-slate-300 font-semibold text-[11px]">Guild Starfall</span>
-          <button id="btnShowQr"
-            class="hidden text-[10px] bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 px-2 py-0.5 rounded-md">
-            LAN QR 📱
-          </button>
+          <div class="flex items-center gap-1">
+            <button id="btnCopyInvite"
+              class="hidden text-[10px] bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 px-2 py-0.5 rounded-md flex items-center gap-0.5"
+              title="Copy 1-Click Shareable Invite Link">
+              🔗 LINK
+            </button>
+            <button id="btnShowQr"
+              class="hidden text-[10px] bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 px-2 py-0.5 rounded-md">
+              LAN QR 📱
+            </button>
+          </div>
         </div>
         <div id="partyList" class="mt-1 flex flex-col gap-0.5 text-[11px] text-slate-300"></div>
       </div>

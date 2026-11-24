@@ -1696,10 +1696,10 @@
         if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
         else if (Math.abs(padState.moveX) > 0 || Math.abs(padState.moveY) > 0) { mx = padState.moveX; my = padState.moveY; }
         else {
-          if (downCodes.has('KeyW') || downCodes.has('ArrowUp') || downKeys.has('w')) my -= 1;
-          if (downCodes.has('KeyS') || downCodes.has('ArrowDown') || downKeys.has('s')) my += 1;
-          if (downCodes.has('KeyA') || downCodes.has('ArrowLeft') || downKeys.has('a')) mx -= 1;
-          if (downCodes.has('KeyD') || downCodes.has('ArrowRight') || downKeys.has('d')) mx += 1;
+          if (downCodes.has('KeyW') || downCodes.has('ArrowUp') || downKeys.has('w') || downKeys.has('arrowup')) my -= 1;
+          if (downCodes.has('KeyS') || downCodes.has('ArrowDown') || downKeys.has('s') || downKeys.has('arrowdown')) my += 1;
+          if (downCodes.has('KeyA') || downCodes.has('ArrowLeft') || downKeys.has('a') || downKeys.has('arrowleft')) mx -= 1;
+          if (downCodes.has('KeyD') || downCodes.has('ArrowRight') || downKeys.has('d') || downKeys.has('arrowright')) mx += 1;
         }
         const mag = Math.hypot(mx, my);
         if (mag > 0.05) { mx /= Math.max(1, mag); my /= Math.max(1, mag); me.anim += dt * 11; }
@@ -1887,6 +1887,13 @@
         this.canvas.width = Math.floor(this.width * this.dpr); this.canvas.height = Math.floor(this.height * this.dpr);
         this.lightCvs.width = Math.max(1, Math.floor(this.width * 0.5));
         this.lightCvs.height = Math.max(1, Math.floor(this.height * 0.5));
+        const rawDpr = window.devicePixelRatio || 1;
+        if (rawDpr < 0.95) {
+          const uiScale = Math.min(2.5, 1 / rawDpr);
+          document.documentElement.style.setProperty('--ui-scale', uiScale.toFixed(2));
+        } else {
+          document.documentElement.style.setProperty('--ui-scale', '1');
+        }
       }
       hash(x, y) {
         let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);

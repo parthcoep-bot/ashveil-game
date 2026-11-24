@@ -1,0 +1,6 @@
+AETHERIA: SHATTERED SPIRE — OPEN-SOURCE & CREATIVE COMMONS CREDITS
+- Icons: Game-icons.net (CC-BY 3.0)
+- UI & Particles: Kenney.nl (CC0)
+- Audio / SFX: Sonniss GDC Audio Bundles, Tallbeard Studios (CC0), OpenGameArt contributors
+- Real-Human Voice Cast: Casting Call Club / itch.io / OpenGameArt VAs (CC0 & CC-BY)
+- Open-Source Engine Libraries: PixiJS (MIT), Howler.js (MIT), nipplejs (MIT), Socket.io (MIT)

@@ -1,0 +1,32 @@
+{
+  "name": "aetheria-shattered-spire",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "server": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@types/howler": "^2.2.13",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "howler": "^2.2.4",
+    "nipplejs": "^1.0.4",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.4",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aetheria: Shattered Spire — 2D Anime Co-op Action RPG</title>
+  <!-- Tailwind CSS for responsive Anime-RPG HUD & Modals -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for zero-backend WebRTC P2P Multiplayer (Same Wi-Fi & Online) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Fonts: Cinzel for Arc Titles & Anime Banners, Inter for crisp HUD -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060913;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    .font-anime {
+      font-family: 'Cinzel', serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #060913;
+      cursor: crosshair;
+    }
+
+    /* Glassmorphic Aether Panels */
+    .aether-panel {
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.9) 0%, rgba(7, 11, 22, 0.95) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .aether-btn {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      transition: all 0.15s ease;
+    }
+    .aether-btn:hover {
+      border-color: #fde047;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+    }
+    .aether-btn:active { transform: scale(0.97); }
+
+    .hero-card {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.18s ease;
+    }
+    .hero-card:hover {
+      border-color: rgba(56, 189, 248, 0.7);
+      transform: translateY(-2px);
+    }
+    .hero-card.selected {
+      border-color: #fde047;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.25);
+    }
+
+    /* Sakuga Link Art Split-Screen Cut-In Animation */
+    @keyframes sakugaSlide {
+      0% { opacity: 0; transform: scale(1.15) skewX(-10deg); }
+      15% { opacity: 1; transform: scale(1) skewX(-6deg); }
+      82% { opacity: 1; transform: scale(1) skewX(-6deg); }
+      100% { opacity: 0; transform: scale(0.95) translateX(40px) skewX(-10deg); }
+    }
+    .sakuga-active {
+      animation: sakugaSlide 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Anime Episode Title Card Animation */
+    @keyframes episodeFade {
+      0% { opacity: 0; transform: translateY(10px); }
+      15% { opacity: 1; transform: translateY(0); }
+      85% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-8px); }
+    }
+    .episode-banner {
+      animation: episodeFade 3.6s ease forwards;
+    }
+
+    /* Soul Fracture Diamond Bars */
+    .soul-gem {
+      width: 13px;
+      height: 13px;
+      transform: rotate(45deg);
+      border: 1.5px solid #38bdf8;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+      transition: all 0.25s ease;
+    }
+    .soul-gem.fractured {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.45);
+      box-shadow: none;
+    }
+
+    /* Mobile Touch Controls */
+    .touch-btn {
+      background: radial-gradient(circle at 30% 30%, rgba(30, 41, 59, 0.88), rgba(9, 13, 24, 0.94));
+      border: 2px solid rgba(56, 189, 248, 0.6);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .touch-btn:active { transform: scale(0.9); border-color: #fde047; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.8); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.4); border-radius: 99px; }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       MAIN 2D ANIME CANVAS
+       ========================================================================= -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- =========================================================================
+       ANIME "SAKUGA" LINK ART SPLIT-SCREEN CUT-IN OVERLAY
+       ========================================================================= -->
+  <div id="sakugaOverlay" class="pointer-events-none fixed inset-0 z-40 hidden flex items-center justify-center overflow-hidden">
+    <div id="sakugaCard" class="w-full max-w-4xl mx-4 py-5 px-6 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-slate-950/95 border-y-2 border-amber-300 shadow-[0_0_50px_rgba(56,189,248,0.65)]">
+      <div class="flex items-center justify-between gap-4">
+        <div id="sakugaLeft" class="flex-1 text-left border-l-4 pl-3">
+          <div id="sakugaHero1" class="font-anime text-lg sm:text-2xl font-black tracking-wider">KAELEN</div>
+          <div id="sakugaEl1" class="text-[11px] uppercase tracking-widest opacity-80">ASTRAL</div>
+        </div>
+        <div class="text-center px-3">
+          <div class="text-[10px] sm:text-xs uppercase tracking-[0.3em] text-amber-300 font-bold">✦ LINK ART RESONANCE ✦</div>
+          <div id="sakugaTitle" class="font-anime text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-white to-cyan-300 drop-shadow">
+            CRIMSON TEMPEST
+          </div>
+        </div>
+        <div id="sakugaRight" class="flex-1 text-right border-r-4 pr-3">
+          <div id="sakugaHero2" class="font-anime text-lg sm:text-2xl font-black tracking-wider">SYLPHIE</div>
+          <div id="sakugaEl2" class="text-[11px] uppercase tracking-widest opacity-80">GALE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       EPISODIC ARC TITLE CARD OVERLAY
+       ========================================================================= -->
+  <div id="episodeOverlay" class="pointer-events-none fixed inset-0 z-40 hidden flex items-center justify-center">
+    <div id="episodeCard" class="w-full py-7 bg-gradient-to-r from-transparent via-slate-950/90 to-transparent border-y border-cyan-400/40 text-center px-4">
+      <div id="episodeArc" class="text-xs sm:text-sm tracking-[0.35em] text-cyan-300 uppercase font-semibold mb-1">ARC I — EPISODE 01</div>
+      <div id="episodeTitle" class="font-anime text-2xl sm:text-5xl font-black tracking-wider text-amber-200 drop-shadow-[0_0_24px_rgba(253,224,71,0.45)]">
+        THE SKY THAT FORGOT HOW TO FALL
+      </div>
+      <div id="episodeSub" class="text-xs sm:text-sm text-slate-300 mt-1.5 tracking-widest">VERDANT REACH • LVL 1–15</div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TOAST NOTIFICATIONS (Replaces alert/confirm)
+       ========================================================================= -->
+  <div id="toastStack" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- =========================================================================
+       TITLE SCREEN & 6-HERO LOBBY (GUILD STARFALL)
+       ========================================================================= -->
+  <div id="lobbyOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="aether-panel rounded-2xl w-full max-w-5xl p-4 sm:p-7 my-auto max-h-[95vh] overflow-y-auto">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] tracking-widest uppercase mb-2">
+          ✦ Playable Anime Co-op Action RPG • 7 Realms • 1–6 Players ✦
+        </div>
+        <h1 class="font-anime text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-cyan-200 via-sky-300 to-amber-300 tracking-wider">
+          AETHERIA: SHATTERED SPIRE
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Elemental Resonance • Link Art Cut-Ins • Soul Fracture System • Same Wi-Fi & Online Co-op
+        </p>
+      </div>
+
+      <!-- Hero Selection Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Select Your Guild Starfall Hero</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Callsign:</span>
+          <input id="playerNameInput" type="text" maxlength="14" placeholder="Auto (Hero Name)"
+            class="bg-slate-950/80 border border-cyan-400/40 rounded-lg px-3 py-1.5 text-sm text-cyan-100 focus:outline-none focus:border-amber-300 w-44" />
+        </div>
+      </div>
+
+      <!-- 6 Heroes Grid -->
+      <div id="heroGrid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 mb-5"></div>
+
+      <!-- Play Modes -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 border-t border-cyan-400/20">
+        <!-- Solo + AI Starfall Guild -->
+        <div class="bg-slate-950/60 border border-cyan-400/25 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="font-anime text-amber-300 text-sm font-bold mb-1">Solo / Starfall AI Guild</div>
+            <p class="text-xs text-slate-400 mb-3">Launch immediately. Summon the other 5 Starfall heroes as AI allies to trigger Link Arts.</p>
+          </div>
+          <button id="btnStartSolo" class="aether-btn w-full py-2.5 rounded-xl font-anime text-sm font-bold tracking-wider">
+            ENTER AETHERIA
+          </button>
+        </div>
+
+        <!-- Host Co-op -->
+        <div class="bg-slate-950/60 border border-sky-400/25 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="font-anime text-sky-300 text-sm font-bold mb-1">Host Co-op Spire (2–6P)</div>
+            <p class="text-xs text-slate-400 mb-3">Play on the same Wi-Fi or online. Generates a 4-digit Spire Code for your friends.</p>
+          </div>
+          <button id="btnHostCoop" class="w-full py-2.5 rounded-xl font-anime text-sm font-bold tracking-wider bg-sky-900/70 hover:bg-sky-800/80 border border-sky-400/60 text-sky-100 transition">
+            HOST SPIRE
+          </button>
+        </div>
+
+        <!-- Join Co-op -->
+        <div class="bg-slate-950/60 border border-emerald-400/25 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="font-anime text-emerald-300 text-sm font-bold mb-1">Join Friend's Spire</div>
+            <input id="joinCodeInput" type="text" maxlength="6" placeholder="SPIRE CODE (e.g. 5920)"
+              class="w-full bg-slate-950/90 border border-emerald-400/40 rounded-lg px-3 py-1.5 text-sm text-emerald-100 uppercase tracking-widest focus:outline-none focus:border-emerald-300 mb-3" />
+          </div>
+          <button id="btnJoinCoop" class="w-full py-2.5 rounded-xl font-anime text-sm font-bold tracking-wider bg-emerald-900/70 hover:bg-emerald-800/80 border border-emerald-400/60 text-emerald-100 transition">
+            JOIN SPIRE
+          </button>
+        </div>
+      </div>
+
+      <div id="lobbyStatus" class="text-center text-xs text-amber-300 mt-3 min-h-[16px]"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       IN-GAME ANIME HUD OVERLAY
+       ========================================================================= -->
+  <div id="hudOverlay" class="fixed inset-0 pointer-events-none z-30 hidden">
+
+    <!-- TOP-LEFT: Hero Vitals, Soul Fracture Gauge & Party -->
+    <div class="absolute top-3 left-3 flex flex-col gap-2 pointer-events-auto max-w-[270px] sm:max-w-[310px]">
+      <div class="aether-panel rounded-xl p-2.5 sm:p-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="hudHeroIcon" class="text-xl">⚔️</span>
+            <div class="truncate">
+              <div id="hudHeroName" class="font-anime text-xs sm:text-sm font-bold text-amber-200 truncate">Kaelen</div>
+              <div id="hudHeroSub" class="text-[10px] text-cyan-300">Lv. 1 • Spatial Duelist</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 bg-amber-500/15 border border-amber-400/40 px-2 py-0.5 rounded-full" title="Realm Wardens Defeated">
+            <span class="text-xs">🔱</span>
+            <span id="hudSealsCount" class="text-xs font-bold text-amber-300">0/6</span>
+          </div>
+        </div>
+
+        <!-- HP Bar -->
+        <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10 mb-1 relative">
+          <div id="hudHpBar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-150" style="width:100%"></div>
+          <span id="hudHpText" class="absolute inset-0 text-[9px] font-bold text-white flex items-center justify-center drop-shadow">180 / 180</span>
+        </div>
+
+        <!-- Aether / Stamina Bar -->
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-white/10 mb-1.5 relative">
+          <div id="hudMpBar" class="h-full bg-gradient-to-r from-sky-600 to-cyan-300 transition-all duration-150" style="width:100%"></div>
+          <span id="hudMpText" class="absolute inset-0 text-[8px] font-bold text-white flex items-center justify-center drop-shadow">100 / 100</span>
+        </div>
+
+        <!-- Soul Fracture Integrity Gauge (6 Bars) -->
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Soul Integrity</span>
+          <div id="soulGemsRow" class="flex items-center gap-2 pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Calamity Gauge + Connected Guild Party -->
+      <div class="aether-panel rounded-xl px-2.5 py-2 text-xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] uppercase tracking-wider text-rose-300 font-semibold">Zone Calamity</span>
+          <span id="calamityPct" class="text-[10px] text-rose-200 font-bold">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mb-2">
+          <div id="calamityBar" class="h-full bg-gradient-to-r from-amber-500 to-rose-600 transition-all duration-300" style="width:0%"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <span id="netModeLabel" class="text-slate-300 font-semibold text-[11px]">Guild Starfall</span>
+          <button id="btnCopyCode" class="hidden text-[10px] bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 px-2 py-0.5 rounded-md">
+            Code: <span id="roomCodeVal" class="font-bold tracking-widest">----</span> 📋
+          </button>
+        </div>
+        <div id="partyList" class="mt-1 flex flex-col gap-0.5 text-[11px] text-slate-300"></div>
+      </div>
+    </div>
+
+    <!-- TOP-CENTER: Current Realm Pill & Boss Health Bar -->
+    <div class="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center w-[88vw] max-w-lg pointer-events-none">
+      <div id="realmPill" class="px-4 py-1 rounded-full bg-slate-950/75 border border-cyan-400/35 font-anime text-[11px] sm:text-xs tracking-[0.2em] text-cyan-200 uppercase mb-2">
+        Verdant Reach
+      </div>
+
+      <!-- Active Boss HUD -->
+      <div id="bossHud" class="w-full aether-panel rounded-xl px-4 py-2.5 hidden">
+        <div class="flex justify-between items-baseline mb-1">
+          <span id="bossNameText" class="font-anime text-xs sm:text-sm font-bold text-amber-300 tracking-wider">SYLVANUS</span>
+          <span id="bossMetaText" class="text-[10px] text-cyan-300 uppercase tracking-widest font-semibold"></span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-amber-400/40 relative">
+          <div id="bossHpBar" class="h-full bg-gradient-to-r from-rose-700 via-red-500 to-amber-400 transition-all duration-100" style="width:100%"></div>
+          <span id="bossHpNum" class="absolute inset-0 text-[10px] font-bold text-white flex items-center justify-center drop-shadow"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT: Minimap & Action Utilities -->
+    <div class="absolute top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="aether-panel rounded-xl p-1.5">
+        <canvas id="minimapCanvas" width="132" height="132" class="rounded-lg block w-24 h-24 sm:w-32 sm:h-32 cursor-pointer" title="World Atlas (M)"></canvas>
+      </div>
+      <div class="flex flex-wrap justify-end gap-1.5 max-w-[175px]">
+        <button id="btnMap" class="aether-btn px-2.5 py-1.5 rounded-lg text-xs" title="7-Realm Atlas (M)">🗺️</button>
+        <button id="btnJournal" class="aether-btn px-2.5 py-1.5 rounded-lg text-xs" title="Story & Link Arts Guide (J)">📖</button>
+        <button id="btnSummonGuild" class="aether-btn px-2.5 py-1.5 rounded-lg text-xs" title="Summon/Dismiss Starfall AI Party">🤖</button>
+        <button id="btnAudio" class="aether-btn px-2.5 py-1.5 rounded-lg text-xs" title="Toggle Sound">🔊</button>
+        <button id="btnTouch" class="aether-btn px-2.5 py-1.5 rounded-lg text-xs" title="Toggle Mobile Controls">📱</button>
+      </div>
+    </div>
+
+    <!-- FLOATING INTERACT PROMPT -->
+    <div id="interactPrompt" class="hidden absolute bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 pointer-events-auto">
+      <button id="btnInteract" class="aether-btn px-4 py-2 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 animate-bounce">
+        <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">F</span>
+        <span id="interactLabel">Rest at Aether Shrine</span>
+      </button>
+    </div>
+
+    <!-- DESKTOP SKILL ACTION BAR -->
+    <div id="desktopSkillBar" class="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 items-center gap-2.5 aether-panel px-4 py-2.5 rounded-2xl pointer-events-auto">
+      <div class="relative w-12 h-12 rounded-xl bg-slate-950/80 border border-cyan-400/40 flex flex-col items-center justify-center">
+        <span class="text-lg">⚔️</span>
+        <span class="text-[9px] text-slate-300 font-bold">LMB</span>
+      </div>
+      <div class="relative w-12 h-12 rounded-xl bg-slate-950/80 border border-emerald-400/40 flex flex-col items-center justify-center">
+        <span class="text-lg">💨</span>
+        <span class="text-[9px] text-emerald-300 font-bold">SPACE</span>
+        <div id="cdDash" class="absolute inset-0 bg-slate-950/80 rounded-xl hidden items-center justify-center text-xs font-bold text-white"></div>
+      </div>
+      <div class="relative w-12 h-12 rounded-xl bg-slate-950/80 border border-violet-400/50 flex flex-col items-center justify-center" title="Signature Skill (Q)">
+        <span id="iconSkillQ" class="text-lg">✨</span>
+        <span class="text-[9px] text-violet-300 font-bold">Q</span>
+        <div id="cdSkill" class="absolute inset-0 bg-slate-950/80 rounded-xl hidden items-center justify-center text-xs font-bold text-white"></div>
+      </div>
+      <div class="relative w-12 h-12 rounded-xl bg-slate-950/80 border border-amber-300/70 flex flex-col items-center justify-center" title="Ultimate Art (E)">
+        <span id="iconUltE" class="text-lg">🌟</span>
+        <span class="text-[9px] text-amber-300 font-bold">E (ULT)</span>
+        <div id="cdUlt" class="absolute inset-0 bg-slate-950/80 rounded-xl hidden items-center justify-center text-xs font-bold text-white"></div>
+      </div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div id="touchControls" class="hidden">
+      <div id="joystickZone" class="fixed bottom-5 left-5 w-36 h-36 rounded-full bg-white/5 border border-cyan-300/30 pointer-events-auto flex items-center justify-center">
+        <div id="joystickKnob" class="w-14 h-14 rounded-full bg-cyan-300/35 border-2 border-cyan-300/80 shadow-lg pointer-events-none"></div>
+      </div>
+      <div class="fixed bottom-5 right-5 pointer-events-auto relative w-44 h-44">
+        <button id="tBtnAtk" class="touch-btn absolute bottom-1 right-1 w-20 h-20 rounded-full flex flex-col items-center justify-center text-amber-200">
+          <span class="text-2xl">⚔️</span><span class="text-[10px] font-bold">ATK</span>
+        </button>
+        <button id="tBtnDash" class="touch-btn absolute bottom-1 right-24 w-14 h-14 rounded-full flex flex-col items-center justify-center text-emerald-200">
+          <span class="text-lg">💨</span><span class="text-[9px] font-bold">DODGE</span>
+        </button>
+        <button id="tBtnSkill" class="touch-btn absolute bottom-20 right-20 w-14 h-14 rounded-full flex flex-col items-center justify-center text-violet-200">
+          <span class="text-lg">✨</span><span class="text-[9px] font-bold">SKILL</span>
+        </button>
+        <button id="tBtnUlt" class="touch-btn absolute bottom-24 right-2 w-15 h-15 p-3 rounded-full flex flex-col items-center justify-center text-amber-300 border-amber-300">
+          <span class="text-lg">🌟</span><span class="text-[9px] font-bold">ULT</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       CAMPFIRE SKIT / ANIME VISUAL NOVEL DIALOGUE MODAL
+       ========================================================================= -->
+  <div id="skitModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="aether-panel rounded-2xl w-full max-w-2xl p-5 border-amber-300/40">
+      <div class="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+        <span id="skitHeader" class="text-xs uppercase tracking-[0.25em] text-amber-300 font-bold">🔥 CAMPFIRE SKIT</span>
+        <span id="skitStep" class="text-[11px] text-slate-400">1 / 3</span>
+      </div>
+      <div class="flex items-start gap-4 mb-4">
+        <div id="skitAvatar" class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl border-2 shrink-0 bg-slate-900">⚔️</div>
+        <div>
+          <div id="skitSpeaker" class="font-anime text-lg font-bold text-cyan-200">Kaelen</div>
+          <p id="skitLine" class="text-sm text-slate-200 leading-relaxed mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnSkitSkip" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Skip</button>
+        <button id="btnSkitNext" class="aether-btn px-5 py-2 rounded-xl font-anime text-xs font-bold tracking-wider">NEXT ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       WORLD ATLAS MODAL (7 REALMS)
+       ========================================================================= -->
+  <div id="mapModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="aether-panel rounded-2xl p-4 w-full max-w-lg flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-3">
+        <h2 class="font-anime text-lg text-amber-300 font-bold">Atlas of Aetheria (7 Realms)</h2>
+        <button id="closeMapModal" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+      </div>
+      <canvas id="fullMapCanvas" width="460" height="460" class="w-full max-w-[460px] aspect-square rounded-xl border border-cyan-400/30 bg-slate-950"></canvas>
+      <div class="flex flex-wrap justify-center gap-3 mt-3 text-[11px] text-slate-300">
+        <span>🟢 Starfall Party</span>
+        <span>🟡 Aether Shrine</span>
+        <span>💀 Realm Warden</span>
+        <span>💎 Aether Spire</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       CHRONICLE, ELEMENTAL LINK ARTS & REALM PROGRESS MODAL
+       ========================================================================= -->
+  <div id="journalModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="aether-panel rounded-2xl w-full max-w-2xl p-5 max-h-[86vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-cyan-400/25 pb-3 mb-4">
+        <h2 class="font-anime text-xl text-amber-300 font-bold">Aetheria Chronicle & Link Arts</h2>
+        <button id="closeJournalModal" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+      </div>
+
+      <div class="mb-4">
+        <h3 class="text-xs uppercase tracking-widest text-cyan-300 font-bold mb-2">Elemental Link Arts (Hit an enemy with 2 elements within 4s)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 rounded-lg bg-rose-950/40 border border-rose-400/30"><b class="text-rose-300">🌪️ Gale + 🔥 Pyre = Crimson Tempest</b><div class="text-slate-400">Massive fiery cyclone AoE + Defense Shred.</div></div>
+          <div class="p-2.5 rounded-lg bg-sky-950/40 border border-sky-400/30"><b class="text-sky-300">💧 Tide + ⚡ Volt = Overload Vortex</b><div class="text-slate-400">Chain lightning shockwave + Stuns target.</div></div>
+          <div class="p-2.5 rounded-lg bg-violet-950/40 border border-violet-400/30"><b class="text-violet-300">✨ Astral + 🌪️ Gale = Eclipse Inferno</b><div class="text-slate-400">Zero-gravity spatial collapse + True Damage.</div></div>
+          <div class="p-2.5 rounded-lg bg-amber-950/40 border border-amber-400/30"><b class="text-amber-300">🪨 Terra + 🔥 Pyre = Magma Shatter</b><div class="text-slate-400">Shatters boss armor + High stagger burst.</div></div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-2">Spire Seals — Defeat 3+ Realm Wardens to Unlock the Aether Spire</h3>
+        <div id="wardenList" class="space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       AETHERIA ENGINE SCRIPT (Modular Architecture for Google Antigravity)
+       Modules:
+       1. HEROES, ELEMENTS & LINK ARTS DATA
+       2. 7 REALMS ATLAS & CAMPFIRE SKITS
+       3. WEB AUDIO SYNTHESIZER
+       4. PEERJS P2P MULTIPLAYER (Same Wi-Fi & Online)
+       5. COMBAT, LINK ART SAKUGA, SOUL FRACTURE & CALAMITY SYSTEM
+       6. ANIME-STYLE 2D CANVAS RENDERER
+       7. INPUT (Desktop + Mobile Joystick) & MAIN LOOP
+       ========================================================================= -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. HEROES, ELEMENTS & LINK ARTS CONFIGURATION
+       ========================================================================= */
+    const WORLD_SIZE = 5400;
+
+    const ELEMENTS = {
+      gale:   { name: 'Gale',   icon: '🌪️', color: '#10b981' },
+      pyre:   { name: 'Pyre',   icon: '🔥', color: '#f97316' },
+      tide:   { name: 'Tide',   icon: '💧', color: '#38bdf8' },
+      terra:  { name: 'Terra',  icon: '🪨', color: '#f59e0b' },
+      volt:   { name: 'Volt',   icon: '⚡', color: '#84cc16' },
+      astral: { name: 'Astral', icon: '✨', color: '#a855f7' }
+    };
+
+    const LINK_ARTS = [
+      { pair: ['gale', 'pyre'],   name: 'CRIMSON TEMPEST', color: '#fb7185', dmgMult: 4.5, radius: 220, effect: 'burn' },
+      { pair: ['tide', 'volt'],   name: 'OVERLOAD VORTEX', color: '#38bdf8', dmgMult: 4.2, radius: 210, effect: 'stun' },
+      { pair: ['astral', 'gale'], name: 'ECLIPSE INFERNO', color: '#c084fc', dmgMult: 4.8, radius: 230, effect: 'pull' },
+      { pair: ['terra', 'pyre'],  name: 'MAGMA SHATTER',   color: '#f59e0b', dmgMult: 4.6, radius: 200, effect: 'stun' },
+      { pair: ['astral', 'volt'], name: 'STARFALL BREACH', color: '#fde047', dmgMult: 4.7, radius: 230, effect: 'stun' },
+      { pair: ['tide', 'astral'], name: 'ABYSSAL SINGULARITY', color: '#818cf8', dmgMult: 4.4, radius: 215, effect: 'pull' }
+    ];
+
+    // Exact 6 Heroes from Game Design Bible & Concept Art
+    const HEROES = {
+      kaelen: {
+        id: 'kaelen', name: 'Kaelen', title: 'Spatial Duelist', icon: '⚔️',
+        primary: '#121a2f', secondary: '#4a5568', accent: '#00f0ff',
+        element: 'astral', skillEl: 'gale',
+        hp: 185, mp: 110, speed: 270, atk: 32, range: 96,
+        atkCd: 0.28, skillCd: 4.2, ultCd: 13,
+        skillName: 'Eclipse Sever', ultName: 'Horizon Fracture',
+        passive: 'Beta Instinct (Perfect dodge slows nearby foes)',
+        desc: 'Twin-blade frontline duelist. Blinks through targets with cyan spatial slashes.'
+      },
+      sylphie: {
+        id: 'sylphie', name: 'Sylphie', title: 'Sky-Strider', icon: '🏹',
+        primary: '#f8fafc', secondary: '#10b981', accent: '#f59e0b',
+        element: 'gale', skillEl: 'gale',
+        hp: 155, mp: 125, speed: 285, atk: 27, range: 430,
+        atkCd: 0.25, skillCd: 4.0, ultCd: 13,
+        skillName: 'Gale Step', ultName: 'Thousand-Feather Storm',
+        passive: 'Tailwind Aura (+15% Party Speed)',
+        desc: 'Aerial bow-staff ranger. High-speed wind volleys & rapid sky-dash mobility.'
+      },
+      bram: {
+        id: 'bram', name: 'Bram', title: 'Runic Bastion', icon: '🛡️',
+        primary: '#78350f', secondary: '#1f2937', accent: '#fbbf24',
+        element: 'terra', skillEl: 'terra',
+        hp: 260, mp: 95, speed: 220, atk: 26, range: 92,
+        atkCd: 0.40, skillCd: 5.0, ultCd: 14,
+        skillName: 'Aegis Bastion', ultName: "Titan's Suplex",
+        passive: 'Unbreakable Anchor (Damage reduction & taunt)',
+        desc: 'Tower-shield tank. Deploys golden dome shields and staggers giant bosses.'
+      },
+      vespera: {
+        id: 'vespera', name: 'Vespera', title: 'Astral Decoder', icon: '🔮',
+        primary: '#3b0764', secondary: '#1e1b4b', accent: '#fde047',
+        element: 'astral', skillEl: 'tide',
+        hp: 145, mp: 170, speed: 235, atk: 34, range: 370,
+        atkCd: 0.34, skillCd: 4.8, ultCd: 15,
+        skillName: 'Gravity Well', ultName: 'Starfall Cataclysm',
+        passive: 'Root Access (Bonus damage to boss shields)',
+        desc: 'Floating grimoire caster. Pulls foes into black holes and rains starlight meteors.'
+      },
+      tinker: {
+        id: 'tinker', name: 'Tinker', title: 'Alchemical Artificer', icon: '⚙️',
+        primary: '#ea580c', secondary: '#d6d3d1', accent: '#84cc16',
+        element: 'volt', skillEl: 'pyre',
+        hp: 170, mp: 145, speed: 250, atk: 25, range: 340,
+        atkCd: 0.30, skillCd: 5.2, ultCd: 15,
+        skillName: 'Nano-Mist & Overclock', ultName: 'Mecha-Frame MK-IV',
+        passive: 'Bit-1 & Bit-2 Drones (Auto-fire & heal pulses)',
+        desc: 'Combat gadgeteer with orbiting drones, party heals, and explosive volt-pyre flasks.'
+      },
+      nyx: {
+        id: 'nyx', name: 'Nyx', title: 'Phantom Striker', icon: '🗡️',
+        primary: '#09090b', secondary: '#dc2626', accent: '#fef08a',
+        element: 'pyre', skillEl: 'astral',
+        hp: 160, mp: 120, speed: 290, atk: 36, range: 86,
+        atkCd: 0.22, skillCd: 3.8, ultCd: 12,
+        skillName: 'Chain Grapple', ultName: 'Crimson Execution',
+        passive: 'Shadow Veil (Dash grants guaranteed crit)',
+        desc: 'Stealth chain-dagger assassin. Teleports behind targets for lethal crimson executes.'
+      }
+    };
+
+    /* =========================================================================
+       2. THE 7 REALMS OF AETHERIA (MATCHING WORLD MAP CONCEPT ART)
+       ========================================================================= */
+    const REALMS = [
+      { id: 'verdant',    arc: 'ARC I — EPISODE 01',   epTitle: 'THE SKY THAT FORGOT HOW TO FALL', name: 'Verdant Reach',       lvl: 'LVL 1–15',  cx: 1200, cy: 4050, r: 760, floor: '#143322', grid: '#1e4a32', accent: '#4ade80', bossName: 'SYLVANUS',        bossSub: 'The Root-Bound Colossus', bossEl: 'terra',  bossHp: 1300 },
+      { id: 'canopy',     arc: 'ARC II — EPISODE 06',  epTitle: 'SPORES OF THE TWILIGHT MAZE',     name: 'Whispering Canopy',   lvl: 'LVL 16–30', cx: 2700, cy: 4200, r: 740, floor: '#131630', grid: '#232052', accent: '#c084fc', bossName: 'OBERON',          bossSub: 'The Hollow Monarch',      bossEl: 'astral', bossHp: 1750 },
+      { id: 'cinderfall', arc: 'ARC III — EPISODE 11', epTitle: 'ASHES OF THE CRIMSON VOW',        name: 'Cinderfall Wastes',   lvl: 'LVL 31–45', cx: 3850, cy: 3150, r: 760, floor: '#2a1210', grid: '#451a14', accent: '#f97316', bossName: 'IGNIS-VALKYRIE',  bossSub: 'Ash-Winged Seraph',       bossEl: 'pyre',   bossHp: 2250 },
+      { id: 'sanctum',    arc: 'ARC IV — EPISODE 15',  epTitle: 'BENEATH THE FLOATING OCEAN',      name: 'Sunken Sanctum',      lvl: 'LVL 46–60', cx: 4350, cy: 1550, r: 740, floor: '#0c2738', grid: '#13425e', accent: '#38bdf8', bossName: 'CHARYBDIS',       bossSub: 'The Abyssal Leviathan',   bossEl: 'tide',   bossHp: 2750 },
+      { id: 'frostpeak',  arc: 'ARC V — EPISODE 18',   epTitle: 'THE ARCHIVE BENEATH THE ICE',     name: 'Frostpeak Citadel',   lvl: 'LVL 61–75', cx: 2150, cy: 2350, r: 700, floor: '#17283b', grid: '#274363', accent: '#bae6fd', bossName: 'FENRIR-ZERO',     bossSub: 'The Cryo-Construct',      bossEl: 'tide',   bossHp: 3250 },
+      { id: 'gearhart',   arc: 'ARC VI — EPISODE 21',  epTitle: 'GEARS OF THE SKY METROPOLIS',     name: 'Clockwork Gearhart',  lvl: 'LVL 76–90', cx: 1150, cy: 1400, r: 720, floor: '#292014', grid: '#42331f', accent: '#fbbf24', bossName: 'CHRONOS-PRIME',   bossSub: 'The Grand Architect',     bossEl: 'volt',   bossHp: 3800 },
+      { id: 'spire',      arc: 'FINALE — EPISODE 25',  epTitle: 'SHATTERED SPIRE OF AURELIA',      name: 'The Aether Spire',    lvl: 'ENDGAME',   cx: 2950, cy: 900,  r: 680, floor: '#1c152e', grid: '#312352', accent: '#fde047', bossName: 'AURELIA',         bossSub: 'The Corrupted Sovereign', bossEl: 'astral', bossHp: 5200, isFinal: true }
+    ];
+
+    // Bridges connecting realms (matches dotted paths on World Map)
+    const BRIDGES = [
+      ['verdant', 'canopy'],
+      ['canopy', 'cinderfall'],
+      ['cinderfall', 'sanctum'],
+      ['verdant', 'gearhart'],
+      ['gearhart', 'frostpeak'],
+      ['frostpeak', 'spire'],
+      ['cinderfall', 'spire']
+    ];
+
+    // Campfire Skits (Directly from your Story Bible!)
+    const CAMPFIRE_SKITS = [
+      {
+        title: "Chef Tinker's Mystery Stew",
+        buff: 'Party Affinity: +20% ATK for 45s',
+        lines: [
+          { hero: 'bram',    text: "Tinker, tell me that glowing purple liquid you just poured into our dinner isn't the leftover slime-extract from the ruins." },
+          { hero: 'tinker',  text: "It's concentrated stamina essence, Bram! Refined at four hundred degrees! Plus five percent agility! Probably!" },
+          { hero: 'nyx',     text: "I'm eating dried rations." },
+          { hero: 'sylphie', text: "Honestly, if this weren't a life-or-death trap, this place would be paradise. Look at the twin moons..." },
+          { hero: 'bram',    text: "When we crack that Spire open, we'll make sure you get to see real stars from a mountaintop too." }
+        ]
+      },
+      {
+        title: "Architect Aurelia's Secret",
+        buff: 'Party Affinity: Full Aether & Shield',
+        lines: [
+          { hero: 'vespera', text: "I decrypted Log #000 from the ruins. 'Aurelia' was my older sister's codename when she led neural AI design. She vanished six months ago." },
+          { hero: 'kaelen',  text: "Wait... 'Only those who master the Seven Realms deserve to rewrite their reality.' This isn't a server glitch—it's a trial." },
+          { hero: 'tinker',  text: "Then we'll hack her Spire from the inside out! Bit-1 and Bit-2 are already scanning the bridge frequencies." }
+        ]
+      },
+      {
+        title: "Shadows of the Crimson Vow",
+        buff: 'Party Affinity: +25% Speed for 45s',
+        lines: [
+          { hero: 'nyx',     text: "Vane and the Crimson Vow PK guild are patrolling Cinderfall Wastes, stealing Soul Cores from rookies." },
+          { hero: 'kaelen',  text: "Then we don't just climb the Aether Spire to escape. We clear the path for everyone trapped here." },
+          { hero: 'sylphie', text: "Guild Starfall—six heroes, zero fractures! Let's show them what a real Link Art looks like!" }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3. WEB AUDIO SYNTHESIZER (Zero External Audio Dependencies)
+       ========================================================================= */
+    const Sound = {
+      ctx: null, enabled: true,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      },
+      tone(type, f1, f2, dur, vol = 0.08, delay = 0) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f1, t);
+          o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      },
+      play(sfx) {
+        if (sfx === 'slash') this.tone('sawtooth', 360, 95, 0.11, 0.07);
+        else if (sfx === 'magic') this.tone('sine', 540, 980, 0.14, 0.07);
+        else if (sfx === 'hit') this.tone('triangle', 190, 60, 0.09, 0.1);
+        else if (sfx === 'dash') this.tone('sine', 280, 120, 0.12, 0.06);
+        else if (sfx === 'linkArt') {
+          this.tone('sawtooth', 220, 880, 0.35, 0.12, 0);
+          this.tone('triangle', 440, 1100, 0.4, 0.1, 0.08);
+        } else if (sfx === 'shrine') {
+          [523, 659, 784, 1046].forEach((f, i) => this.tone('sine', f, f, 0.25, 0.07, i * 0.07));
+        } else if (sfx === 'ult') {
+          this.tone('sawtooth', 150, 480, 0.4, 0.12);
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. GLOBAL GAME STATE
+       ========================================================================= */
+    const state = {
+      started: false,
+      mode: 'solo', // 'solo' | 'host' | 'client'
+      roomCode: null,
+      localId: 'p_' + Math.random().toString(36).slice(2, 8),
+      selectedHero: 'kaelen',
+      players: {},
+      enemies: [],
+      projectiles: [],
+      aoeZones: [],
+      particles: [],
+      floatTexts: [],
+      pickups: [],     // Aether Tears (heal fracture) & Power Orbs
+      shrines: [],     // Aether Resonance Shrines (1 per realm)
+      props: [],       // Trees, glowing mushrooms, gears, crystals
+      defeatedWardens: {}, // realmId -> true
+      calamity: 0,     // 0..100
+      skitIndex: 0,
+      activeSkit: null,
+      visitedRealms: new Set(),
+      currentRealmId: 'verdant',
+      camera: { x: 1200, y: 4050, shake: 0 },
+      time: 0,
+      hitstop: 0,      // Brief anime Sakuga pause
+      aiGuildActive: false
+    };
+
+    function createPlayer(id, name, heroId, x, y, isAI = false) {
+      const h = HEROES[heroId] || HEROES.kaelen;
+      return {
+        id, name: name || h.name, heroId, isAI,
+        x, y, vx: 0, vy: 0, angle: 0, radius: 18,
+        level: 1, xp: 0, xpNext: 100,
+        baseMaxHp: h.hp, maxHp: h.hp, hp: h.hp,
+        maxMp: h.mp, mp: h.mp,
+        atk: h.atk, speed: h.speed,
+        soulIntegrity: 6, // 6..1 (Soul Fracture mechanic!)
+        cdAtk: 0, cdDash: 0, cdSkill: 0, cdUlt: 0, cdDrone: 0,
+        dashTime: 0, invuln: 0, shield: 0,
+        buffAtk: 0, buffSpd: 0, shadowCrit: false, mechaTime: 0,
+        dead: false, respawnTimer: 0,
+        lastShrine: { x: 1200, y: 4220 },
+        anim: 0, swingAnim: 0
+      };
+    }
+
+    function wardenCount() {
+      return Object.keys(state.defeatedWardens).filter(k => k !== 'spire' && state.defeatedWardens[k]).length;
+    }
+
+    /* =========================================================================
+       5. WORLD BUILDER (7 REALMS + BRIDGES + WARDENS + PROPS)
+       ========================================================================= */
+    function seededRand(seed) {
+      let s = seed % 2147483647;
+      return () => (s = (s * 16807) % 2147483647) / 2147483647;
+    }
+
+    function buildAetheria() {
+      const rand = seededRand(202611);
+      state.shrines = [];
+      state.props = [];
+      state.enemies = [];
+      state.pickups = [];
+
+      REALMS.forEach((rm, idx) => {
+        // Place Aether Resonance Shrine near southern edge of each realm
+        state.shrines.push({
+          id: 'shrine_' + rm.id,
+          realmId: rm.id,
+          name: rm.name + ' Shrine',
+          x: rm.cx, y: rm.cy + rm.r * 0.42,
+          radius: 26
+        });
+
+        // Decorative environmental props (Trees, Bioluminescent Mushrooms, Gears, Ice Spires)
+        for (let i = 0; i < 16; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = 240 + rand() * (rm.r - 310);
+          state.props.push({
+            x: rm.cx + Math.cos(ang) * dist,
+            y: rm.cy + Math.sin(ang) * dist,
+            radius: 16 + rand() * 14,
+            realmId: rm.id
+          });
+        }
+
+        // Spawn 5 Realm Mobs around the realm
+        const mobNames = {
+          verdant: ['Corrupted Alpha Wolf', 'Ruins Stone Golem'],
+          canopy: ['Spore Stalker', 'Illusion Wisp'],
+          cinderfall: ['Crimson Vow PK Raider', 'Magma Drake'],
+          sanctum: ['Abyssal Zealot', 'Coral Serpent'],
+          frostpeak: ['Cryo Automaton', 'Glacier Stalker'],
+          gearhart: ['Rogue Clockwork Knight', 'Aether Drone'],
+          spire: ['Sovereign Sentinel', 'Data Wraith']
+        };
+        for (let m = 0; m < 5; m++) {
+          const ang = (Math.PI * 2 / 5) * m + 0.4;
+          const dist = rm.r * 0.52;
+          const tier = idx + 1;
+          state.enemies.push(makeEnemy({
+            name: mobNames[rm.id][m % 2],
+            realmId: rm.id,
+            x: rm.cx + Math.cos(ang) * dist,
+            y: rm.cy + Math.sin(ang) * dist,
+            radius: m % 2 === 0 ? 18 : 22,
+            hp: 95 + tier * 65,
+            atk: 12 + tier * 6,
+            speed: 115 + (m % 2 === 0 ? 35 : 0),
+            xp: 30 + tier * 18,
+            color: rm.accent,
+            ranged: m % 2 === 1
+          }));
+        }
+
+        // Spawn Realm Warden Boss at northern heart of each realm
+        state.enemies.push(makeEnemy({
+          name: rm.bossName,
+          subtitle: rm.bossSub,
+          realmId: rm.id,
+          isBoss: true,
+          isFinal: !!rm.isFinal,
+          x: rm.cx, y: rm.cy - rm.r * 0.25,
+          radius: rm.isFinal ? 52 : 40,
+          hp: rm.bossHp,
+          atk: 24 + idx * 7,
+          speed: 125 + idx * 4,
+          xp: 260 + idx * 120,
+          color: rm.accent,
+          bossEl: rm.bossEl
+        }));
+      });
+    }
+
+    function makeEnemy(o) {
+      return {
+        id: 'e_' + Math.random().toString(36).slice(2, 9),
+        name: o.name, subtitle: o.subtitle || '',
+        realmId: o.realmId,
+        isBoss: !!o.isBoss, isFinal: !!o.isFinal, isCalamity: !!o.isCalamity,
+        x: o.x, y: o.y, homeX: o.x, homeY: o.y,
+        radius: o.radius || 20,
+        maxHp: o.hp, hp: o.hp,
+        atk: o.atk, speed: o.speed, xp: o.xp,
+        color: o.color, ranged: !!o.ranged,
+        // Elemental Resonance Tagging
+        primedEl: null, primedTimer: 0, primedBy: null,
+        stunTimer: 0, burnTimer: 0,
+        cdAtk: 1.0, cdSpecial: 3.4, phase: 1,
+        dead: false, respawnTimer: 0
+      };
+    }
+
+    function getRealmAt(x, y) {
+      let best = REALMS[0], bestD = Infinity;
+      for (const rm of REALMS) {
+        const d = Math.hypot(x - rm.cx, y - rm.cy);
+        if (d < rm.r) return rm;
+        if (d < bestD) { bestD = d; best = rm; }
+      }
+      return best;
+    }
+
+    function isPointOnWalkable(x, y) {
+      // Inside any Realm Island
+      for (const rm of REALMS) {
+        if (rm.isFinal && wardenCount() < 3) {
+          // Aether Spire locked until 3 Wardens defeated
+          if (Math.hypot(x - rm.cx, y - rm.cy) < rm.r) return false;
+        }
+        if (Math.hypot(x - rm.cx, y - rm.cy) <= rm.r - 12) return true;
+      }
+      // Or on any Aether Bridge connecting two realms
+      for (const [idA, idB] of BRIDGES) {
+        if ((idA === 'spire' || idB === 'spire') && wardenCount() < 3) continue;
+        const a = REALMS.find(r => r.id === idA);
+        const b = REALMS.find(r => r.id === idB);
+        if (distToSegment(x, y, a.cx, a.cy, b.cx, b.cy) < 62) return true;
+      }
+      return false;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+      if (l2 === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+
+    /* =========================================================================
+       6. PEERJS P2P MULTIPLAYER MANAGER (Same Wi-Fi & Online)
+       ========================================================================= */
+    const Net = {
+      peer: null, conns: {}, hostConn: null, lastSync: 0,
+
+      host(name, heroId, onOk, onErr) {
+        try {
+          if (typeof Peer === 'undefined') { onErr('PeerJS unavailable.'); return; }
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          this.peer = new Peer('aetheria-' + code);
+          this.peer.on('open', () => { state.mode = 'host'; state.roomCode = code; onOk(code); });
+          this.peer.on('connection', (conn) => {
+            if (Object.keys(state.players).length >= 6) { conn.on('open', () => conn.close()); return; }
+            this.conns[conn.peer] = conn;
+            conn.on('data', (m) => this.onHostData(conn, m));
+            conn.on('close', () => {
+              delete this.conns[conn.peer];
+              if (state.players[conn.peer]) {
+                showToast(`${state.players[conn.peer].name} disconnected.`, 'info');
+                delete state.players[conn.peer];
+                updatePartyUI();
+              }
+            });
+          });
+          this.peer.on('error', (e) => onErr('Host error: ' + e.type));
+        } catch (e) { onErr(e.message); }
+      },
+
+      join(code, name, heroId, onOk, onErr) {
+        try {
+          if (typeof Peer === 'undefined') { onErr('PeerJS unavailable.'); return; }
+          const clean = code.trim().replace(/[^0-9A-Za-z]/g, '');
+          if (!clean) { onErr('Enter a 4-digit Spire Code.'); return; }
+          this.peer = new Peer();
+          this.peer.on('open', (myId) => {
+            state.localId = myId;
+            const conn = this.peer.connect('aetheria-' + clean, { reliable: false });
+            this.hostConn = conn;
+            const to = setTimeout(() => { if (!state.started) onErr('Timed out. Verify Spire Code.'); }, 7000);
+            conn.on('open', () => {
+              clearTimeout(to);
+              state.mode = 'client'; state.roomCode = clean;
+              conn.send({ type: 'JOIN', name, heroId });
+              onOk(clean);
+            });
+            conn.on('data', (m) => this.onClientData(m));
+            conn.on('close', () => showToast('Disconnected from Host Spire.', 'danger'));
+          });
+          this.peer.on('error', (e) => onErr('Join error: ' + e.type));
+        } catch (e) { onErr(e.message); }
+      },
+
+      onHostData(conn, m) {
+        if (!m || !m.type) return;
+        if (m.type === 'JOIN') {
+          const p = createPlayer(conn.peer, m.name, m.heroId, 1200 + (Math.random() - 0.5) * 90, 4220);
+          state.players[conn.peer] = p;
+          showToast(`${p.name} joined Guild Starfall!`, 'success');
+          updatePartyUI();
+        } else if (m.type === 'POS') {
+          const p = state.players[conn.peer];
+          if (p && !p.dead) { p.x = m.x; p.y = m.y; p.angle = m.angle; p.anim = m.anim; }
+        } else if (m.type === 'ACT') {
+          const p = state.players[conn.peer];
+          if (p && !p.dead) executeAction(p, m.act, m.angle);
+        }
+      },
+
+      onClientData(m) {
+        if (!m || !m.type) return;
+        if (m.type === 'STATE') {
+          const seen = new Set();
+          m.players.forEach(sp => {
+            seen.add(sp.id);
+            if (!state.players[sp.id]) state.players[sp.id] = createPlayer(sp.id, sp.name, sp.heroId, sp.x, sp.y, sp.isAI);
+            const p = state.players[sp.id];
+            if (sp.id !== state.localId) {
+              p.x += (sp.x - p.x) * 0.45; p.y += (sp.y - p.y) * 0.45; p.angle = sp.angle;
+            } else if (p.dead && !sp.dead) { p.x = sp.x; p.y = sp.y; }
+            Object.assign(p, {
+              hp: sp.hp, maxHp: sp.maxHp, mp: sp.mp, maxMp: sp.maxMp,
+              level: sp.level, soulIntegrity: sp.soulIntegrity,
+              dead: sp.dead, shield: sp.shield, swingAnim: sp.swingAnim, mechaTime: sp.mechaTime
+            });
+          });
+          Object.keys(state.players).forEach(id => { if (!seen.has(id) && id !== state.localId) delete state.players[id]; });
+          state.enemies = m.enemies;
+          state.projectiles = m.projectiles;
+          state.aoeZones = m.aoeZones;
+          state.pickups = m.pickups;
+          state.defeatedWardens = m.defeatedWardens;
+          state.calamity = m.calamity;
+          updatePartyUI();
+        } else if (m.type === 'SAKUGA') {
+          showSakugaCutIn(m.h1, m.e1, m.h2, m.e2, m.title, m.color);
+        } else if (m.type === 'EPISODE') {
+          showEpisodeBanner(m.arc, m.title, m.sub);
+        }
+      },
+
+      broadcast(payload) {
+        if (state.mode !== 'host') return;
+        Object.values(this.conns).forEach(c => { if (c.open) c.send(payload); });
+      },
+
+      tick(now) {
+        if (now - this.lastSync < 50) return;
+        this.lastSync = now;
+        if (state.mode === 'host' && Object.keys(this.conns).length > 0) {
+          this.broadcast({
+            type: 'STATE',
+            players: Object.values(state.players).map(p => ({
+              id: p.id, name: p.name, heroId: p.heroId, isAI: p.isAI,
+              x: Math.round(p.x), y: Math.round(p.y), angle: +p.angle.toFixed(2),
+              hp: Math.round(p.hp), maxHp: p.maxHp, mp: Math.round(p.mp), maxMp: p.maxMp,
+              level: p.level, soulIntegrity: p.soulIntegrity, dead: p.dead, shield: p.shield, swingAnim: p.swingAnim, mechaTime: p.mechaTime
+            })),
+            enemies: state.enemies.filter(e => !e.dead).map(e => ({
+              id: e.id, name: e.name, subtitle: e.subtitle, realmId: e.realmId,
+              isBoss: e.isBoss, isFinal: e.isFinal, isCalamity: e.isCalamity,
+              x: Math.round(e.x), y: Math.round(e.y), radius: e.radius,
+              hp: Math.round(e.hp), maxHp: e.maxHp, color: e.color, phase: e.phase,
+              primedEl: e.primedEl, stunTimer: e.stunTimer, dead: false
+            })),
+            projectiles: state.projectiles.map(pr => ({ x: Math.round(pr.x), y: Math.round(pr.y), radius: pr.radius, color: pr.color })),
+            aoeZones: state.aoeZones.map(z => ({ x: Math.round(z.x), y: Math.round(z.y), radius: z.radius, progress: +(z.timer / z.duration).toFixed(2), color: z.color })),
+            pickups: state.pickups,
+            defeatedWardens: state.defeatedWardens,
+            calamity: state.calamity
+          });
+        } else if (state.mode === 'client' && this.hostConn && this.hostConn.open) {
+          const me = state.players[state.localId];
+          if (me) this.hostConn.send({ type: 'POS', x: Math.round(me.x), y: Math.round(me.y), angle: +me.angle.toFixed(2), anim: +me.anim.toFixed(2) });
+        }
+      }
+    };
+
+    /* =========================================================================
+       7. COMBAT, ELEMENTAL RESONANCE LINK ARTS & SOUL FRACTURE SYSTEM
+       ========================================================================= */
+    function spawnParticles(x, y, color, count = 8, speed = 130, life = 0.45) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = (0.3 + Math.random() * 0.8) * speed;
+        state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size: 2 + Math.random() * 3.5, life, maxLife: life });
+      }
+    }
+
+    function addFloatText(x, y, text, color = '#fff', size = 14) {
+      state.floatTexts.push({ x, y, text, color, size, life: 0.95, vy: -44 });
+    }
+
+    function triggerLinkArt(enemy, el1, hero1Name, el2, hero2Name, attacker) {
+      const art = LINK_ARTS.find(l => (l.pair[0] === el1 && l.pair[1] === el2) || (l.pair[0] === el2 && l.pair[1] === el1));
+      if (!art) return false;
+
+      enemy.primedEl = null;
+      enemy.primedTimer = 0;
+      state.hitstop = 0.14; // Brief crisp anime impact freeze
+      state.camera.shake = 16;
+      Sound.play('linkArt');
+
+      showSakugaCutIn(hero1Name, el1, hero2Name, el2, art.name, art.color);
+      Net.broadcast({ type: 'SAKUGA', h1: hero1Name, e1: el1, h2: hero2Name, e2: el2, title: art.name, color: art.color });
+
+      spawnParticles(enemy.x, enemy.y, art.color, 55, 290, 0.85);
+      const baseDmg = (attacker ? attacker.atk : 30) * art.dmgMult;
+
+      state.enemies.forEach(e => {
+        if (!e.dead && Math.hypot(e.x - enemy.x, e.y - enemy.y) <= art.radius) {
+          if (art.effect === 'stun') e.stunTimer = 2.6;
+          if (art.effect === 'burn') e.burnTimer = 4.0;
+          if (art.effect === 'pull') {
+            e.x += (enemy.x - e.x) * 0.55;
+            e.y += (enemy.y - e.y) * 0.55;
+          }
+          applyDamage(e, baseDmg, attacker, null, true);
+        }
+      });
+      return true;
+    }
+
+    function applyDamage(enemy, rawDmg, attacker, element = null, fromLinkArt = false) {
+      if (enemy.dead) return;
+      let dmg = rawDmg * (attacker && attacker.buffAtk > 0 ? 1.25 : 1);
+      if (attacker && attacker.mechaTime > 0) dmg *= 1.45;
+      let crit = false;
+      if (attacker && attacker.shadowCrit) { dmg *= 2.0; crit = true; attacker.shadowCrit = false; }
+      else if (Math.random() < 0.15) { dmg *= 1.5; crit = true; }
+      if (attacker && attacker.heroId === 'vespera' && enemy.isBoss) dmg *= 1.15; // Root Access passive
+
+      dmg = Math.round(dmg);
+      enemy.hp -= dmg;
+      addFloatText(enemy.x + (Math.random() - 0.5) * 20, enemy.y - enemy.radius, fromLinkArt ? `✦${dmg}!` : (crit ? `${dmg}!` : `${dmg}`), fromLinkArt ? '#fde047' : (crit ? '#38bdf8' : '#fff'), fromLinkArt ? 19 : (crit ? 16 : 13));
+      spawnParticles(enemy.x, enemy.y, element ? ELEMENTS[element].color : enemy.color, 5, 110, 0.28);
+      if (attacker && attacker.id === state.localId) Sound.play('hit');
+
+      // Elemental Resonance Check -> Trigger Link Art!
+      if (element && !fromLinkArt && enemy.hp > 0) {
+        if (enemy.primedEl && enemy.primedEl !== element) {
+          const fired = triggerLinkArt(enemy, enemy.primedEl, enemy.primedBy || 'Ally', element, attacker ? attacker.name : 'Hero', attacker);
+          if (!fired) { enemy.primedEl = element; enemy.primedTimer = 4.5; enemy.primedBy = attacker ? attacker.name : 'Hero'; }
+        } else {
+          enemy.primedEl = element;
+          enemy.primedTimer = 4.5;
+          enemy.primedBy = attacker ? attacker.name : 'Hero';
+        }
+      }
+
+      // Boss Phase 2 Enrage
+      if (enemy.isBoss && enemy.phase === 1 && enemy.hp <= enemy.maxHp * 0.5 && enemy.hp > 0) {
+        enemy.phase = 2; enemy.speed *= 1.22; enemy.atk = Math.round(enemy.atk * 1.2);
+        state.camera.shake = 14;
+        showToast(`${enemy.name} enters Phase II!`, 'danger');
+      }
+
+      // Enemy Defeat
+      if (enemy.hp <= 0) {
+        enemy.dead = true;
+        enemy.respawnTimer = (enemy.isBoss || enemy.isCalamity) ? 999999 : 20;
+        spawnParticles(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 50 : 18, 220, 0.8);
+
+        // Grant Party XP
+        Object.values(state.players).forEach(p => {
+          if (p.dead) return;
+          p.xp += enemy.xp;
+          while (p.xp >= p.xpNext) {
+            p.xp -= p.xpNext; p.level++; p.xpNext = Math.round(p.xpNext * 1.35);
+            p.baseMaxHp += 24; recalcSoulHP(p); p.hp = p.maxHp; p.atk += 5;
+            addFloatText(p.x, p.y - 28, `LEVEL UP! Lv.${p.level}`, '#fde047', 15);
+            if (p.id === state.localId) Sound.play('shrine');
+          }
+        });
+
+        // Drop Aether Tear (cleanses Soul Fracture!) or Energy Orb
+        if (enemy.isBoss || enemy.isCalamity || Math.random() < 0.35) {
+          state.pickups.push({
+            id: 'pk_' + Math.random().toString(36).slice(2, 7),
+            x: enemy.x, y: enemy.y,
+            type: (enemy.isBoss || enemy.isCalamity || Math.random() < 0.35) ? 'tear' : 'heal'
+          });
+        }
+
+        // Calamity Gauge progression
+        if (!enemy.isBoss && !enemy.isCalamity) {
+          state.calamity = Math.min(100, state.calamity + 14);
+          if (state.calamity >= 100 && attacker) {
+            state.calamity = 0;
+            spawnCalamityApex(attacker);
+          }
+        }
+
+        // Warden / Final Boss Victory
+        if (enemy.isFinal) {
+          state.defeatedWardens.spire = true;
+          showEpisodeBanner('FINALE CLEARED', 'AETHERIA UNBOUND — THE SPIRE IS FREE!', 'Guild Starfall has shattered the Seventh Seal!');
+          Net.broadcast({ type: 'EPISODE', arc: 'FINALE CLEARED', title: 'AETHERIA UNBOUND', sub: 'Guild Starfall has shattered the Seventh Seal!' });
+          Sound.play('linkArt');
+        } else if (enemy.isBoss && !enemy.isCalamity) {
+          state.defeatedWardens[enemy.realmId] = true;
+          const cnt = wardenCount();
+          const sub = cnt >= 3 ? 'THE AETHER SPIRE BRIDGES ARE NOW OPEN!' : `Spire Seals Broken (${cnt}/3 required for Spire)`;
+          showEpisodeBanner('REALM WARDEN DEFEATED', enemy.name + ' VANQUISHED', sub);
+          Net.broadcast({ type: 'EPISODE', arc: 'REALM WARDEN DEFEATED', title: enemy.name + ' VANQUISHED', sub });
+          Sound.play('shrine');
+        }
+      }
+    }
+
+    function spawnCalamityApex(nearPlayer) {
+      const rm = getRealmAt(nearPlayer.x, nearPlayer.y);
+      state.enemies.push(makeEnemy({
+        name: 'APEX CALAMITY WYVERN', subtitle: 'Living Ecology Threat',
+        realmId: rm.id, isBoss: true, isCalamity: true,
+        x: nearPlayer.x + 180, y: nearPlayer.y - 120,
+        radius: 34, hp: 1100 + nearPlayer.level * 90, atk: 32, speed: 155, xp: 340, color: '#f43f5e'
+      }));
+      showToast('⚠️ CALAMITY 100%! An Apex Calamity Wyvern has descended!', 'danger');
+    }
+
+    function recalcSoulHP(p) {
+      // Soul Fracture: Each missing integrity bar reduces Max HP by 15%
+      const penalty = (6 - p.soulIntegrity) * 0.15;
+      p.maxHp = Math.max(45, Math.round(p.baseMaxHp * (1 - penalty)));
+      if (p.hp > p.maxHp) p.hp = p.maxHp;
+    }
+
+    function damagePlayer(p, dmg) {
+      if (p.dead || p.invuln > 0) return;
+      let rem = Math.round(dmg * (p.heroId === 'bram' ? 0.78 : 1));
+      if (p.shield > 0) {
+        const abs = Math.min(p.shield, rem);
+        p.shield -= abs; rem -= abs;
+      }
+      if (rem > 0) {
+        p.hp -= rem;
+        addFloatText(p.x, p.y - 24, `-${rem}`, '#fb7185', 14);
+        if (p.id === state.localId) { state.camera.shake = 7; Sound.play('hit'); }
+      }
+      if (p.hp <= 0) {
+        p.hp = 0; p.dead = true; p.respawnTimer = 4.0;
+        if (p.soulIntegrity > 1) p.soulIntegrity--;
+        recalcSoulHP(p);
+        if (p.id === state.localId) {
+          showEpisodeBanner('SOUL FRACTURE TRIGGERED', `SOUL INTEGRITY ${p.soulIntegrity}/6`, 'Max HP reduced by 15% — Collect Aether Tears to cleanse');
+        }
+      }
+    }
+
+    function executeAction(p, act, angle) {
+      const h = HEROES[p.heroId];
+      p.angle = angle;
+
+      if (act === 'atk' && p.cdAtk <= 0) {
+        p.cdAtk = h.atkCd; p.swingAnim = 0.22;
+        if (p.heroId === 'kaelen' || p.heroId === 'bram' || p.heroId === 'nyx') {
+          if (p.id === state.localId) Sound.play('slash');
+          state.enemies.forEach(e => {
+            if (e.dead) return;
+            const d = Math.hypot(e.x - p.x, e.y - p.y);
+            if (d <= h.range + e.radius) {
+              const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - angle), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - angle)));
+              if (diff < 1.18) applyDamage(e, p.atk, p, h.element);
+            }
+          });
+        } else {
+          if (p.id === state.localId) Sound.play('magic');
+          const sp = p.heroId === 'sylphie' ? 580 : 440;
+          state.projectiles.push({
+            x: p.x + Math.cos(angle) * 20, y: p.y + Math.sin(angle) * 20,
+            vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp,
+            radius: p.heroId === 'vespera' ? 8 : 6,
+            dmg: p.atk, color: h.accent, life: h.range / sp,
+            ownerId: p.id, fromEnemy: false, element: h.element,
+            homing: p.heroId === 'vespera'
+          });
+        }
+      } else if (act === 'dash' && p.cdDash <= 0) {
+        p.cdDash = 1.5; p.dashTime = 0.18; p.invuln = 0.32;
+        p.vx = Math.cos(angle) * 700; p.vy = Math.sin(angle) * 700;
+        if (p.heroId === 'nyx') p.shadowCrit = true; // Shadow Veil passive
+        spawnParticles(p.x, p.y, h.accent, 12, 100, 0.32);
+        if (p.id === state.localId) Sound.play('dash');
+      } else if (act === 'skill' && p.cdSkill <= 0 && p.mp >= 22) {
+        p.cdSkill = h.skillCd; p.mp -= 22;
+        if (p.id === state.localId) Sound.play('magic');
+        addFloatText(p.x, p.y - 30, h.skillName, h.accent, 12);
+
+        if (p.heroId === 'kaelen') {
+          // Eclipse Sever: Spatial blink + Gale-Astral AoE
+          const tx = p.x + Math.cos(angle) * 165, ty = p.y + Math.sin(angle) * 165;
+          if (isPointOnWalkable(tx, ty)) { p.x = tx; p.y = ty; }
+          spawnParticles(p.x, p.y, '#00f0ff', 24, 190, 0.45);
+          state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 145) applyDamage(e, p.atk * 2.1, p, 'gale'); });
+        } else if (p.heroId === 'sylphie') {
+          // Gale Step: Triple Wind Volley + Speed Boost
+          p.buffSpd = 6;
+          [-0.22, 0, 0.22].forEach(off => {
+            const a = angle + off;
+            state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a) * 600, vy: Math.sin(a) * 600, radius: 7, dmg: p.atk * 1.25, color: '#10b981', life: 0.78, ownerId: p.id, fromEnemy: false, element: 'gale' });
+          });
+        } else if (p.heroId === 'bram') {
+          // Aegis Bastion: Party Shield + Terra Shockwave
+          Object.values(state.players).forEach(al => { if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 240) al.shield += 75; });
+          state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 165) { e.stunTimer = 1.5; applyDamage(e, p.atk * 1.7, p, 'terra'); } });
+          spawnParticles(p.x, p.y, '#fbbf24', 28, 190, 0.5);
+        } else if (p.heroId === 'vespera') {
+          // Gravity Well: Pulls enemies & applies Tide/Astral
+          const tx = p.x + Math.cos(angle) * 180, ty = p.y + Math.sin(angle) * 180;
+          spawnParticles(tx, ty, '#a855f7', 30, 180, 0.55);
+          state.enemies.forEach(e => {
+            if (!e.dead && Math.hypot(e.x - tx, e.y - ty) < 210) {
+              e.x += (tx - e.x) * 0.55; e.y += (ty - e.y) * 0.55;
+              applyDamage(e, p.atk * 1.8, p, 'tide');
+            }
+          });
+        } else if (p.heroId === 'tinker') {
+          // Nano-Mist Heal + Overclock Pyre Flask
+          Object.values(state.players).forEach(al => {
+            if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 260) {
+              const heal = Math.round(al.maxHp * 0.35);
+              al.hp = Math.min(al.maxHp, al.hp + heal);
+              addFloatText(al.x, al.y - 24, `+${heal} HP`, '#4ade80', 14);
+            }
+          });
+          state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angle) * 420, vy: Math.sin(angle) * 420, radius: 11, dmg: p.atk * 1.9, color: '#f97316', life: 0.7, ownerId: p.id, fromEnemy: false, element: 'pyre', explosive: true });
+        } else if (p.heroId === 'nyx') {
+          // Chain Grapple + Shadow Veil Crit
+          const tx = p.x + Math.cos(angle) * 175, ty = p.y + Math.sin(angle) * 175;
+          if (isPointOnWalkable(tx, ty)) { p.x = tx; p.y = ty; }
+          p.shadowCrit = true; p.invuln = 0.5;
+          spawnParticles(p.x, p.y, '#dc2626', 22, 160, 0.4);
+          state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 120) applyDamage(e, p.atk * 2.0, p, 'pyre'); });
+        }
+      } else if (act === 'ult' && p.cdUlt <= 0 && p.mp >= 45) {
+        p.cdUlt = h.ultCd; p.mp -= 45;
+        state.camera.shake = 12;
+        if (p.id === state.localId) Sound.play('ult');
+        addFloatText(p.x, p.y - 36, '✦ ' + h.ultName.toUpperCase() + ' ✦', '#fde047', 15);
+
+        if (p.heroId === 'tinker') {
+          p.mechaTime = 14; p.shield += 110;
+          spawnParticles(p.x, p.y, '#84cc16', 40, 220, 0.7);
+        } else {
+          const tx = (p.heroId === 'vespera' || p.heroId === 'sylphie') ? p.x + Math.cos(angle) * 200 : p.x;
+          const ty = (p.heroId === 'vespera' || p.heroId === 'sylphie') ? p.y + Math.sin(angle) * 200 : p.y;
+          spawnParticles(tx, ty, h.accent, 48, 260, 0.8);
+          state.enemies.forEach(e => {
+            if (!e.dead && Math.hypot(e.x - tx, e.y - ty) < 250) {
+              if (p.heroId === 'bram') e.stunTimer = 4.0; // Titan's Suplex stagger!
+              applyDamage(e, p.atk * 4.4, p, h.element);
+            }
+          });
+        }
+      } else if (act === 'interact') {
+        for (const sh of state.shrines) {
+          if (Math.hypot(sh.x - p.x, sh.y - p.y) < 88) {
+            p.hp = p.maxHp; p.mp = p.maxMp; p.lastShrine = { x: sh.x, y: sh.y + 30 };
+            spawnParticles(p.x, p.y, '#38bdf8', 26, 150, 0.65);
+            if (p.id === state.localId) {
+              Sound.play('shrine');
+              openCampfireSkit();
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    function toggleStarfallAIGuild() {
+      if (state.mode === 'client') { showToast('Only Host or Solo can summon Starfall AI.', 'info'); return; }
+      state.aiGuildActive = !state.aiGuildActive;
+      if (state.aiGuildActive) {
+        const me = state.players[state.localId];
+        const others = Object.keys(HEROES).filter(k => k !== me.heroId);
+        others.forEach((hid, idx) => {
+          const a = (Math.PI * 2 / others.length) * idx;
+          state.players['ai_' + hid] = createPlayer('ai_' + hid, HEROES[hid].name, hid, me.x + Math.cos(a) * 70, me.y + Math.sin(a) * 70, true);
+        });
+        showToast('Guild Starfall (6/6 Heroes) assembled! Attack together for Link Arts!', 'success');
+      } else {
+        Object.keys(state.players).forEach(id => { if (state.players[id].isAI) delete state.players[id]; });
+        showToast('Starfall AI allies dismissed.', 'info');
+      }
+      updatePartyUI();
+    }
+
+    /* =========================================================================
+       8. SIMULATION UPDATE LOOP
+       ========================================================================= */
+    function update(dt) {
+      state.time += dt;
+      if (state.hitstop > 0) { state.hitstop -= dt; return; }
+      if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 30);
+
+      const me = state.players[state.localId];
+      if (!me) return;
+
+      // Local Movement
+      if (!me.dead) {
+        let mx = 0, my = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
+
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) { mx /= Math.max(1, mag); my /= Math.max(1, mag); me.anim += dt * 10; }
+
+        // Sylphie Tailwind Aura passive (+15% speed if Sylphie is in party)
+        const hasSylphie = Object.values(state.players).some(p => p.heroId === 'sylphie' && !p.dead);
+        const spd = me.speed * (hasSylphie ? 1.15 : 1) * (me.buffSpd > 0 ? 1.25 : 1);
+
+        const nx = me.dashTime > 0 ? me.x + me.vx * dt : me.x + mx * spd * dt;
+        const ny = me.dashTime > 0 ? me.y + me.vy * dt : me.y + my * spd * dt;
+        if (me.dashTime > 0) me.dashTime -= dt;
+
+        if (isPointOnWalkable(nx, ny)) { me.x = nx; me.y = ny; }
+        else if (isPointOnWalkable(nx, me.y)) me.x = nx;
+        else if (isPointOnWalkable(me.x, ny)) me.y = ny;
+
+        // Aiming
+        if (touchMode) {
+          const ne = findNearestEnemy(me.x, me.y, 460);
+          if (ne) me.angle = Math.atan2(ne.y - me.y, ne.x - me.x);
+          else if (mag > 0.1) me.angle = Math.atan2(my, mx);
+        } else {
+          me.angle = Math.atan2((mouse.y - canvas.height / 2 + state.camera.y) - me.y, (mouse.x - canvas.width / 2 + state.camera.x) - me.x);
+        }
+        if (mouse.down) triggerAction('atk');
+      }
+
+      // Smooth Camera Follow
+      state.camera.x += (me.x - state.camera.x) * Math.min(1, dt * 8);
+      state.camera.y += (me.y - state.camera.y) * Math.min(1, dt * 8);
+
+      // Realm Discovery Episode Title Card
+      const rm = getRealmAt(me.x, me.y);
+      if (rm.id !== state.currentRealmId) {
+        state.currentRealmId = rm.id;
+        document.getElementById('realmPill').textContent = `${rm.name} • ${rm.lvl}`;
+        if (!state.visitedRealms.has(rm.id)) {
+          state.visitedRealms.add(rm.id);
+          showEpisodeBanner(rm.arc, rm.epTitle, `${rm.name} • ${rm.lvl}`);
+        }
+      }
+
+      // Particles & Floating Texts
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94; pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatTexts[i]; ft.y += ft.vy * dt; ft.life -= dt;
+        if (ft.life <= 0) state.floatTexts.splice(i, 1);
+      }
+      if (Math.random() < 0.35) {
+        state.particles.push({
+          x: state.camera.x + (Math.random() - 0.5) * canvas.width,
+          y: state.camera.y + (Math.random() - 0.5) * canvas.height,
+          vx: (Math.random() - 0.5) * 16, vy: -14 - Math.random() * 18,
+          color: rm.accent, size: 1.5 + Math.random() * 2, life: 1.5, maxLife: 1.5
+        });
+      }
+
+      if (state.mode === 'client') {
+        ['cdAtk', 'cdDash', 'cdSkill', 'cdUlt'].forEach(k => { if (me[k] > 0) me[k] = Math.max(0, me[k] - dt); });
+        return;
+      }
+
+      // Authoritative Simulation (Host / Solo)
+      const allP = Object.values(state.players);
+      for (const p of allP) {
+        ['cdAtk', 'cdDash', 'cdSkill', 'cdUlt', 'cdDrone', 'invuln', 'swingAnim', 'buffAtk', 'buffSpd', 'mechaTime'].forEach(k => {
+          if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+        });
+        if (p.dead) {
+          p.respawnTimer -= dt;
+          if (p.respawnTimer <= 0) {
+            p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp;
+            p.x = p.lastShrine.x; p.y = p.lastShrine.y; p.invuln = 2.0;
+          }
+          continue;
+        }
+        p.mp = Math.min(p.maxMp, p.mp + 10 * dt);
+
+        // Tinker Passive: Orbiting Bit-1 & Bit-2 Drones auto-fire Volt bolts!
+        if (p.heroId === 'tinker' && p.cdDrone <= 0) {
+          const ne = findNearestEnemy(p.x, p.y, 320);
+          if (ne) {
+            p.cdDrone = 1.1;
+            const a = Math.atan2(ne.y - p.y, ne.x - p.x);
+            state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a) * 460, vy: Math.sin(a) * 460, radius: 5, dmg: Math.round(p.atk * 0.55), color: '#84cc16', life: 0.7, ownerId: p.id, fromEnemy: false, element: 'volt' });
+          }
+        }
+
+        // Smart AI Guild Starfall Companions
+        if (p.isAI) {
+          const leader = state.players[state.localId];
+          const target = findNearestEnemy(p.x, p.y, 430);
+          if (target) {
+            const ang = Math.atan2(target.y - p.y, target.x - p.x);
+            const dist = Math.hypot(target.x - p.x, target.y - p.y);
+            p.angle = ang;
+            const want = HEROES[p.heroId].range * 0.78;
+            if (dist > want) {
+              const nx = p.x + Math.cos(ang) * p.speed * 0.9 * dt;
+              const ny = p.y + Math.sin(ang) * p.speed * 0.9 * dt;
+              if (isPointOnWalkable(nx, ny)) { p.x = nx; p.y = ny; p.anim += dt * 8; }
+            }
+            if (dist < HEROES[p.heroId].range + 30) {
+              executeAction(p, 'atk', ang);
+              if (p.cdSkill <= 0 && p.mp >= 22) executeAction(p, 'skill', ang);
+              if (target.isBoss && p.cdUlt <= 0 && p.mp >= 45) executeAction(p, 'ult', ang);
+            }
+          } else if (leader && !leader.dead) {
+            const dist = Math.hypot(leader.x - p.x, leader.y - p.y);
+            if (dist > 105) {
+              const ang = Math.atan2(leader.y - p.y, leader.x - p.x);
+              p.angle = ang;
+              p.x += Math.cos(ang) * p.speed * 1.05 * dt;
+              p.y += Math.sin(ang) * p.speed * 1.05 * dt;
+              p.anim += dt * 8;
+            }
+          }
+        }
+      }
+
+      // Pickups (Aether Tears & Heal Orbs)
+      for (let i = state.pickups.length - 1; i >= 0; i--) {
+        const pk = state.pickups[i];
+        for (const p of allP) {
+          if (!p.dead && Math.hypot(p.x - pk.x, p.y - pk.y) < 34) {
+            if (pk.type === 'tear') {
+              if (p.soulIntegrity < 6) {
+                p.soulIntegrity++; recalcSoulHP(p);
+                addFloatText(p.x, p.y - 26, '✦ AETHER TEAR: SOUL CLEANSED!', '#38bdf8', 14);
+              } else {
+                p.hp = p.maxHp; addFloatText(p.x, p.y - 26, '✦ AETHER TEAR: FULL RESTORE', '#38bdf8', 13);
+              }
+            } else {
+              p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.35));
+              addFloatText(p.x, p.y - 24, '+HEAL ORB', '#4ade80', 13);
+            }
+            Sound.play('shrine');
+            state.pickups.splice(i, 1); break;
+          }
+        }
+      }
+
+      // Enemies & Boss AI
+      for (const e of state.enemies) {
+        if (e.dead) {
+          e.respawnTimer -= dt;
+          if (e.respawnTimer <= 0) { e.dead = false; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY; }
+          continue;
+        }
+        if (e.primedTimer > 0) { e.primedTimer -= dt; if (e.primedTimer <= 0) e.primedEl = null; }
+        if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
+        if (e.burnTimer > 0) { e.burnTimer -= dt; e.hp -= 18 * dt; if (e.hp <= 0) applyDamage(e, 1, allP[0]); }
+        if (e.cdAtk > 0) e.cdAtk -= dt;
+        if (e.cdSpecial > 0) e.cdSpecial -= dt;
+
+        let target = null, bestD = e.isBoss ? 540 : 380;
+        for (const p of allP) {
+          if (p.dead) continue;
+          const d = Math.hypot(p.x - e.x, p.y - e.y);
+          if (d < bestD) { bestD = d; target = p; }
+        }
+        if (target) {
+          const ang = Math.atan2(target.y - e.y, target.x - e.x);
+          if (bestD > e.radius + target.radius + 8) {
+            e.x += Math.cos(ang) * e.speed * dt;
+            e.y += Math.sin(ang) * e.speed * dt;
+          } else if (e.cdAtk <= 0) {
+            e.cdAtk = e.isBoss ? 1.1 : 1.3;
+            damagePlayer(target, e.atk);
+          }
+          if (e.ranged && e.cdSpecial <= 0 && bestD < 340) {
+            e.cdSpecial = 2.6;
+            state.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 260, vy: Math.sin(ang) * 260, radius: 7, dmg: e.atk, color: e.color, life: 1.5, fromEnemy: true });
+          } else if (e.isBoss && e.cdSpecial <= 0) {
+            e.cdSpecial = e.phase === 2 ? 2.5 : 3.6;
+            state.aoeZones.push({ x: target.x, y: target.y, radius: e.isFinal ? 120 : 92, timer: 0, duration: e.phase === 2 ? 0.95 : 1.25, dmg: e.atk * 1.45, color: e.color });
+            const bolts = e.isFinal ? 12 : (e.phase === 2 ? 10 : 6);
+            for (let i = 0; i < bolts; i++) {
+              const ba = ang + (Math.PI * 2 / bolts) * i;
+              state.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 255, vy: Math.sin(ba) * 255, radius: 8, dmg: e.atk * 0.8, color: e.color, life: 1.8, fromEnemy: true });
+            }
+          }
+        } else {
+          const d = Math.hypot(e.homeX - e.x, e.homeY - e.y);
+          if (d > 16) { e.x += ((e.homeX - e.x) / d) * e.speed * 0.5 * dt; e.y += ((e.homeY - e.y) / d) * e.speed * 0.5 * dt; }
+        }
+      }
+
+      // AoE Telegraphs
+      for (let i = state.aoeZones.length - 1; i >= 0; i--) {
+        const z = state.aoeZones[i]; z.timer += dt;
+        if (z.timer >= z.duration) {
+          spawnParticles(z.x, z.y, z.color, 26, 200, 0.55);
+          allP.forEach(p => { if (!p.dead && Math.hypot(p.x - z.x, p.y - z.y) < z.radius + p.radius) damagePlayer(p, z.dmg); });
+          state.aoeZones.splice(i, 1);
+        }
+      }
+
+      // Projectiles
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        if (pr.homing && !pr.fromEnemy) {
+          const t = findNearestEnemy(pr.x, pr.y, 260);
+          if (t) {
+            const des = Math.atan2(t.y - pr.y, t.x - pr.x), sp = Math.hypot(pr.vx, pr.vy);
+            pr.vx += (Math.cos(des) * sp - pr.vx) * dt * 5;
+            pr.vy += (Math.sin(des) * sp - pr.vy) * dt * 5;
+          }
+        }
+        pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+        let rem = pr.life <= 0;
+        if (!rem) {
+          if (pr.fromEnemy) {
+            for (const p of allP) {
+              if (!p.dead && Math.hypot(p.x - pr.x, p.y - pr.y) < p.radius + pr.radius) { damagePlayer(p, pr.dmg); rem = true; break; }
+            }
+          } else {
+            const ow = state.players[pr.ownerId];
+            for (const e of state.enemies) {
+              if (!e.dead && Math.hypot(e.x - pr.x, e.y - pr.y) < e.radius + pr.radius) {
+                applyDamage(e, pr.dmg, ow, pr.element);
+                if (pr.explosive) {
+                  spawnParticles(pr.x, pr.y, '#f97316', 18, 160, 0.45);
+                  state.enemies.forEach(o => { if (o !== e && !o.dead && Math.hypot(o.x - pr.x, o.y - pr.y) < 85) applyDamage(o, pr.dmg * 0.6, ow, pr.element); });
+                }
+                rem = true; break;
+              }
+            }
+          }
+        }
+        if (rem) state.projectiles.splice(i, 1);
+      }
+    }
+
+    function findNearestEnemy(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const e of state.enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - x, e.y - y);
+        if (d < bd) { bd = d; best = e; }
+      }
+      return best;
+    }
+
+    /* =========================================================================
+       9. ANIME-STYLE 2D CANVAS RENDERER
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const mmCanvas = document.getElementById('minimapCanvas');
+    const mmCtx = mmCanvas.getContext('2d');
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function render() {
+      const w = canvas.width, h = canvas.height;
+      // Deep Sky-Sea Void Backdrop between Floating Islands
+      ctx.fillStyle = '#060a16';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      const sx = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake : 0;
+      const sy = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake : 0;
+      const camX = state.camera.x - w / 2 + sx;
+      const camY = state.camera.y - h / 2 + sy;
+      ctx.translate(-camX, -camY);
+
+      // 1. Draw Luminous Aether Bridges
+      BRIDGES.forEach(([idA, idB]) => {
+        const locked = (idA === 'spire' || idB === 'spire') && wardenCount() < 3;
+        const a = REALMS.find(r => r.id === idA), b = REALMS.find(r => r.id === idB);
+        ctx.strokeStyle = locked ? 'rgba(239, 68, 68, 0.28)' : 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 96;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.cx, a.cy); ctx.lineTo(b.cx, b.cy); ctx.stroke();
+        ctx.strokeStyle = locked ? 'rgba(239, 68, 68, 0.5)' : 'rgba(253, 224, 71, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 16]);
+        ctx.beginPath(); ctx.moveTo(a.cx, a.cy); ctx.lineTo(b.cx, b.cy); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      // 2. Draw Floating Realm Islands
+      REALMS.forEach(rm => {
+        if (rm.cx + rm.r < camX - 100 || rm.cx - rm.r > camX + w + 100 || rm.cy + rm.r < camY - 100 || rm.cy - rm.r > camY + h + 100) return;
+        // Island Outer Glow Rim
+        ctx.beginPath(); ctx.arc(rm.cx, rm.cy, rm.r, 0, Math.PI * 2);
+        ctx.fillStyle = rm.floor; ctx.fill();
+        ctx.strokeStyle = rm.accent + '88'; ctx.lineWidth = 8; ctx.stroke();
+
+        // Decorative Concentric Ring
+        ctx.beginPath(); ctx.arc(rm.cx, rm.cy, rm.r * 0.65, 0, Math.PI * 2);
+        ctx.strokeStyle = rm.grid; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // 3. Draw Biome Props (Trees, Bioluminescent Mushrooms, Gears, Ice Spires)
+      state.props.forEach(pr => {
+        if (pr.x < camX - 50 || pr.x > camX + w + 50 || pr.y < camY - 50 || pr.y > camY + h + 50) return;
+        if (pr.realmId === 'canopy') {
+          // Glowing Bioluminescent Mushroom
+          ctx.fillStyle = '#a855f7'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (pr.realmId === 'gearhart') {
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = pr.realmId === 'verdant' ? '#166534' : (pr.realmId === 'frostpeak' ? '#7dd3fc44' : '#ffffff18');
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // 4. Draw Aether Resonance Shrines
+      state.shrines.forEach(sh => {
+        if (sh.x < camX - 80 || sh.x > camX + w + 80 || sh.y < camY - 80 || sh.y > camY + h + 80) return;
+        const g = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, 52);
+        g.addColorStop(0, 'rgba(56, 189, 248, 0.75)'); g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sh.x, sh.y, 52, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.moveTo(sh.x, sh.y - 16); ctx.lineTo(sh.x + 11, sh.y); ctx.lineTo(sh.x, sh.y + 16); ctx.lineTo(sh.x - 11, sh.y); ctx.closePath(); ctx.fill();
+        ctx.font = '600 11px Cinzel'; ctx.fillStyle = '#bae6fd'; ctx.textAlign = 'center';
+        ctx.fillText('Aether Shrine (F: Campfire Skit)', sh.x, sh.y - 26);
+      });
+
+      // 5. Pickups (Aether Tears & Heal Orbs)
+      state.pickups.forEach(pk => {
+        const col = pk.type === 'tear' ? '#38bdf8' : '#4ade80';
+        ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(pk.x, pk.y + Math.sin(state.time * 5) * 4, pk.type === 'tear' ? 9 : 7, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      // 6. AoE Telegraphs
+      state.aoeZones.forEach(z => {
+        const p = z.progress !== undefined ? z.progress : (z.timer / z.duration);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.18)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.35)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.radius * Math.min(1, p), 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 7. Enemies & Realm Wardens
+      state.enemies.forEach(e => {
+        if (e.dead || e.x < camX - 100 || e.x > camX + w + 100 || e.y < camY - 100 || e.y > camY + h + 100) return;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.75, e.radius * 0.9, e.radius * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (e.isBoss) {
+          ctx.strokeStyle = e.phase === 2 ? '#f43f5e' : e.color; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 8 + Math.sin(state.time * 6) * 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = e.stunTimer > 0 ? '#fde047' : e.color;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.5; ctx.stroke();
+
+        // Primed Elemental Icon above enemy (Shows Link Art Readiness!)
+        if (e.primedEl && ELEMENTS[e.primedEl]) {
+          ctx.font = '15px Inter'; ctx.textAlign = 'center';
+          ctx.fillText(ELEMENTS[e.primedEl].icon, e.x, e.y - e.radius - 18);
+        }
+        if (!e.isBoss) {
+          ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(e.x - 20, e.y - e.radius - 11, 40, 5);
+          ctx.fillStyle = '#f43f5e'; ctx.fillRect(e.x - 20, e.y - e.radius - 11, 40 * Math.max(0, e.hp / e.maxHp), 5);
+        }
+      });
+
+      // 8. Players (Custom Visual Signatures for all 6 Heroes!)
+      Object.values(state.players).forEach(p => {
+        if (p.dead) return;
+        const hero = HEROES[p.heroId] || HEROES.kaelen;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 16, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Mecha-Frame MK-IV Exo-Suit Ring for Tinker
+        if (p.mechaTime > 0) {
+          ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.radius + 11, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Aegis Shield Dome
+        if (p.shield > 0) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.radius + 7, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Melee Slash FX
+        if (p.swingAnim > 0 && (p.heroId === 'kaelen' || p.heroId === 'bram' || p.heroId === 'nyx')) {
+          ctx.strokeStyle = hero.accent; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, hero.range * 0.68, p.angle - 0.9, p.angle + 0.9); ctx.stroke();
+        }
+
+        // Tinker's Orbiting Bit-1 & Bit-2 Drones!
+        if (p.heroId === 'tinker') {
+          [0, Math.PI].forEach(off => {
+            const dx = p.x + Math.cos(state.time * 3.5 + off) * 30;
+            const dy = p.y + Math.sin(state.time * 3.5 + off) * 30;
+            ctx.fillStyle = '#84cc16'; ctx.beginPath(); ctx.arc(dx, dy, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+          });
+        }
+        // Vespera's Floating Astrolabe Halo
+        if (p.heroId === 'vespera') {
+          ctx.strokeStyle = '#fde04788'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 26, state.time * 2, state.time * 2 + Math.PI * 1.4); ctx.stroke();
+        }
+
+        // Hero Body
+        ctx.save();
+        ctx.translate(p.x, p.y + Math.sin(p.anim) * 2);
+        ctx.fillStyle = hero.primary;
+        ctx.beginPath(); ctx.arc(0, 0, p.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = hero.accent; ctx.lineWidth = p.id === state.localId ? 3.5 : 2.5; ctx.stroke();
+        // Aim / Weapon tip
+        ctx.fillStyle = hero.accent;
+        ctx.beginPath(); ctx.arc(Math.cos(p.angle) * 15, Math.sin(p.angle) * 15, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Nameplate & HP Bar
+        ctx.font = '600 11px Inter'; ctx.fillStyle = p.id === state.localId ? '#fde047' : '#e2e8f0'; ctx.textAlign = 'center';
+        ctx.fillText(`${p.name} (Lv.${p.level})`, p.x, p.y - 29);
+        ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(p.x - 20, p.y - 24, 40, 4);
+        ctx.fillStyle = p.id === state.localId ? '#10b981' : '#38bdf8';
+        ctx.fillRect(p.x - 20, p.y - 24, 40 * Math.max(0, p.hp / p.maxHp), 4);
+      });
+
+      // 9. Projectiles, Particles & Floating Numbers
+      state.projectiles.forEach(pr => {
+        ctx.fillStyle = pr.color; ctx.shadowColor = pr.color; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      });
+      state.particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'center';
+      state.floatTexts.forEach(ft => {
+        ctx.globalAlpha = Math.max(0, ft.life); ctx.font = `bold ${ft.size}px Inter`; ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      drawAtlas(mmCtx, mmCanvas.width, mmCanvas.height, false);
+    }
+
+    function drawAtlas(c, mw, mh, labels) {
+      const sc = mw / WORLD_SIZE;
+      c.fillStyle = '#070b18'; c.fillRect(0, 0, mw, mh);
+
+      BRIDGES.forEach(([idA, idB]) => {
+        const a = REALMS.find(r => r.id === idA), b = REALMS.find(r => r.id === idB);
+        c.strokeStyle = ((idA === 'spire' || idB === 'spire') && wardenCount() < 3) ? '#ef444455' : '#38bdf866';
+        c.lineWidth = labels ? 3 : 1.5;
+        c.beginPath(); c.moveTo(a.cx * sc, a.cy * sc); c.lineTo(b.cx * sc, b.cy * sc); c.stroke();
+      });
+
+      REALMS.forEach(rm => {
+        c.fillStyle = rm.floor;
+        c.beginPath(); c.arc(rm.cx * sc, rm.cy * sc, rm.r * sc, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = rm.accent; c.lineWidth = labels ? 2 : 1; c.stroke();
+        if (labels) {
+          c.font = 'bold 10px Cinzel'; c.fillStyle = '#f8fafc'; c.textAlign = 'center';
+          c.fillText(rm.name.toUpperCase(), rm.cx * sc, rm.cy * sc + rm.r * sc + 12);
+        }
+      });
+
+      state.enemies.forEach(e => {
+        if (e.dead || !e.isBoss) return;
+        c.fillStyle = e.isFinal ? '#fde047' : '#f43f5e';
+        c.beginPath(); c.arc(e.x * sc, e.y * sc, labels ? 5 : 3, 0, Math.PI * 2); c.fill();
+      });
+      Object.values(state.players).forEach(p => {
+        if (p.dead) return;
+        c.fillStyle = p.id === state.localId ? '#4ade80' : '#38bdf8';
+        c.beginPath(); c.arc(p.x * sc, p.y * sc, labels ? 5 : 3, 0, Math.PI * 2); c.fill();
+      });
+    }
+
+    /* =========================================================================
+       10. INPUT, UI MODALS & MAIN LOOP
+       ========================================================================= */
+    const keys = {};
+    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, down: false };
+    const joystick = { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 };
+    let touchMode = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+    function triggerAction(act) {
+      const me = state.players[state.localId];
+      if (!me || me.dead || !state.started) return;
+      Sound.init();
+      if (state.mode === 'client') {
+        if (Net.hostConn && Net.hostConn.open) Net.hostConn.send({ type: 'ACT', act, angle: me.angle });
+        if (act === 'interact') executeAction(me, 'interact', me.angle);
+      } else {
+        executeAction(me, act, me.angle);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      keys[e.code] = true;
+      if (!state.started) return;
+      if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); triggerAction('dash'); }
+      else if (e.code === 'KeyQ') triggerAction('skill');
+      else if (e.code === 'KeyE') triggerAction('ult');
+      else if (e.code === 'KeyF') triggerAction('interact');
+      else if (e.code === 'KeyM') toggleModal('mapModal');
+      else if (e.code === 'KeyJ') toggleModal('journalModal');
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    canvas.addEventListener('mousedown', (e) => { if (e.button === 0 && state.started) { mouse.down = true; triggerAction('atk'); } });
+    window.addEventListener('mouseup', () => { mouse.down = false; });
+
+    // Mobile Virtual Joystick
+    const jz = document.getElementById('joystickZone'), jk = document.getElementById('joystickKnob');
+    jz.addEventListener('touchstart', (e) => {
+      e.preventDefault(); const t = e.changedTouches[0], r = jz.getBoundingClientRect();
+      joystick.active = true; joystick.id = t.identifier; joystick.sx = r.left + r.width / 2; joystick.sy = r.top + r.height / 2;
+      moveJoy(t.clientX, t.clientY);
+    }, { passive: false });
+    jz.addEventListener('touchmove', (e) => {
+      e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joystick.id) moveJoy(t.clientX, t.clientY);
+    }, { passive: false });
+    const stopJoy = () => { joystick.active = false; joystick.dx = 0; joystick.dy = 0; jk.style.transform = 'translate(0,0)'; };
+    jz.addEventListener('touchend', stopJoy); jz.addEventListener('touchcancel', stopJoy);
+    function moveJoy(cx, cy) {
+      let dx = cx - joystick.sx, dy = cy - joystick.sy, d = Math.hypot(dx, dy);
+      if (d > 46) { dx = (dx / d) * 46; dy = (dy / d) * 46; }
+      jk.style.transform = `translate(${dx}px,${dy}px)`; joystick.dx = dx / 46; joystick.dy = dy / 46;
+    }
+    ['tBtnAtk', 'tBtnDash', 'tBtnSkill', 'tBtnUlt'].forEach((id, i) => {
+      const a = ['atk', 'dash', 'skill', 'ult'][i], el = document.getElementById(id);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); triggerAction(a); }, { passive: false });
+      el.addEventListener('click', () => triggerAction(a));
+    });
+
+    // UI Overlays & Cut-Ins
+    function showSakugaCutIn(h1, e1, h2, e2, title, color) {
+      const ov = document.getElementById('sakugaOverlay'), card = document.getElementById('sakugaCard');
+      document.getElementById('sakugaHero1').textContent = h1.toUpperCase();
+      document.getElementById('sakugaEl1').textContent = (ELEMENTS[e1]?.icon || '') + ' ' + (ELEMENTS[e1]?.name || e1);
+      document.getElementById('sakugaHero2').textContent = h2.toUpperCase();
+      document.getElementById('sakugaEl2').textContent = (ELEMENTS[e2]?.icon || '') + ' ' + (ELEMENTS[e2]?.name || e2);
+      document.getElementById('sakugaTitle').textContent = title;
+      document.getElementById('sakugaLeft').style.borderColor = ELEMENTS[e1]?.color || color;
+      document.getElementById('sakugaRight').style.borderColor = ELEMENTS[e2]?.color || color;
+      ov.classList.remove('hidden'); card.classList.remove('sakuga-active'); void card.offsetWidth; card.classList.add('sakuga-active');
+      setTimeout(() => ov.classList.add('hidden'), 1400);
+    }
+
+    function showEpisodeBanner(arc, title, sub) {
+      const ov = document.getElementById('episodeOverlay'), card = document.getElementById('episodeCard');
+      document.getElementById('episodeArc').textContent = arc;
+      document.getElementById('episodeTitle').textContent = title;
+      document.getElementById('episodeSub').textContent = sub;
+      ov.classList.remove('hidden'); card.classList.remove('episode-banner'); void card.offsetWidth; card.classList.add('episode-banner');
+      setTimeout(() => ov.classList.add('hidden'), 3650);
+    }
+
+    function showToast(msg, kind = 'info') {
+      const d = document.createElement('div');
+      const cols = { info: 'border-cyan-400/50 text-cyan-100', success: 'border-emerald-400/60 text-emerald-100', danger: 'border-rose-500/70 text-rose-100' };
+      d.className = `aether-panel px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-center border ${cols[kind]}`;
+      d.textContent = msg;
+      document.getElementById('toastStack').appendChild(d);
+      setTimeout(() => d.remove(), 3400);
+    }
+
+    // Campfire Skit System
+    function openCampfireSkit() {
+      const skit = CAMPFIRE_SKITS[state.skitIndex % CAMPFIRE_SKITS.length];
+      state.skitIndex++;
+      state.activeSkit = { skit, idx: 0 };
+      renderSkitLine();
+      document.getElementById('skitModal').classList.remove('hidden');
+    }
+    function renderSkitLine() {
+      const { skit, idx } = state.activeSkit;
+      const ln = skit.lines[idx], h = HEROES[ln.hero];
+      document.getElementById('skitHeader').textContent = `🔥 CAMPFIRE SKIT — ${skit.title}`;
+      document.getElementById('skitStep').textContent = `${idx + 1} / ${skit.lines.length}`;
+      const av = document.getElementById('skitAvatar');
+      av.textContent = h.icon; av.style.borderColor = h.accent;
+      document.getElementById('skitSpeaker').textContent = `${h.name} (${h.title})`;
+      document.getElementById('skitLine').textContent = `"${ln.text}"`;
+    }
+    function closeSkit() {
+      document.getElementById('skitModal').classList.add('hidden');
+      const me = state.players[state.localId];
+      if (me && state.activeSkit) {
+        me.buffAtk = 45; me.buffSpd = 45; me.shield += 60;
+        showToast('Campfire Skit Complete! ' + state.activeSkit.skit.buff, 'success');
+      }
+      state.activeSkit = null;
+    }
+    document.getElementById('btnSkitNext').onclick = () => {
+      if (!state.activeSkit) return;
+      state.activeSkit.idx++;
+      if (state.activeSkit.idx >= state.activeSkit.skit.lines.length) closeSkit();
+      else renderSkitLine();
+    };
+    document.getElementById('btnSkitSkip').onclick = closeSkit;
+
+    function toggleModal(id) {
+      const el = document.getElementById(id);
+      const open = el.classList.contains('hidden');
+      el.classList.toggle('hidden');
+      if (open && id === 'mapModal') {
+        const fc = document.getElementById('fullMapCanvas');
+        drawAtlas(fc.getContext('2d'), fc.width, fc.height, true);
+      }
+      if (open && id === 'journalModal') {
+        document.getElementById('wardenList').innerHTML = REALMS.map(rm => {
+          const done = !!state.defeatedWardens[rm.id];
+          return `<div class="flex justify-between p-2 rounded-lg bg-slate-950/60 border border-white/10">
+            <span>${rm.isFinal ? '👑' : '⚔️'} <b>${rm.bossName}</b> (${rm.name} • ${rm.lvl})</span>
+            <span class="${done ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${done ? '✓ SEAL BROKEN' : (rm.isFinal && wardenCount() < 3 ? 'Locked (3 Seals)' : 'Active')}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function updatePartyUI() {
+      const ps = Object.values(state.players);
+      document.getElementById('netModeLabel').textContent = `Guild Starfall (${ps.length}/6)`;
+      if (state.roomCode) {
+        document.getElementById('btnCopyCode').classList.remove('hidden');
+        document.getElementById('roomCodeVal').textContent = state.roomCode;
+      }
+      document.getElementById('partyList').innerHTML = ps.map(p => {
+        const h = HEROES[p.heroId];
+        return `<div class="flex justify-between"><span>${h.icon} ${p.name}</span><span class="${p.dead ? 'text-rose-400' : 'text-emerald-300'}">${p.dead ? 'FRACTURED' : Math.round((p.hp / p.maxHp) * 100) + '%'}</span></div>`;
+      }).join('');
+    }
+
+    function updateHUD() {
+      const me = state.players[state.localId];
+      if (!me) return;
+      const h = HEROES[me.heroId];
+      document.getElementById('hudHeroIcon').textContent = h.icon;
+      document.getElementById('hudHeroName').textContent = me.name;
+      document.getElementById('hudHeroSub').textContent = `Lv. ${me.level} • ${h.title}`;
+      document.getElementById('hudSealsCount').textContent = `${wardenCount()}/6`;
+      document.getElementById('hudHpBar').style.width = `${Math.max(0, (me.hp / me.maxHp) * 100)}%`;
+      document.getElementById('hudHpText').textContent = `${Math.round(me.hp)} / ${me.maxHp}`;
+      document.getElementById('hudMpBar').style.width = `${Math.max(0, (me.mp / me.maxMp) * 100)}%`;
+      document.getElementById('hudMpText').textContent = `${Math.round(me.mp)} / ${me.maxMp}`;
+
+      // Soul Integrity 6-Bar Diamond Gems
+      const gems = document.getElementById('soulGemsRow');
+      if (gems.dataset.val !== String(me.soulIntegrity)) {
+        gems.dataset.val = String(me.soulIntegrity);
+        gems.innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="soul-gem ${i < me.soulIntegrity ? '' : 'fractured'}"></div>`).join('');
+      }
+
+      document.getElementById('calamityPct').textContent = `${Math.round(state.calamity)}%`;
+      document.getElementById('calamityBar').style.width = `${state.calamity}%`;
+
+      const setCd = (id, v) => {
+        const el = document.getElementById(id);
+        if (v > 0.05) { el.classList.remove('hidden'); el.classList.add('flex'); el.textContent = v.toFixed(1); }
+        else { el.classList.add('hidden'); el.classList.remove('flex'); }
+      };
+      setCd('cdDash', me.cdDash); setCd('cdSkill', me.cdSkill); setCd('cdUlt', me.cdUlt);
+
+      // Boss Bar
+      let boss = null;
+      for (const e of state.enemies) if (!e.dead && e.isBoss && Math.hypot(e.x - me.x, e.y - me.y) < 620) { boss = e; break; }
+      const bh = document.getElementById('bossHud');
+      if (boss) {
+        bh.classList.remove('hidden');
+        document.getElementById('bossNameText').textContent = `${boss.name}, ${boss.subtitle}`;
+        document.getElementById('bossMetaText').textContent = boss.phase === 2 ? 'PHASE II' : (boss.primedEl ? 'PRIMED: ' + boss.primedEl.toUpperCase() : '');
+        document.getElementById('bossHpBar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        document.getElementById('bossHpNum').textContent = `${Math.round(boss.hp)} / ${boss.maxHp}`;
+      } else bh.classList.add('hidden');
+
+      // Shrine Interact Prompt
+      const nearShrine = state.shrines.find(sh => Math.hypot(sh.x - me.x, sh.y - me.y) < 88);
+      document.getElementById('interactPrompt').classList.toggle('hidden', !nearShrine);
+    }
+
+    function renderHeroCards() {
+      const grid = document.getElementById('heroGrid');
+      grid.innerHTML = '';
+      Object.values(HEROES).forEach(h => {
+        const el = ELEMENTS[h.element];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `hero-card rounded-xl p-3 text-left ${state.selectedHero === h.id ? 'selected' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-anime text-sm font-bold text-amber-200">${h.icon} ${h.name}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-cyan-200">${el.icon} ${el.name}</span>
+          </div>
+          <div class="text-[11px] font-semibold text-sky-300 mb-1">${h.title}</div>
+          <p class="text-[11px] text-slate-400 leading-snug mb-1.5">${h.desc}</p>
+          <div class="text-[10px] text-amber-300/90 font-semibold">Q: ${h.skillName} • E: ${h.ultName}</div>
+        `;
+        card.onclick = () => { state.selectedHero = h.id; renderHeroCards(); };
+        grid.appendChild(card);
+      });
+    }
+
+    function startGame(mode) {
+      const customName = document.getElementById('playerNameInput').value.trim();
+      Sound.init();
+      buildAetheria();
+      state.players = {};
+      state.players[state.localId] = createPlayer(state.localId, customName || HEROES[state.selectedHero].name, state.selectedHero, 1200, 4220);
+      state.started = true;
+      state.mode = mode;
+      state.visitedRealms.add('verdant');
+
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+      if (touchMode) document.getElementById('touchControls').classList.remove('hidden');
+
+      updatePartyUI();
+      showEpisodeBanner('ARC I — EPISODE 01', 'THE SKY THAT FORGOT HOW TO FALL', 'VERDANT REACH • LVL 1–15');
+    }
+
+    // Lobby & HUD Bindings
+    document.getElementById('btnStartSolo').onclick = () => startGame('solo');
+    document.getElementById('btnHostCoop').onclick = () => {
+      const st = document.getElementById('lobbyStatus'); st.textContent = 'Opening Aetheria Spire...';
+      Net.host(document.getElementById('playerNameInput').value.trim(), state.selectedHero,
+        (code) => { startGame('host'); showToast(`Spire Open! Share Code ${code} on same Wi-Fi or online.`, 'success'); },
+        (err) => { st.textContent = err; }
+      );
+    };
+    document.getElementById('btnJoinCoop').onclick = () => {
+      const st = document.getElementById('lobbyStatus'); st.textContent = 'Connecting to Spire...';
+      Net.join(document.getElementById('joinCodeInput').value, document.getElementById('playerNameInput').value.trim(), state.selectedHero,
+        (code) => { startGame('client'); showToast(`Joined Spire ${code}!`, 'success'); },
+        (err) => { st.textContent = err; }
+      );
+    };
+
+    document.getElementById('btnInteract').onclick = () => triggerAction('interact');
+    document.getElementById('btnMap').onclick = () => toggleModal('mapModal');
+    document.getElementById('minimapCanvas').onclick = () => toggleModal('mapModal');
+    document.getElementById('closeMapModal').onclick = () => toggleModal('mapModal');
+    document.getElementById('btnJournal').onclick = () => toggleModal('journalModal');
+    document.getElementById('closeJournalModal').onclick = () => toggleModal('journalModal');
+    document.getElementById('btnSummonGuild').onclick = toggleStarfallAIGuild;
+    document.getElementById('btnAudio').onclick = () => { Sound.enabled = !Sound.enabled; document.getElementById('btnAudio').textContent = Sound.enabled ? '🔊' : '🔇'; };
+    document.getElementById('btnTouch').onclick = () => { touchMode = !touchMode; document.getElementById('touchControls').classList.toggle('hidden', !touchMode); };
+    document.getElementById('btnCopyCode').onclick = () => {
+      if (!state.roomCode) return;
+      const i = document.createElement('input'); i.value = state.roomCode; document.body.appendChild(i); i.select();
+      try { document.execCommand('copy'); showToast(`Spire Code ${state.roomCode} copied!`, 'success'); } catch (e) {}
+      i.remove();
+    };
+
+    // Main Game Loop
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (state.started) { update(dt); Net.tick(now); updateHUD(); }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => {
+      renderHeroCards();
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>

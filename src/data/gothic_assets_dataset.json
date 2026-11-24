@@ -1,0 +1,25 @@
+{
+  "theme": "blasphemous_ancient_gothic",
+  "palette": {
+    "stoneVoid": "#0a0807",
+    "stonePanel": "#1c1714",
+    "goldAntique": "#c8a45d",
+    "crimsonBlood": "#991b1b",
+    "parchmentBone": "#e5dcc5",
+    "verdigrisAether": "#3b6e75"
+  },
+  "spriteSheets": {
+    "kaelen": "/assets/sprites/heroes/kaelen_gothic.webp",
+    "sylphie": "/assets/sprites/heroes/sylphie_gothic.webp",
+    "bram": "/assets/sprites/heroes/bram_gothic.webp",
+    "vespera": "/assets/sprites/heroes/vespera_gothic.webp",
+    "tinker": "/assets/sprites/heroes/tinker_gothic.webp",
+    "nyx": "/assets/sprites/heroes/nyx_gothic.webp"
+  },
+  "tilesets": {
+    "verdant_reach": "/assets/tilesets/gothic_mossy_ruins.webp",
+    "whispering_canopy": "/assets/tilesets/gothic_twilight_catacomb.webp",
+    "cinderfall_wastes": "/assets/tilesets/gothic_obsidian_basalt.webp",
+    "aether_spire": "/assets/tilesets/gothic_cathedral_gold.webp"
+  }
+}

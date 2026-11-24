@@ -348,7 +348,7 @@ export class WorldGenerator {
 
           // Outer map boundary peaks (beyond 62,800 or under 1,200)
           const isNearBorder =
-            tileWorldX < 1200 || tileWorldX > 62800 || tileWorldY < 1200 || tileWorldY > 62800;
+            tileWorldX <= 960 || tileWorldX >= 63040 || tileWorldY <= 960 || tileWorldY >= 63040;
 
           if (isNearBorder) {
             // Check if near portal exit

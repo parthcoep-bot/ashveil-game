@@ -380,7 +380,7 @@ export function createPlayerInstance(
     mechaTime: 0,
     dead: false,
     respawnTimer: 0,
-    lastShrine: { x: 1200, y: 4220 },
+    lastShrine: { x: 32000, y: 32000 },
     anim: 0,
     swingAnim: 0
   };

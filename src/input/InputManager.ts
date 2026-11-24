@@ -275,10 +275,15 @@ export class InputManager {
     let dx = 0;
     let dy = 0;
 
-    if (this.isActionDown('moveLeft') || this.activeKeys.has('KeyA') || this.activeKeys.has('ArrowLeft') || this.downKeys.has('a')) dx -= 1;
-    if (this.isActionDown('moveRight') || this.activeKeys.has('KeyD') || this.activeKeys.has('ArrowRight') || this.downKeys.has('d')) dx += 1;
-    if (this.isActionDown('moveUp') || this.activeKeys.has('KeyW') || this.activeKeys.has('ArrowUp') || this.downKeys.has('w')) dy -= 1;
-    if (this.isActionDown('moveDown') || this.activeKeys.has('KeyS') || this.activeKeys.has('ArrowDown') || this.downKeys.has('s')) dy += 1;
+    const left = this.isActionDown('moveLeft') || this.activeKeys.has('KeyA') || this.activeKeys.has('ArrowLeft') || this.downCodes.has('ArrowLeft') || this.downKeys.has('arrowleft') || this.downKeys.has('a');
+    const right = this.isActionDown('moveRight') || this.activeKeys.has('KeyD') || this.activeKeys.has('ArrowRight') || this.downCodes.has('ArrowRight') || this.downKeys.has('arrowright') || this.downKeys.has('d');
+    const up = this.isActionDown('moveUp') || this.activeKeys.has('KeyW') || this.activeKeys.has('ArrowUp') || this.downCodes.has('ArrowUp') || this.downKeys.has('arrowup') || this.downKeys.has('w');
+    const down = this.isActionDown('moveDown') || this.activeKeys.has('KeyS') || this.activeKeys.has('ArrowDown') || this.downCodes.has('ArrowDown') || this.downKeys.has('arrowdown') || this.downKeys.has('s');
+
+    if (left) dx -= 1;
+    if (right) dx += 1;
+    if (up) dy -= 1;
+    if (down) dy += 1;
 
     // Apply analog joystick vector if active
     if (Math.abs(this.joystickVector.x) > 0.05 || Math.abs(this.joystickVector.y) > 0.05) {

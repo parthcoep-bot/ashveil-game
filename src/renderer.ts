@@ -209,8 +209,8 @@ export function renderGame(rc: RenderContext): void {
     lightCtx = lightCanvas.getContext('2d');
   }
 
-  const w = canvas.width;
-  const h = canvas.height;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   ctx.clearRect(0, 0, w, h);
 
   const localPlayer = players[localId];
@@ -1262,9 +1262,10 @@ function renderDynamicLightingPass(
   // Player Halos
   Object.values(players).forEach(p => {
     if (p.dead) return;
-    const sx = p.x - camera.x;
-    const sy = p.y - camera.y;
-    const radius = 240 + Math.sin(time * 3 + p.x) * 15;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const sx = (p.x - camera.x) * dpr;
+    const sy = (p.y - camera.y) * dpr;
+    const radius = (240 + Math.sin(time * 3 + p.x) * 15) * dpr;
 
     const grad = lCtx.createRadialGradient(sx, sy, 10, sx, sy, radius);
     grad.addColorStop(0, 'rgba(255, 255, 255, 1)');

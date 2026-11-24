@@ -438,7 +438,7 @@ function performAction(player: Player, act: string, angle: number, extra?: any):
 // =========================================================================
 net.onPlayerJoined = (data) => {
   if (!state.players[data.id]) {
-    state.players[data.id] = createPlayerInstance(data.id, data.name, data.heroId, 1200 + (Math.random() - 0.5) * 80, 4220);
+    state.players[data.id] = createPlayerInstance(data.id, data.name, data.heroId, 32000 + (Math.random() - 0.5) * 80, 32000);
     showToast(`${data.name} joined Guild Starfall!`, 'success');
     updatePartyUI();
   }
@@ -2271,8 +2271,8 @@ function startGame(mode: 'solo' | 'host' | 'client') {
     net.localId,
     customName || HEROES[state.selectedHero].name,
     state.selectedHero,
-    1200,
-    4220
+    32000,
+    32000
   );
   const me = state.players[net.localId];
   me.hp = me.maxHp;
@@ -2639,7 +2639,7 @@ if (fullMapCanvas) {
     }
 
     if (nearest) {
-      if (nearest.unlocked || Math.hypot(nearest.worldX - 1200, nearest.worldY - 4220) < 500) {
+      if (nearest.unlocked || Math.hypot(nearest.worldX - 32000, nearest.worldY - 32000) < 500) {
         pendingWarpTarget = nearest;
         const nameEl = document.getElementById('fastTravelTargetName');
         if (nameEl) nameEl.textContent = `Warp to ${nearest.name || 'Aether Shrine'}?`;

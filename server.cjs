@@ -37,9 +37,18 @@ app.get('/api/master-data', (req, res) => {
   res.status(404).json({ error: 'Master dataset not found.' });
 });
 
-// Serve static files (prefer production dist build if built, fallback to root)
-app.use(express.static(path.join(__dirname, 'dist')));
-app.use(express.static(__dirname));
+// Serve static files with no-cache headers during development
+const staticOptions = {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.endsWith('.js')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+};
+app.use(express.static(path.join(__dirname, 'dist'), staticOptions));
+app.use(express.static(__dirname, staticOptions));
 
 const server = http.createServer(app);
 const io = new Server(server, {

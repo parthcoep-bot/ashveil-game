@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aetheria: Shattered Spire</title>
+  <!-- PeerJS for Play-Anywhere Global & Same-Wi-Fi P2P Multiplayer (1–6 Players) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Distinct Handcrafted Typography:
+       1. Pirata One (Carved Gothic Boss Titles & Chapter Headers)
+       2. Cinzel (Engraved Stone UI & Hero Plates)
+       3. Crimson Pro (Literary Storybook Dialogue & Lore)
+       4. JetBrains Mono (Crisp Room Codes, Damage Numbers & Cooldowns) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@600;700;800&family=Pirata+One&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --void: #080605;
+      --stone-dark: #130f0c;
+      --stone-panel: #1b1612;
+      --iron: #473b30;
+      --gold: #cfa95e;
+      --gold-bright: #f2d99d;
+      --gold-dim: #785f32;
+      --crimson: #8a1b1b;
+      --crimson-bright: #cf2a2a;
+      --verdigris: #4b8691;
+      --parchment: #f2e8cf;
+      --muted: #b8aa90;
+      --ui-scale: 1;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--void); color: var(--parchment);
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: calc(18px * var(--ui-scale));
+      touch-action: none;
+    }
+
+    /* Varied Typographic Hierarchy (No Uniform AI-Template Look) */
+    .font-blackletter { font-family: 'Pirata One', serif; letter-spacing: 0.06em; font-weight: 400; }
+    .font-engraved    { font-family: 'Cinzel', serif; letter-spacing: 0.1em; }
+    .font-story       { font-family: 'Crimson Pro', Georgia, serif; }
+    .font-mono        { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; }
+
+    #gameCanvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; outline: none; }
+
+    /* Engraved Stone & Wrought-Iron Panels */
+    .gothic-panel {
+      background: radial-gradient(circle at 50% 0%, rgba(207, 169, 94, 0.08), transparent 65%),
+                  linear-gradient(180deg, rgba(28, 22, 18, 0.97) 0%, rgba(12, 9, 8, 0.99) 100%);
+      border: 2px solid var(--iron);
+      border-radius: 2px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), inset 0 0 0 1px rgba(207, 169, 94, 0.22);
+      position: relative;
+    }
+    .gothic-panel::before, .gothic-panel::after {
+      content: ''; position: absolute; width: 8px; height: 8px;
+      border: 2px solid var(--gold); pointer-events: none;
+    }
+    .gothic-panel::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+    .gothic-panel::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+    .gothic-btn {
+      font-family: 'Cinzel', serif; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; font-size: calc(12.5px * var(--ui-scale));
+      color: var(--parchment); padding: 10px 15px;
+      background: linear-gradient(180deg, #2e241c 0%, #15100c 100%);
+      border: 1.5px solid var(--gold-dim); border-radius: 2px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(242, 217, 157, 0.18);
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .gothic-btn:hover:not(:disabled) {
+      border-color: var(--gold-bright); color: var(--gold-bright);
+      background: linear-gradient(180deg, #423325 0%, #211811 100%);
+    }
+    .gothic-btn:active:not(:disabled) { transform: translateY(1px); }
+    .gothic-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .gothic-btn-crimson {
+      background: linear-gradient(180deg, #751717 0%, #380909 100%);
+      border-color: #b53a3a;
+    }
+    .gothic-btn-crimson:hover:not(:disabled) {
+      background: linear-gradient(180deg, #941e1e 0%, #4d0d0d 100%);
+      border-color: var(--gold-bright);
+    }
+
+    .gothic-input {
+      background: #0b0807; border: 1.5px solid var(--iron); border-radius: 2px;
+      color: var(--parchment); font-family: 'JetBrains Mono', monospace;
+      font-size: calc(14px * var(--ui-scale)); padding: 10px 12px; width: 100%;
+    }
+    .gothic-input:focus { outline: none; border-color: var(--gold-bright); }
+
+    .hidden { display: none !important; }
+
+    /* =========================================================================
+       LOBBY & ROOM CHARACTER SELECTION
+       ========================================================================= */
+    #lobbyOverlay {
+      position: fixed; inset: 0; z-index: 50; overflow-y: auto;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      background: radial-gradient(ellipse at 50% 16%, rgba(112, 20, 20, 0.28), rgba(8, 6, 5, 0.98) 70%);
+    }
+    .lobby-wrap { width: 100%; max-width: 1020px; padding: 22px 24px; margin: auto; }
+    .lobby-title {
+      margin: 0; text-align: center; font-size: clamp(36px, 5.4vw, 62px); line-height: 1.05;
+      background: linear-gradient(180deg, #fff3cf 0%, #d4af64 58%, #735526 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(0,0,0,0.85));
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px; margin: 10px 0 16px;
+    }
+    .hero-card {
+      text-align: left; padding: 12px 14px; cursor: pointer;
+      background: linear-gradient(180deg, #1b1612 0%, #0f0c0a 100%);
+      border: 1.5px solid #382e25; border-radius: 2px; color: var(--parchment);
+      transition: all 0.14s ease; position: relative;
+    }
+    .hero-card:hover:not(.taken) { border-color: var(--gold); background: linear-gradient(180deg, #271e18 0%, #14100d 100%); }
+    .hero-card.selected {
+      border-color: var(--gold-bright);
+      background: linear-gradient(180deg, #322419 0%, #17110c 100%);
+      box-shadow: inset 0 0 18px rgba(207, 169, 94, 0.2), 0 0 12px rgba(207, 169, 94, 0.22);
+    }
+    .hero-card.taken {
+      opacity: 0.46; cursor: not-allowed; border-color: #5c1919;
+      background: linear-gradient(180deg, #1a0f0f 0%, #0d0707 100%);
+    }
+    .taken-badge {
+      display: inline-block; margin-top: 6px; padding: 2px 8px;
+      background: #631313; border: 1px solid #cf2a2a; color: #fecaca;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    }
+    .mode-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px; padding-top: 14px; border-top: 1px solid var(--iron);
+    }
+    .mode-box {
+      background: rgba(10, 8, 7, 0.85); border: 1.5px solid #382e25;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+
+    /* =========================================================================
+       HIGH-VISIBILITY IN-GAME HUD
+       ========================================================================= */
+    #hudOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+
+    .hud-top-left {
+      position: fixed; top: 12px; left: 12px; width: 304px;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
+    }
+    .bar-track {
+      width: 100%; height: 15px; background: #080605;
+      border: 1.5px solid #4e4033; position: relative; overflow: hidden; margin-bottom: 6px;
+    }
+
+    .bar-vine { height: 100%; background: linear-gradient(90deg, #166534, #22c55e); transition: width 0.12s; }
+    #saveBanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; margin-bottom: 14px; background: rgba(28,21,17,0.95); border: 1.5px solid #cfa95e; box-shadow: 0 4px 14px rgba(0,0,0,0.7); }
+    #respawnOverlay { position: fixed; inset: 0; background: rgba(8,6,5,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 900; }
+
+    .bar-hp { height: 100%; background: linear-gradient(90deg, #590e0e, #9e1a1a 68%, #d12a2a); transition: width 0.12s; }
+    .bar-mp { height: 100%; background: linear-gradient(90deg, #1d4046, #3c727d 70%, #6eb0bd); transition: width 0.12s; }
+    .bar-st { height: 100%; background: linear-gradient(90deg, #54431a, #c79f48); transition: width 0.08s; }
+    .bar-od { height: 100%; background: linear-gradient(90deg, #785f32, #f2d99d 60%, #fffbeb); transition: width 0.15s; }
+    .bar-label {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: calc(10.5px * var(--ui-scale)); font-weight: 700;
+      color: #fff8e7; text-shadow: 0 1px 3px #000;
+    }
+    .soul-gem {
+      width: 12px; height: 12px; transform: rotate(45deg);
+      border: 1.5px solid var(--gold); background: linear-gradient(135deg, #f2d99d, #8a662d);
+    }
+    .soul-gem.fractured { border-color: #751717; background: #1a0808; }
+
+    .hud-top-center {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      width: min(560px, 48vw); display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    #zoneBanner {
+      padding: 4px 28px; font-family: 'Pirata One', serif; font-size: calc(20px * var(--ui-scale));
+      letter-spacing: 0.12em; color: var(--gold-bright); text-align: center;
+      background: linear-gradient(90deg, transparent, rgba(14, 11, 9, 0.94) 16%, rgba(14, 11, 9, 0.94) 84%, transparent);
+      border-top: 1px solid rgba(207, 169, 94, 0.55); border-bottom: 1px solid rgba(207, 169, 94, 0.55);
+    }
+    #bossHud { width: 100%; padding: 10px 14px; }
+
+    .hud-top-right {
+      position: fixed; top: 12px; right: 12px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto;
+    }
+    .util-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 245px; }
+    .util-btn { padding: 7px 11px; font-size: 13px; }
+
+    /* Bottom Action Bar */
+    #desktopBar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; pointer-events: auto;
+    }
+    .skill-slot {
+      width: 56px; height: 56px; background: #0b0807; border: 1.5px solid var(--gold-dim);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; cursor: pointer; font-size: 18px;
+    }
+    .skill-slot:hover { border-color: var(--gold-bright); }
+    .sk-key { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: var(--gold-bright); margin-top: 2px; }
+    .sk-cd {
+      position: absolute; inset: 0; background: rgba(8, 6, 5, 0.86);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #fff;
+    }
+
+    #interactPrompt {
+      position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%);
+      pointer-events: auto; z-index: 35;
+    }
+
+    /* =========================================================================
+       ENLARGED STORYBOOK DIALOGUE BOX
+       ========================================================================= */
+    #dialogueBox {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      width: min(860px, 95vw); min-height: 196px; padding: 22px 26px;
+      z-index: 55; pointer-events: auto;
+      border-width: 2.5px; border-color: var(--gold);
+    }
+    #dlgSpeaker { font-family: 'Pirata One', serif; font-size: calc(28px * var(--ui-scale)); color: var(--gold-bright); }
+    #dlgRole { font-family: 'Cinzel', serif; font-size: calc(12px * var(--ui-scale)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; }
+    #dlgText {
+      margin: 12px 0 16px; font-family: 'Crimson Pro', Georgia, serif;
+      font-size: calc(22px * var(--ui-scale)); line-height: 1.52;
+      color: #fbf4e3; text-shadow: 0 1px 2px #000;
+    }
+
+    /* Modals, Overlays & Mobile Touch Controls */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(6, 4, 3, 0.85);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-card { width: min(740px, 96vw); max-height: 90vh; overflow-y: auto; padding: 22px; }
+
+    #arcOverlay, #sakugaOverlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 45;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .arc-banner {
+      width: 100%; padding: 24px 20px; text-align: center;
+      background: linear-gradient(90deg, transparent, rgba(11, 8, 7, 0.95) 18%, rgba(11, 8, 7, 0.95) 82%, transparent);
+      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+    }
+    #toastBox {
+      position: fixed; top: 84px; left: 50%; transform: translateX(-50%);
+      z-index: 70; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none; width: min(560px, 94vw);
+    }
+    .toast-item {
+      padding: 9px 18px; font-family: 'Crimson Pro', Georgia, serif; font-weight: 600;
+      font-size: calc(17px * var(--ui-scale)); color: var(--gold-bright); text-align: center;
+    }
+
+    #touchControls { position: fixed; inset: 0; pointer-events: none; z-index: 34; }
+    #joyZone {
+      position: fixed; bottom: 20px; left: 20px; width: 140px; height: 140px;
+      border-radius: 50%; background: rgba(24, 19, 15, 0.55); border: 2px solid rgba(207, 169, 94, 0.5);
+      pointer-events: auto; display: flex; align-items: center; justify-content: center;
+    }
+    #joyKnob {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(207, 169, 94, 0.45); border: 2px solid var(--gold-bright);
+    }
+    .touch-cluster { position: fixed; bottom: 18px; right: 18px; width: 200px; height: 200px; pointer-events: auto; }
+    .t-btn {
+      position: absolute; border-radius: 50%; background: rgba(18, 14, 11, 0.92);
+      border: 2px solid var(--gold); color: var(--parchment);
+      font-family: 'Cinzel', serif; font-weight: 700; font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .t-btn:active { transform: scale(0.92); border-color: #fff; }
+    .t-parry-glow { border-color: #facc15 !important; box-shadow: 0 0 18px rgba(250, 204, 21, 0.85); }
+
+    @media (max-width: 820px) {
+      .hud-top-left { width: 230px; top: 8px; left: 8px; }
+      .hud-top-center { width: 54vw; top: 8px; }
+      #desktopBar { display: none !important; }
+      #dialogueBox { bottom: 12px; padding: 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+
+  <!-- CINEMATIC CHAPTER / BOSS BANNER -->
+  <div id="arcOverlay" class="hidden">
+    <div class="arc-banner">
+      <div id="arcSmall" class="font-engraved" style="font-size:13px; color:#cfa95e; letter-spacing:0.26em;"></div>
+      <div id="arcBig" class="font-blackletter" style="font-size:clamp(34px, 5.2vw, 60px); color:#fff3cf; margin:4px 0;"></div>
+      <div id="arcSub" class="font-story" style="font-style:italic; font-size:19px; color:#e5dcc5;"></div>
+    </div>
+  </div>
+
+  <!-- SAKUGA LINK ART CUT-IN -->
+  <div id="sakugaOverlay" class="hidden">
+    <div class="gothic-panel" style="width:min(760px, 94vw); padding:20px 26px; border-color:#f2d99d; display:flex; align-items:center; justify-content:space-between; gap:14px;">
+      <div>
+        <div id="sakH1" class="font-engraved" style="font-size:19px; color:#f2d99d; font-weight:800;"></div>
+        <div id="sakE1" class="font-mono" style="font-size:12px; color:#b8aa90;"></div>
+      </div>
+      <div style="text-align:center;">
+        <div class="font-engraved" style="font-size:11px; color:#cfa95e; letter-spacing:0.28em;">RESONANCE LINK ART</div>
+        <div id="sakTitle" class="font-blackletter" style="font-size:clamp(28px, 4.2vw, 46px); color:#fff3cf;"></div>
+      </div>
+      <div style="text-align:right;">
+        <div id="sakH2" class="font-engraved" style="font-size:19px; color:#f2d99d; font-weight:800;"></div>
+        <div id="sakE2" class="font-mono" style="font-size:12px; color:#b8aa90;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox"></div>
+
+  <div id="respawnOverlay" class="hidden">
+    <div class="font-blackletter" style="font-size:clamp(36px, 6vw, 64px); color:#dc2626; margin-bottom:8px;">SOUL FRACTURED</div>
+    <div id="respawnTimerTxt" class="font-mono" style="font-size:18px; color:#f2d99d; margin-bottom:18px;">Respawning at Sanctuary in 3.0s</div>
+    <button class="gothic-btn gothic-btn-crimson" onclick="window.__instantRespawn()" style="padding:12px 28px; font-size:14px;">Instant Respawn [Space / Enter]</button>
+  </div>
+
+  <!-- =========================================================================
+       TITLE SCREEN & MULTIPLAYER ROOM LOBBY
+       ========================================================================= -->
+  <div id="lobbyOverlay">
+    <div class="gothic-panel lobby-wrap">
+      <div style="text-align:center; margin-bottom:16px;">
+        <div class="font-engraved" style="font-size:12px; color:#cfa95e; letter-spacing:0.28em; margin-bottom:4px;">
+          CHRONICLES OF THE SEVENTH BELL
+        </div>
+        <h1 class="font-blackletter lobby-title">Aetheria: Shattered Spire</h1>
+        <div class="font-story" style="font-style:italic; font-size:18px; color:#b8aa90; margin-top:2px;">
+          Six Pilgrims. Seven Sealed Realms. One Broken Sky.
+        </div>
+      </div>
+
+      <!-- STEP 1: MAIN LOBBY -->
+      <div id="lobbyStepMain">
+
+      <!-- SAVE PROFILE BANNER -->
+      <div id="saveBanner" class="hidden">
+        <div id="saveSummary" class="font-story" style="font-size:16px; color:#f2d99d;">Saved Pilgrimage Available</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btnContinueSave" class="gothic-btn gothic-btn-crimson" style="padding:7px 14px;">▶ Continue Pilgrimage</button>
+          <button id="btnExportSave" class="gothic-btn" style="padding:7px 12px;">↓ Export Save</button>
+          <button id="btnImportSave" class="gothic-btn" style="padding:7px 12px;">↑ Import Save</button>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" />
+          <button id="btnResetSave" class="gothic-btn" style="padding:7px 10px; color:#fca5a5;">Reset</button>
+        </div>
+      </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding:12px 14px; background:rgba(11,8,7,0.88); border:1.5px solid #473b30;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; flex:1;">
+            <label class="font-engraved" style="font-size:12px; color:#f2d99d; white-space:nowrap;">PILGRIM NAME</label>
+            <input id="playerNameInput" class="gothic-input" type="text" maxlength="16" placeholder="Inscribe your name..." style="max-width:250px;" />
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span id="lobbyPadBadge" class="font-mono" style="font-size:11.5px; color:#b8aa90;">GAMEPAD READY</span>
+            <button id="btnLobbySettings" class="gothic-btn" style="padding:8px 13px;">Settings &amp; Voices</button>
+          </div>
+        </div>
+
+        <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">
+          CHOOSE YOUR VESSEL — GUILD STARFALL
+        </div>
+        <div id="heroGrid" class="hero-grid"></div>
+
+        <div class="mode-grid">
+          <div class="mode-box">
+            <div>
+              <div class="font-blackletter" style="font-size:24px; color:#f2d99d; margin-bottom:3px;">Host a Pilgrimage</div>
+              <div class="font-story" style="font-size:16px; color:#b8aa90; line-height:1.35;">
+                Forge a 4-digit Room Code and enter the world immediately. Up to 5 friends can join your session and claim the remaining heroes.
+              </div>
+            </div>
+            <button id="btnHostRoom" class="gothic-btn gothic-btn-crimson" style="width:100%;">Create Room &amp; Play</button>
+          </div>
+
+          <div class="mode-box">
+            <div>
+              <div class="font-blackletter" style="font-size:24px; color:#a7f3d0; margin-bottom:5px;">Join by Room Code</div>
+              <div class="font-story" style="font-size:15.5px; color:#b8aa90; margin-bottom:8px; line-height:1.35;">
+                Enter the Host's code to view the live roster, choose an unclaimed hero, and inscribe a unique name.
+              </div>
+              <input id="joinCodeInput" class="gothic-input" type="text" maxlength="6" placeholder="4-DIGIT CODE (e.g. 4821)" style="text-transform:uppercase; letter-spacing:0.22em;" />
+            </div>
+            <button id="btnConnectRoom" class="gothic-btn" style="width:100%;">Connect to Room</button>
+          </div>
+
+          <div class="mode-box">
+            <div>
+              <div class="font-blackletter" style="font-size:24px; color:#cfa95e; margin-bottom:3px;">Solo Pilgrimage</div>
+              <div class="font-story" style="font-size:16px; color:#b8aa90; line-height:1.35;">
+                Walk the walled roads alone, or summon the other 5 Starfall companions in-game whenever you need aid for Link Arts.
+              </div>
+            </div>
+            <button id="btnStartSolo" class="gothic-btn" style="width:100%;">Enter Alone</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: JOINING A ROOM -> PICK UNCLAIMED HERO & UNIQUE NAME -->
+      <div id="lobbyStepJoinPick" class="hidden">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; background:rgba(20, 56, 36, 0.25); border:2px solid #4ade80; margin-bottom:14px;">
+          <div>
+            <div class="font-engraved" style="font-size:15px; color:#86efac;">CONNECTED TO ROOM <span id="joinRoomCodeHdr" class="font-mono">----</span></div>
+            <div id="joinRosterSummary" class="font-story" style="font-size:16px; color:#f2e8cf;"></div>
+          </div>
+          <button id="btnCancelJoin" class="gothic-btn">Back</button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:12px;">
+          <label class="font-engraved" style="font-size:13px; color:#f2d99d;">UNIQUE PILGRIM NAME</label>
+          <input id="joinNameInput" class="gothic-input" type="text" maxlength="16" placeholder="Choose a unique name..." style="max-width:300px;" />
+        </div>
+
+        <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">
+          SELECT AN UNCLAIMED HERO (LOCKED HEROES ARE ALREADY IN THE WORLD)
+        </div>
+        <div id="joinHeroGrid" class="hero-grid"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:10px;">
+          <button id="btnConfirmJoinEnter" class="gothic-btn gothic-btn-crimson" style="padding:13px 26px; font-size:14px;">
+            Enter Host's World
+          </button>
+        </div>
+      </div>
+
+      <div id="lobbyStatus" class="font-story" style="text-align:center; font-style:italic; font-size:16px; color:#f2d99d; margin-top:12px; min-height:22px;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       IN-GAME HUD
+       ========================================================================= -->
+  <div id="hudOverlay" class="hidden">
+    <div class="hud-top-left">
+      <div class="gothic-panel" style="padding:11px 13px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+          <div>
+            <div id="hudName" class="font-blackletter" style="font-size:24px; color:#f2d99d; line-height:1;">Kaelen</div>
+            <div id="hudSub" class="font-story" style="font-style:italic; font-size:14px; color:#b8aa90;">Lv.1 Spatial Duelist</div>
+          </div>
+          <div class="font-mono" style="font-size:11.5px; padding:4px 8px; background:#0b0807; border:1px solid #785f32; color:#f2d99d;" title="Cycle Soul Core [Tab]">
+            <span id="hudCoreBadge">ASTRAL</span>
+          </div>
+        </div>
+        <div class="bar-track"><div id="hpFill" class="bar-hp" style="width:100%;"></div><div id="hpTxt" class="bar-label">195 / 195</div></div>
+        <div class="bar-track" style="height:12px;"><div id="mpFill" class="bar-mp" style="width:100%;"></div><div id="mpTxt" class="bar-label" style="font-size:9.5px;">120 / 120</div></div>
+        <div class="bar-track" style="height:7px; margin-bottom:8px;"><div id="stFill" class="bar-st" style="width:100%;"></div></div>
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="font-engraved" style="font-size:10px; color:#b8aa90;">SOUL INTEGRITY</span>
+          <div id="soulGems" style="display:flex; gap:7px; padding-right:3px;"></div>
+        </div>
+      </div>
+
+      <div class="gothic-panel" style="padding:9px 12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;">
+          <span id="partyHdr" class="font-engraved" style="font-size:11px; color:#f2d99d;">FELLOWSHIP (1/6)</span>
+          <div style="display:flex; gap:5px;">
+            <button id="btnCopyRoomCode" class="gothic-btn font-mono hidden" style="padding:3px 8px; font-size:11px;">ROOM <span id="hudRoomCode">----</span></button>
+            <button id="btnCopyInvite" class="gothic-btn hidden" style="padding:3px 8px; font-size:10px;">INVITE</button>
+          </div>
+        </div>
+        <div id="partyList" class="font-story" style="font-size:15px; color:#f2e8cf; display:flex; flex-direction:column; gap:3px;"></div>
+        <div id="hudPadStatus" class="font-mono hidden" style="margin-top:6px; padding-top:5px; border-top:1px solid #382e25; font-size:10.5px; color:#86efac;">
+          CONTROLLER CONNECTED
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="zoneBanner">Oakhaven Bastion — Verdant Reach</div>
+      <div id="overdriveHud" class="gothic-panel" onclick="window.__act('overdrive')" style="width:min(330px, 86%); padding:5px 12px; pointer-events:auto; cursor:pointer;">
+        <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#f2d99d; margin-bottom:3px;">
+          <span class="font-engraved">STARFALL OVERDRIVE [C]</span>
+          <span class="font-mono" id="odPctTxt">0%</span>
+        </div>
+        <div class="bar-track" style="height:7px; margin-bottom:0;"><div id="odFill" class="bar-od" style="width:0%;"></div></div>
+      </div>
+      <div id="bossHud" class="gothic-panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px;">
+          <span id="bossNameTxt" class="font-blackletter" style="font-size:23px; color:#f2d99d;">Sylvanus</span>
+          <span id="bossStatusTxt" class="font-mono" style="font-size:11.5px; color:#cfa95e;"></span>
+        </div>
+        <div class="bar-track" style="height:16px; margin-bottom:4px;">
+          <div id="bossHpFill" class="bar-hp" style="width:100%;"></div>
+          <div id="bossHpTxt" class="bar-label"></div>
+        </div>
+        
+        <div id="bossVineRow" class="hidden" style="margin-bottom:4px;">
+          <div class="bar-track" style="height:8px; margin-bottom:0;">
+            <div id="bossVineFill" class="bar-vine" style="width:100%;"></div>
+            <div class="bar-label font-mono" style="font-size:8.5px;">VINE ARMOR (PYRE WEAKNESS)</div>
+          </div>
+        </div>
+        <div class="bar-track" style="height:6px; margin-bottom:0;">
+          <div id="bossPoiseFill" class="bar-st" style="width:100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="gothic-panel" style="padding:5px;">
+        <canvas id="minimapCanvas" width="144" height="108" style="display:block; cursor:pointer;" title="Atlas [M]"></canvas>
+      </div>
+      <div class="util-row">
+        <button class="gothic-btn util-btn" onclick="window.__toggleModal('mapModal')" title="Realm Atlas [M]">Atlas</button>
+        <button class="gothic-btn util-btn" onclick="window.__toggleModal('invModal')" title="Relics &amp; Forge [I]">Relics</button>
+        <button class="gothic-btn util-btn" onclick="window.__toggleAIGuild()" title="Summon AI Fellowship">Allies</button>
+        <button class="gothic-btn util-btn" onclick="window.__toggleModal('settingsModal')" title="Settings &amp; Voices [Esc]">Menu</button>
+        <button class="gothic-btn util-btn" onclick="window.__toggleTouch()" title="Toggle Touch Controls">Touch</button>
+      </div>
+    </div>
+
+    <div id="interactPrompt" class="hidden">
+      <button class="gothic-btn gothic-btn-crimson" onclick="window.__act('interact')" style="padding:11px 22px; font-size:13.5px;">
+        <span class="font-mono">[F / B]</span> <span id="interactLabel">Interact</span>
+      </button>
+    </div>
+
+    <div id="desktopBar" class="gothic-panel">
+      <div class="skill-slot" onclick="window.__act('attack')" title="Strike [LMB / X]"><span>⚔</span><span class="sk-key">LMB</span></div>
+      <div class="skill-slot" onclick="window.__act('parry')" title="Parry [RMB / LB]"><span>◈</span><span class="sk-key">RMB</span><div id="cdParry" class="sk-cd hidden"></div></div>
+      <div class="skill-slot" onclick="window.__act('dodge')" title="Dodge [Space / A]"><span>»</span><span class="sk-key">SPC</span><div id="cdDodge" class="sk-cd hidden"></div></div>
+      <div class="skill-slot" onclick="window.__act('skill')" title="Signature Art [Q / Y]"><span>❖</span><span class="sk-key">Q</span><div id="cdSkill" class="sk-cd hidden"></div></div>
+      <div class="skill-slot" onclick="window.__act('ultimate')" title="Ultimate Art [E / RT]"><span>†</span><span class="sk-key">E</span><div id="cdUlt" class="sk-cd hidden"></div></div>
+      <div class="skill-slot" onclick="window.__act('swapCore')" title="Cycle Core [Tab]"><span>◇</span><span class="sk-key">TAB</span></div>
+      <div class="skill-slot" onclick="window.__act('heal')" title="Aether Flask [R]"><span>☤</span><span class="sk-key" id="flaskCnt">3</span></div>
+      <div class="skill-slot" onclick="window.__act('lockOn')" title="Target Lock-On [V / Middle-Click]"><span>🎯</span><span class="sk-key">V</span></div>
+      <div class="skill-slot" onclick="window.__act('mount')" title="Aether Steed [X]"><span>♞</span><span class="sk-key">X</span></div>
+    </div>
+
+    <div id="touchControls" class="hidden">
+      <div id="joyZone"><div id="joyKnob"></div></div>
+      <div class="touch-cluster">
+        <button id="tAtk" class="t-btn" style="width:74px;height:74px;bottom:4px;right:4px;font-size:12px;">ATK</button>
+        <button id="tParry" class="t-btn" style="width:62px;height:62px;bottom:84px;right:12px;">PARRY</button>
+        <button id="tDodge" class="t-btn" style="width:58px;height:58px;bottom:8px;right:88px;">DODGE</button>
+        <button id="tSkill" class="t-btn" style="width:56px;height:56px;bottom:76px;right:84px;">ART</button>
+        <button id="tUlt" class="t-btn" style="width:58px;height:58px;bottom:140px;right:62px;border-color:#f2d99d;">ULT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENLARGED STORY DIALOGUE BOX -->
+  <div id="dialogueBox" class="gothic-panel hidden">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid #473b30; padding-bottom:8px;">
+      <div>
+        <span id="dlgSpeaker">Elder Veyra</span>
+        <span id="dlgRole" style="margin-left:12px;">Keeper of Oakhaven</span>
+      </div>
+      <span id="dlgStep" class="font-mono" style="font-size:12px; color:#cfa95e;">1 / 2</span>
+    </div>
+    <p id="dlgText"></p>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span class="font-mono" style="font-size:12px; color:#b8aa90;">[SPACE / ENTER / A] Continue &nbsp;|&nbsp; [ESC] Skip</span>
+      <div style="display:flex; gap:10px;">
+        <button id="btnDlgSkip" class="gothic-btn">Skip</button>
+        <button id="btnDlgNext" class="gothic-btn gothic-btn-crimson">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 7-REALM ATLAS (M) -->
+  <div id="mapModal" class="modal-backdrop hidden">
+    <div class="gothic-panel modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#f2d99d;">Atlas of the Seven Realms</h2>
+        <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
+      </div>
+      <div id="realmWarpList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: RELICS, FORGING & ALCHEMY (I) -->
+  <div id="invModal" class="modal-backdrop hidden">
+    <div class="gothic-panel modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#f2d99d;">Relics, Forge &amp; Alchemy</h2>
+        <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
+      </div>
+      <div id="invStatsBar" class="font-mono" style="font-size:14px; color:#f2d99d; margin-bottom:14px;"></div>
+      <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">RECOVERED RELICS</div>
+      <div id="relicList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:8px; margin-bottom:14px;"></div>
+      <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">ALCHEMICAL CRAFTING &amp; FORGING</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:8px;">
+        <button id="btnCraftFlask" class="gothic-btn">Brew Aether Flask (2 Shards)</button>
+        <button id="btnCraftTear" class="gothic-btn">Cleanse Soul Fracture (3 Shards)</button>
+        <button id="btnForgeWpn" class="gothic-btn gothic-btn-crimson">Temper Weapon +1 (3 Shards)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS, CONTROLLER & REAL-HUMAN VOICE PACKS (ESC) -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="gothic-panel modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#f2d99d;">Settings, Gamepad &amp; Voices</h2>
+        <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
+      </div>
+
+      <div style="padding:12px 14px; background:#0d0a08; border:1px solid #473b30; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:18px; align-items:center;">
+        <label style="font-size:16px; display:flex; align-items:center; gap:10px;">
+          <b>Text &amp; Dialogue Scale:</b>
+          <input id="textScaleSlider" type="range" min="0.9" max="1.35" step="0.05" value="1.05" />
+          <span id="textScaleVal" class="font-mono" style="color:#f2d99d;">105%</span>
+        </label>
+        <label style="font-size:16px; display:flex; align-items:center; gap:10px;">
+          <b>Master Volume:</b>
+          <input id="volSlider" type="range" min="0" max="1" step="0.05" value="0.85" />
+        </label>
+      </div>
+
+      <div style="padding:14px; background:#0d0a08; border:1.5px solid #785f32; margin-bottom:14px;">
+        <div class="font-engraved" style="font-size:13.5px; color:#f2d99d; margin-bottom:6px;">REAL-HUMAN VOICE PACK ENGINE (ZERO AI TTS)</div>
+        <p class="font-story" style="margin:0 0 10px; font-size:16px; color:#e5dcc5; line-height:1.45;">
+          Attach real human audio clips (<span class="font-mono" style="font-size:13px;">.ogg / .mp3 / .wav</span>) from <b>OpenGameArt (CC0)</b>, <b>Freesound (CC0)</b>, <b>Archive.org Public-Domain Film Audio</b>, or <b>Casting Call Club</b>. Name clips like <span class="font-mono" style="font-size:13px;">kaelen_ult.ogg</span> or <span class="font-mono" style="font-size:13px;">sylvanus_roar.ogg</span> — our studio DSP chain applies presence EQ and cathedral weight automatically.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button id="btnLoadVoiceFiles" class="gothic-btn gothic-btn-crimson">Load Voice Clips</button>
+          <input id="voiceFileInput" type="file" accept="audio/*" multiple class="hidden" />
+          <button id="btnTestVoice" class="gothic-btn">Test Hero Voice</button>
+          <button id="btnExportVoiceJson" class="gothic-btn">Export Voice Dataset (.json)</button>
+        </div>
+        <div id="voiceLoadedStatus" class="font-mono" style="margin-top:8px; font-size:12px; color:#86efac;">
+          Ready — Embedded free human voice dataset active.
+        </div>
+      </div>
+
+      <div style="padding:14px; background:#0d0a08; border:1px solid #473b30;">
+        <div class="font-engraved" style="font-size:13.5px; color:#f2d99d; margin-bottom:6px;">CONTROLLER MAPPING (XBOX / PLAYSTATION / USB / BLUETOOTH)</div>
+        <div id="gamepadSettingsStatus" class="font-mono" style="font-size:12px; color:#86efac; margin-bottom:8px;">
+          Plug in or pair a controller and press any button to activate.
+        </div>
+        <div class="font-story" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(215px,1fr)); gap:5px; font-size:16px; color:#e5dcc5;">
+          <div><b>Left Stick / D-Pad:</b> Move</div>
+          <div><b>Right Stick:</b> Aim</div>
+          <div><b>X / Square / RB:</b> Strike</div>
+          <div><b>LB / LT:</b> Parry</div>
+          <div><b>A / Cross:</b> Dodge / Next</div>
+          <div><b>B / Circle:</b> Interact / Execute</div>
+          <div><b>Y / Triangle:</b> Signature Art</div>
+          <div><b>RT:</b> Ultimate Art</div>
+          <div><b>Select / Share:</b> Cycle Core</div>
+          <div><b>D-Up / D-Down:</b> Flask / Overdrive</div>
+          <div><b>R3:</b> Aether Steed</div>
+          <div><b>Start / Options:</b> Settings</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. EMBEDDED REAL-HUMAN VOICE PACK DATASET (ZERO AI TTS)
+       ========================================================================= */
+    const VOICE_PACK_DATASET = {
+      meta: {
+        policy: '100% Real Human / Public-Domain Film & CC0 Indie Voice Packs (Zero AI TTS)',
+        freeSources: [
+          { name: 'OpenGameArt — CC0 Fighter & RPG Voiceover Packs', url: 'https://opengameart.org/art-search-advanced?field_art_type_tid[]=13', license: 'CC0 / CC-BY' },
+          { name: 'Freesound — CC0 Real Human Battle Shouts & Grunts', url: 'https://freesound.org/search/?q=warrior+shout&f=license:%22Creative+Commons+0%22', license: 'CC0' },
+          { name: 'itch.io — Free Real Indie Voice Actor Packs', url: 'https://itch.io/game-assets/free/tag-voice', license: 'Free Indie / CC' },
+          { name: 'Archive.org — Public Domain Classic Fantasy & Adventure Film Audio', url: 'https://archive.org/details/feature_films', license: 'Public Domain' },
+          { name: 'Casting Call Club — Free Volunteer Anime Dub Voice Actors', url: 'https://www.castingcall.club/', license: 'Indie Credit' }
+        ]
+      },
+      dspChains: {
+        hero_anime_dub: { highpass: 95, presenceFreq: 3100, presenceGain: 4.0, rate: 1.0 },
+        boss_cathedral: { highpass: 60, presenceFreq: 2200, presenceGain: 2.5, rate: 0.88 },
+        elder_dramatic: { highpass: 80, presenceFreq: 2600, presenceGain: 3.0, rate: 0.96 }
+      },
+      cues: {
+        kaelen:   { dsp: 'hero_anime_dub', attack: 'kaelen_atk.ogg',  parry: 'kaelen_parry.ogg',  skill: 'kaelen_skill.ogg',  ult: 'kaelen_ult.ogg',  hurt: 'kaelen_hurt.ogg' },
+        sylphie:  { dsp: 'hero_anime_dub', attack: 'sylphie_atk.ogg', parry: 'sylphie_parry.ogg', skill: 'sylphie_skill.ogg', ult: 'sylphie_ult.ogg', hurt: 'sylphie_hurt.ogg' },
+        bram:     { dsp: 'hero_anime_dub', attack: 'bram_atk.ogg',    parry: 'bram_parry.ogg',    skill: 'bram_skill.ogg',    ult: 'bram_ult.ogg',    hurt: 'bram_hurt.ogg' },
+        vespera:  { dsp: 'hero_anime_dub', attack: 'vespera_atk.ogg', parry: 'vespera_parry.ogg', skill: 'vespera_skill.ogg', ult: 'vespera_ult.ogg', hurt: 'vespera_hurt.ogg' },
+        tinker:   { dsp: 'hero_anime_dub', attack: 'tinker_atk.ogg',  parry: 'tinker_parry.ogg',  skill: 'tinker_skill.ogg',  ult: 'tinker_ult.ogg',  hurt: 'tinker_hurt.ogg' },
+        nyx:      { dsp: 'hero_anime_dub', attack: 'nyx_atk.ogg',     parry: 'nyx_parry.ogg',     skill: 'nyx_skill.ogg',     ult: 'nyx_ult.ogg',     hurt: 'nyx_hurt.ogg' },
+        veyra:    { dsp: 'elder_dramatic', greet: 'veyra_greet.ogg' },
+        sylvanus: { dsp: 'boss_cathedral', roar:  'sylvanus_roar.ogg' }
+      }
+    };
+
+    /* =========================================================================
+       2. STUDIO VOICE & FOLEY ENGINE
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null, volume: 0.85, buffers: new Map(), lastCueTime: new Map(),
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      },
+      async loadLocalFiles(fileList) {
+        this.init();
+        let loaded = 0;
+        for (const file of fileList) {
+          try {
+            const buf = await this.ctx.decodeAudioData(await file.arrayBuffer());
+            const clean = file.name.toLowerCase();
+            this.buffers.set(clean, buf);
+            this.buffers.set(clean.replace(/\.[^.]+$/, ''), buf);
+            loaded++;
+          } catch (e) {}
+        }
+        return loaded;
+      },
+      playVoice(actorId, cueType) {
+        this.init();
+        if (!this.ctx || this.volume <= 0.01) return false;
+        const key = `${actorId}_${cueType}`, now = performance.now();
+        if (now - (this.lastCueTime.get(key) || 0) < (cueType === 'attack' ? 750 : 350)) return false;
+        this.lastCueTime.set(key, now);
+
+        const actor = VOICE_PACK_DATASET.cues[actorId];
+        const fileName = actor?.[cueType];
+        const buf = (fileName && this.buffers.get(fileName.toLowerCase())) || this.buffers.get(key);
+        if (!buf) return false;
+
+        const chain = VOICE_PACK_DATASET.dspChains[actor?.dsp || 'hero_anime_dub'];
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.playbackRate.value = chain.rate;
+        const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = chain.highpass;
+        const eq = this.ctx.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = chain.presenceFreq; eq.gain.value = chain.presenceGain;
+        const gain = this.ctx.createGain(); gain.gain.value = this.volume;
+        src.connect(hp); hp.connect(eq); eq.connect(gain); gain.connect(this.ctx.destination);
+        src.start();
+        return true;
+      },
+      sfx(kind) {
+        this.init();
+        if (!this.ctx || this.volume <= 0.01) return;
+        const t = this.ctx.currentTime;
+        const tone = (type, f1, f2, dur, v, d = 0) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(f1, t + d);
+          o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + d + dur);
+          g.gain.setValueAtTime(v * this.volume, t + d);
+          g.gain.exponentialRampToValueAtTime(0.001, t + d + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t + d); o.stop(t + d + dur + 0.02);
+        };
+        if (kind === 'slash') tone('sawtooth', 330, 85, 0.11, 0.08);
+        else if (kind === 'parry') { tone('triangle', 920, 1480, 0.2, 0.14); tone('sine', 1620, 960, 0.24, 0.1, 0.04); }
+        else if (kind === 'hit') tone('triangle', 165, 52, 0.09, 0.11);
+        else if (kind === 'dodge') tone('sine', 240, 100, 0.12, 0.07);
+        else if (kind === 'execute') { tone('sawtooth', 120, 42, 0.35, 0.16); tone('triangle', 680, 1240, 0.25, 0.12, 0.06); }
+        else if (kind === 'linkArt') { tone('sawtooth', 220, 860, 0.34, 0.13); tone('triangle', 440, 1120, 0.38, 0.11, 0.07); }
+        else if (kind === 'shrine') [440, 554, 659, 880].forEach((f, i) => tone('sine', f, f, 0.28, 0.08, i * 0.08));
+        else if (kind === 'gate') tone('sawtooth', 95, 48, 0.45, 0.13);
+      }
+    };
+
+    /* =========================================================================
+       3. HEROES, ELEMENTS, LINK ARTS, REALMS & HANDCRAFTED STORY
+       ========================================================================= */
+    const ELEMENTS = {
+      astral: { name: 'Astral', sigil: '✦', color: '#a855f7' },
+      gale:   { name: 'Gale',   sigil: '◈', color: '#10b981' },
+      pyre:   { name: 'Pyre',   sigil: '▲', color: '#ea580c' },
+      tide:   { name: 'Tide',   sigil: '◉', color: '#38bdf8' },
+      terra:  { name: 'Terra',  sigil: '■', color: '#cfa95e' },
+      volt:   { name: 'Volt',   sigil: '⚡', color: '#84cc16' }
+    };
+    const CORE_LIST = ['astral', 'pyre', 'gale', 'tide', 'terra', 'volt'];
+
+    const LINK_ARTS = [
+      { pair: ['gale', 'pyre'],   name: 'Crimson Tempest',     color: '#dc2626', mult: 4.5, r: 230, fx: 'burn' },
+      { pair: ['tide', 'volt'],   name: 'Overload Vortex',     color: '#38bdf8', mult: 4.3, r: 220, fx: 'stun' },
+      { pair: ['astral', 'gale'], name: 'Eclipse Inferno',     color: '#a855f7', mult: 4.8, r: 240, fx: 'pull' },
+      { pair: ['terra', 'pyre'],  name: 'Magma Shatter',       color: '#ea580c', mult: 4.6, r: 215, fx: 'stun' },
+      { pair: ['astral', 'volt'], name: 'Starfall Breach',     color: '#f2d99d', mult: 4.7, r: 235, fx: 'stun' },
+      { pair: ['tide', 'astral'], name: 'Abyssal Singularity', color: '#818cf8', mult: 4.4, r: 225, fx: 'pull' }
+    ];
+
+    const HEROES = {
+      kaelen:  { id: 'kaelen',  name: 'Kaelen',  title: 'Spatial Duelist',      sigil: '⚔', coat: '#15203b', armor: '#64748b', trim: '#00f0ff', hair: '#0f172a', el: 'astral', skillEl: 'gale',   hp: 195, mp: 120, atk: 34, spd: 270, range: 100, melee: true,  skill: 'Eclipse Sever',     ult: 'Horizon Fracture',       desc: 'Twin cyan blades. Spatial blink slashes and rift cutting.' },
+      sylphie: { id: 'sylphie', name: 'Sylphie', title: 'Sky-Strider',          sigil: '➳', coat: '#1e4a35', armor: '#d6e3d8', trim: '#cfa95e', hair: '#e2e8f0', el: 'gale',   skillEl: 'gale',   hp: 165, mp: 130, atk: 29, spd: 288, range: 430, melee: false, skill: 'Gale Step & Flare', ult: 'Thousand-Feather Storm', desc: 'Bow-staff ranger. Doubles party vision radius and fires wind volleys.' },
+      bram:    { id: 'bram',    name: 'Bram',    title: 'Runic Bastion',        sigil: '◈', coat: '#402617', armor: '#804c26', trim: '#cfa95e', hair: '#2e1d12', el: 'terra',  skillEl: 'terra',  hp: 275, mp: 100, atk: 28, spd: 228, range: 98,  melee: true,  skill: 'Aegis Bastion',     ult: "Titan's Suplex",         desc: 'Tower-shield tank. Grants party shields and staggers giant wardens.' },
+      vespera: { id: 'vespera', name: 'Vespera', title: 'Astral Decoder',       sigil: '❖', coat: '#3f1766', armor: '#1e1b4b', trim: '#f2d99d', hair: '#a78bfa', el: 'astral', skillEl: 'tide',   hp: 155, mp: 175, atk: 36, spd: 240, range: 380, melee: false, skill: 'Gravity Well',      ult: 'Starfall Cataclysm',     desc: 'Floating grimoire caster. Draws foes inward and calls down starlight.' },
+      tinker:  { id: 'tinker',  name: 'Tinker',  title: 'Alchemical Artificer', sigil: '⚙', coat: '#8f3d14', armor: '#473d35', trim: '#84cc16', hair: '#9a3412', el: 'volt',   skillEl: 'pyre',   hp: 180, mp: 150, atk: 27, spd: 254, range: 350, melee: false, skill: 'Nano-Mist & Flask', ult: 'Mecha-Frame MK-IV',      desc: 'Orbiting Bit-1 & Bit-2 drones, field healing, and Mecha Exo-Suit.' },
+      nyx:     { id: 'nyx',     name: 'Nyx',     title: 'Phantom Striker',      sigil: '†', coat: '#111115', armor: '#212129', trim: '#dc2626', hair: '#09090b', el: 'pyre',   skillEl: 'astral', hp: 170, mp: 125, atk: 38, spd: 294, range: 90,  melee: true,  skill: 'Chain Grapple',     ult: 'Crimson Execution',      desc: 'Chain-dagger assassin. Shadow Veil crits and +35% party Crimson Mark.' }
+    };
+
+        const REALMS = {
+      verdant_reach:      { name: 'Verdant Reach',       lvl: 'LVL 1-15',   base: '#192219', stoneA: '#232e22', stoneB: '#161f16', moss: '#364a30', accent: '#cfa95e', ambient: 'rgba(9,11,9,0.40)',  boss: 'Sylvanus',       bossSub: 'Root-Bound Colossus',  bossHp: 1650, vineArmor: 400 },
+      whispering_canopy:  { name: 'Whispering Canopy',   lvl: 'LVL 16-30',  base: '#141321', stoneA: '#1d1a2e', stoneB: '#100f1b', moss: '#3c2e59', accent: '#a78bfa', ambient: 'rgba(8,6,16,0.50)',  boss: 'Oberon',         bossSub: 'The Hollow Monarch',   bossHp: 2200 },
+      cinderfall_wastes:  { name: 'Cinderfall Wastes',   lvl: 'LVL 31-45',  base: '#1f120e', stoneA: '#2b1913', stoneB: '#160c09', moss: '#7c2d12', accent: '#ea580c', ambient: 'rgba(14,6,4,0.44)',  boss: 'Ignis-Valkyrie', bossSub: 'Ash-Winged Seraph',    bossHp: 2900 },
+      sunken_sanctum:     { name: 'Sunken Sanctum',      lvl: 'LVL 46-60',  base: '#101d24', stoneA: '#172933', stoneB: '#0c161c', moss: '#28525c', accent: '#67a5ad', ambient: 'rgba(6,13,18,0.46)', boss: 'Charybdis',      bossSub: 'Abyssal Leviathan',    bossHp: 3500 },
+      frostpeak_citadel:  { name: 'Frostpeak Citadel',   lvl: 'LVL 61-75',  base: '#161f29', stoneA: '#202d3b', stoneB: '#111821', moss: '#4b657d', accent: '#cbd5e1', ambient: 'rgba(8,14,22,0.44)', boss: 'Fenrir-Zero',    bossSub: 'The Cryo-Construct',   bossHp: 4200 },
+      clockwork_gearhart: { name: 'Clockwork Gearhart',  lvl: 'LVL 76-90',  base: '#211a12', stoneA: '#2e2418', stoneB: '#18120c', moss: '#6e5229', accent: '#f2d99d', ambient: 'rgba(14,10,6,0.44)', boss: 'Chronos-Prime',  bossSub: 'The Grand Architect',  bossHp: 4900 },
+      aether_spire:       { name: 'The Aether Spire',    lvl: 'ENDGAME',    base: '#18131d', stoneA: '#241c2b', stoneB: '#110d14', moss: '#5c4b2c', accent: '#fff3cf', ambient: 'rgba(10,7,14,0.38)', boss: 'Aurelia',        bossSub: 'Corrupted Sovereign',  bossHp: 6400 },
+      hollow_catacombs:   { name: 'Hollow Catacombs',    lvl: 'SECRET 35+', base: '#141118', stoneA: '#1e1924', stoneB: '#0f0c12', moss: '#4a1818', accent: '#dc2626', ambient: 'rgba(8,5,10,0.54)',   boss: 'Malakor',        bossSub: 'Bell-Bearing Penitent',bossHp: 3800 },
+      crimson_badlands:   { name: 'Crimson Badlands',    lvl: 'WARFRONT',   base: '#220f12', stoneA: '#30151a', stoneB: '#17090c', moss: '#6b1414', accent: '#ef4444', ambient: 'rgba(16,5,8,0.46)',  boss: 'Vane',           bossSub: 'Sovereign of Crimson', bossHp: 5200 },
+      origin_core:        { name: 'The Origin Core',     lvl: 'MYTHIC 100', base: '#090d18', stoneA: '#11192e', stoneB: '#060912', moss: '#1e3a5f', accent: '#00f0ff', ambient: 'rgba(4,7,16,0.40)',  boss: 'Ω-Genesis',      bossSub: 'The First Kernel',     bossHp: 9200 }
+    };
+    const REALM_ORDER = Object.keys(REALMS);
+
+    const STORY_EVENTS = {
+      evt_intro: {
+        arc: { small: 'CHAPTER I', big: 'The Bell That Never Stopped Ringing', sub: 'Speak to Elder Veyra along the cobbled road to raise the Eastern Gate.' },
+        lines: [
+          { speaker: 'Kaelen', role: 'Spatial Duelist', text: 'The exit seal is gone, and these stone ramparts were never part of the beta. Someone rebuilt Oakhaven into a walled pilgrimage.' },
+          { speaker: 'Bram', role: 'Runic Bastion', text: 'Keep your steel close. Speak with Elder Veyra down the road, shatter any cracked masonry you find, and deflect amber blows with a clean parry.' }
+        ]
+      },
+      evt_veyra: {
+        unlockGate: 'gate_east',
+        lines: [
+          { speaker: 'Elder Veyra', role: 'Keeper of Oakhaven', actor: 'veyra', text: 'The Eastern Gate now stands open. Follow the lanterns into the Pilgrim Ruins, descend south to pull the iron portcullis lever, and face the Colossus.' },
+          { speaker: 'Nyx', role: 'Phantom Striker', text: 'Crimson Vow scouts already hold the causeway. Do not lower your guard.' }
+        ]
+      },
+      evt_boss: {
+        arc: { small: 'WARDEN OF THE SEAL', big: 'Awakening of the Colossus', sub: 'Parry Amber Strikes [RMB / LB] and Chain Two Elements for Link Arts' },
+        lines: [
+          { speaker: 'Tinker', role: 'Alchemical Artificer', text: 'The iron bars slammed shut behind us! Watch for amber flashes to parry, and mix two Soul Cores to detonate a Link Art!' }
+        ]
+      }
+    };
+
+    /* =========================================================================
+       4. WALLED ZONE BUILDER
+       ========================================================================= */
+    function buildRealmLayout(realmId) {
+      const idx = REALM_ORDER.indexOf(realmId);
+      const nextId = REALM_ORDER[idx + 1] || null;
+      const prevId = REALM_ORDER[idx - 1] || null;
+      const rm = REALMS[realmId];
+      const mobHp = 130 + idx * 85;
+      const mobAtk = 16 + idx * 6;
+
+      return {
+        id: realmId, width: 7200, height: 1800, spawn: { x: 420, y: 900 },
+        roads: [
+          { style: 'cobblestone', w: 165, pts: [[240, 900], [3100, 900], [3600, 620], [4500, 620], [5200, 900], [6400, 900]] },
+          { style: 'mossy',       w: 135, pts: [[1120, 900], [1120, 380]] },
+          { style: 'cobblestone', w: 120, pts: [[3100, 900], [3100, 1460], [4350, 1460]] }
+        ],
+        walls: [
+          { id: 'w_n', x: 0, y: 0, w: 7200, h: 140 },
+          { id: 'w_s', x: 0, y: 1660, w: 7200, h: 140 },
+          { id: 'w_w', x: 0, y: 140, w: 140, h: 1520 },
+          { id: 'w_e', x: 7060, y: 140, w: 140, h: 1520 },
+          { id: 'w_d1', x: 2240, y: 140, w: 130, h: 610 },
+          { id: 'w_d2', x: 2240, y: 1050, w: 130, h: 610 },
+          { id: 'w_mid', x: 3480, y: 920, w: 640, h: 330 },
+          { id: 'w_b1', x: 5040, y: 140, w: 130, h: 610 },
+          { id: 'w_b2', x: 5040, y: 1050, w: 130, h: 610 },
+          { id: 'w_sec1', x: 640, y: 1330, w: 180, h: 90, breakable: true, hp: 3 },
+          { id: 'w_sec2', x: 4120, y: 1330, w: 110, h: 240, breakable: true, hp: 3 }
+        ],
+        gates: [
+          { id: 'gate_east', x: 2240, y: 750, w: 130, h: 300, open: realmId !== 'verdant_reach', label: 'Eastern Pilgrimage Gate' },
+          { id: 'gate_boss', x: 5040, y: 750, w: 130, h: 300, open: false, label: 'Sanctum Portcullis' }
+        ],
+        interactables: [
+          { id: 'shrine_1', type: 'shrine', x: 1120, y: 360, label: 'Rest at Aether Shrine' },
+          ...(realmId === 'verdant_reach' ? [
+            { id: 'npc_veyra', type: 'npc', x: 960, y: 780, name: 'Elder Veyra', eventId: 'evt_veyra', label: 'Speak to Elder Veyra' },
+            { id: 'npc_kael',  type: 'forge', x: 1320, y: 780, name: 'Master Kael', label: 'Temper Weapon (+15% ATK)' }
+          ] : []),
+          { id: 'chest_sec', type: 'chest', x: 730, y: 1520, opened: false, relic: { id: 'rel_' + realmId, name: rm.name + ' Relic', desc: '+15% ATK & Parry Bonus' }, label: 'Open Hidden Relic Chest' },
+          { id: 'lever_1',   type: 'lever', x: 4360, y: 1460, pulled: false, unlocks: 'gate_boss', label: 'Pull Portcullis Lever' },
+          ...(prevId ? [{ id: 'p_prev', type: 'portal', x: 230, y: 900, toRealm: prevId, label: 'Return to ' + REALMS[prevId].name }] : []),
+          ...(nextId ? [{ id: 'p_next', type: 'portal', x: 6900, y: 900, toRealm: nextId, requiresBoss: true, label: 'Enter ' + REALMS[nextId].name }] : [])
+        ],
+        enemies: [
+          { name: 'Pilgrim Wolf',     kind: 'mob',  x: 2880, y: 880,  hp: mobHp,       poise: 60,  atk: mobAtk,     spd: 150, xp: 45 },
+          { name: 'Ruins Knight',     kind: 'mob',  x: 3860, y: 620,  hp: mobHp * 1.4, poise: 100, atk: mobAtk + 5, spd: 118, xp: 75 },
+          { name: 'Crimson Raider',   kind: 'mob',  x: 3650, y: 1460, hp: mobHp * 1.2, poise: 80,  atk: mobAtk + 4, spd: 142, xp: 65 },
+          { name: 'Sanctum Sentinel', kind: 'mob',  x: 4700, y: 780,  hp: mobHp * 1.3, poise: 90,  atk: mobAtk + 4, spd: 128, xp: 70 },
+          { id: 'boss_' + realmId, name: rm.boss, sub: rm.bossSub, kind: 'boss', isBoss: true, x: 6280, y: 900, radius: 44, hp: rm.bossHp, maxHp: rm.bossHp, vineArmor: rm.vineArmor || 0, maxVineArmor: rm.vineArmor || 0, poise: 200 + idx * 45, atk: 28 + idx * 7, spd: 126 + idx * 4, xp: 420 + idx * 150 }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       5. GAME STATE & PLAYER FACTORY
+       ========================================================================= */
+    const state = {
+      started: false, mode: 'solo', roomCode: null,
+      localId: 'p_' + Math.random().toString(36).slice(2, 8),
+      selectedHero: 'kaelen', realmId: 'verdant_reach', realm: null,
+      unlockedRealms: new Set(['verdant_reach']), defeatedBosses: {},
+      players: {}, enemies: [], projectiles: [], particles: [], floatTexts: [],
+      relics: [], shards: 4, flasks: 3, forgeLevel: 0, overdrive: 0, visionBoost: 0,
+      aiGuildActive: false, activeDialogue: null,
+      camera: { x: 420, y: 900, shake: 0 }, time: 0, hitstop: 0, lockTargetId: null,
+      triggeredEvents: new Set()
+    };
+
+    function createPlayer(id, name, heroId, x, y, isAI = false) {
+      const h = HEROES[heroId] || HEROES.kaelen;
+      return {
+        id, name: name || h.name, heroId, isAI,
+        x, y, vx: 0, vy: 0, angle: 0, radius: 18,
+        level: 1, xp: 0, xpNext: 120,
+        baseMaxHp: h.hp, maxHp: h.hp, hp: h.hp,
+        maxMp: h.mp, mp: h.mp, maxStamina: 100, stamina: 100,
+        atk: h.atk, speed: h.spd, activeCore: h.el, soulIntegrity: 6,
+        cdAtk: 0, cdParry: 0, cdDodge: 0, cdSkill: 0, cdUlt: 0, cdDrone: 0,
+        parryTimer: 0, riposteTimer: 0, dashTimer: 0, invuln: 0, shield: 0,
+        mounted: false, mechaTimer: 0, shadowCrit: false,
+        downed: false, bleedTimer: 0, dead: false, respawnTimer: 0,
+        anim: 0, swingAnim: 0
+      };
+    }
+
+    function recalcHP(p) {
+      p.maxHp = Math.max(60, Math.round(p.baseMaxHp * (1 - (6 - p.soulIntegrity) * 0.15)));
+      if (p.hp > p.maxHp) p.hp = p.maxHp;
+    }
+
+    function loadRealm(realmId) {
+      state.realmId = realmId;
+      state.unlockedRealms.add(realmId);
+      state.realm = buildRealmLayout(realmId);
+      state.projectiles = [];
+      const humanCount = Math.max(1, Object.values(state.players).filter(p => !p.isAI).length);
+      const bossMult = 1 + (humanCount - 1) * 0.4;
+      state.enemies = state.realm.enemies.map(e => ({
+        ...e,
+        id: e.id || ('e_' + Math.random().toString(36).slice(2, 8)),
+        homeX: e.x, homeY: e.y, radius: e.radius || 22,
+        maxHp: e.isBoss ? Math.round(e.hp * bossMult) : e.hp,
+        hp: e.isBoss ? Math.round(e.hp * bossMult) : e.hp,
+        maxPoise: e.poise, poise: e.poise,
+        cdAtk: 1.1, cdSpec: 3.2, telegraph: null, telegraphTimer: 0,
+        staggerTimer: 0, primedEl: null, primedTimer: 0, primedBy: null,
+        markedTimer: 0, hitFlash: 0,
+        dead: !!(e.id && state.defeatedBosses[e.id])
+      }));
+      Object.values(state.players).forEach((p, idx) => {
+        p.x = state.realm.spawn.x + (idx % 3) * 42;
+        p.y = state.realm.spawn.y + Math.floor(idx / 3) * 42;
+        p.dead = false; p.downed = false; p.hp = p.maxHp;
+      });
+      state.camera.x = state.realm.spawn.x;
+      state.camera.y = state.realm.spawn.y;
+      document.getElementById('zoneBanner').textContent = `${REALMS[realmId].name} — ${REALMS[realmId].lvl}`;
+      renderer.chunkCache.clear();
+    }
+
+    /* =========================================================================
+       6. PLAY-ANYWHERE MULTIPLAYER (PeerJS Global + BroadcastChannel Canvas Fallback)
+       ========================================================================= */
+    const ICE = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ];
+
+    function isCanvasRestrictedEnv() {
+      try {
+        const host = window.location.hostname || '', proto = window.location.protocol || '';
+        if (proto === 'about:' || proto === 'blob:' || proto === 'data:' || host === '') return true;
+        if (host.includes('googleusercontent') || host.includes('usercontent.goog')) return true;
+        const isPublic = host === 'localhost' || host === '127.0.0.1' ||
+          host.endsWith('.netlify.app') || host.endsWith('.pages.dev') ||
+          host.endsWith('.itch.io') || host.endsWith('.github.io') || host.endsWith('.vercel.app');
+        if (window.self !== window.top && !isPublic) return true;
+      } catch (e) { return true; }
+      return false;
+    }
+
+    const Net = {
+      transport: 'none', peer: null, bc: null, conns: new Map(), hostConn: null,
+      pendingRoster: { takenHeroes: {}, takenNames: [] }, joinSelectedHero: null, lastSync: 0,
+
+      getInviteUrl() {
+        if (!state.roomCode) return window.location.href;
+        return `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(state.roomCode)}`;
+      },
+      getRoomRoster() {
+        const takenHeroes = {}, takenNames = [];
+        Object.values(state.players).forEach(p => {
+          if (!p.isAI) { takenHeroes[p.heroId] = p.name; takenNames.push(p.name.toLowerCase()); }
+        });
+        return { takenHeroes, takenNames, realmId: state.realmId, count: takenNames.length };
+      },
+      sendToPeer(peerId, payload) {
+        if (this.transport === 'peerjs') {
+          const c = this.conns.get(peerId); if (c && c.open) c.send(payload);
+        } else if (this.transport === 'local_channel' && this.bc) {
+          this.bc.postMessage({ ...payload, _to: peerId, _from: state.localId });
+        }
+      },
+      startLocalHostRoom(code, onOk) {
+        this.transport = 'local_channel'; state.mode = 'host'; state.roomCode = code;
+        try {
+          if (this.bc) this.bc.close();
+          if (typeof BroadcastChannel !== 'undefined') {
+            this.bc = new BroadcastChannel(`aetheria-room-${code}`);
+            this.bc.onmessage = (ev) => {
+              const m = ev.data; if (!m || m._from === state.localId) return;
+              if (m.type === 'PROBE_ROSTER') {
+                this.conns.set(m._from, true);
+                this.sendToPeer(m._from, { type: 'ROSTER', ...this.getRoomRoster() });
+              } else this.onHostData({ peer: m._from, send: (d) => this.sendToPeer(m._from, d) }, m);
+            };
+          }
+        } catch (e) {}
+        onOk(code, true);
+      },
+      hostRoom(hostName, heroId, onOk) {
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        if (isCanvasRestrictedEnv() || typeof Peer === 'undefined') { this.startLocalHostRoom(code, onOk); return; }
+        try {
+          this.transport = 'peerjs';
+          this.peer = new Peer(`aetheria-room-${code}`, { config: { iceServers: ICE } });
+          const to = setTimeout(() => { if (!state.started) this.startLocalHostRoom(code, onOk); }, 7000);
+          this.peer.on('open', (myId) => { clearTimeout(to); state.localId = myId; state.mode = 'host'; state.roomCode = code; onOk(code, false); });
+          this.peer.on('connection', (conn) => {
+            this.conns.set(conn.peer, conn);
+            conn.on('open', () => conn.send({ type: 'ROSTER', ...this.getRoomRoster() }));
+            conn.on('data', (m) => this.onHostData(conn, m));
+            conn.on('close', () => {
+              this.conns.delete(conn.peer);
+              if (state.players[conn.peer]) {
+                showToast(`${state.players[conn.peer].name} departed the realm.`);
+                delete state.players[conn.peer]; this.broadcastRoster(); updatePartyUI();
+              }
+            });
+          });
+          this.peer.on('error', () => { clearTimeout(to); if (!state.started) this.startLocalHostRoom(code, onOk); });
+        } catch (e) { this.startLocalHostRoom(code, onOk); }
+      },
+      broadcastRoster() {
+        const roster = { type: 'ROSTER', ...this.getRoomRoster() };
+        if (this.transport === 'peerjs') { for (const c of this.conns.values()) if (c.open) c.send(roster); }
+        else if (this.transport === 'local_channel' && this.bc) this.bc.postMessage({ ...roster, _from: state.localId });
+      },
+      connectLocalChannelRoom(clean, onRosterReady, onErr) {
+        if (typeof BroadcastChannel === 'undefined') { onErr('Export as index.html to play online with friends.'); return; }
+        this.transport = 'local_channel'; state.roomCode = clean;
+        try {
+          if (this.bc) this.bc.close();
+          this.bc = new BroadcastChannel(`aetheria-room-${clean}`);
+          let answered = false;
+          const to = setTimeout(() => { if (!answered) onErr(`No active local Room ${clean} found.`); }, 2200);
+          this.bc.onmessage = (ev) => {
+            const m = ev.data; if (!m || m._from === state.localId) return;
+            if (m._to && m._to !== state.localId) return;
+            if (m.type === 'ROSTER') { answered = true; clearTimeout(to); this.pendingRoster = m; if (!state.started) onRosterReady(clean, m); }
+            else this.onClientData(m);
+          };
+          this.bc.postMessage({ type: 'PROBE_ROSTER', _from: state.localId });
+        } catch (e) { onErr('Could not open room channel.'); }
+      },
+      connectToRoomForPick(code, onRosterReady, onErr) {
+        const clean = code.trim().replace(/[^0-9A-Za-z]/g, '');
+        if (!clean) { onErr('Enter a valid 4-digit Room Code.'); return; }
+        if (isCanvasRestrictedEnv() || typeof Peer === 'undefined') { this.connectLocalChannelRoom(clean, onRosterReady, onErr); return; }
+        try {
+          if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+          this.transport = 'peerjs';
+          this.peer = new Peer(undefined, { config: { iceServers: ICE } });
+          const to = setTimeout(() => onErr('Room Code not found. Ensure the Host is in-game.'), 9500);
+          this.peer.on('open', (myId) => {
+            state.localId = myId;
+            const conn = this.peer.connect(`aetheria-room-${clean}`, { reliable: true });
+            this.hostConn = conn;
+            conn.on('open', () => { state.roomCode = clean; });
+            conn.on('data', (m) => {
+              if (m.type === 'ROSTER') { clearTimeout(to); this.pendingRoster = m; if (!state.started) onRosterReady(clean, m); }
+              else this.onClientData(m);
+            });
+            conn.on('close', () => showToast('Disconnected from Host Room.'));
+          });
+          this.peer.on('error', () => { clearTimeout(to); this.connectLocalChannelRoom(clean, onRosterReady, onErr); });
+        } catch (e) { this.connectLocalChannelRoom(clean, onRosterReady, onErr); }
+      },
+      submitJoinSelection(playerName, heroId) {
+        if (this.transport === 'local_channel' && this.bc) {
+          this.bc.postMessage({ type: 'CLAIM_HERO', name: playerName, heroId, _from: state.localId }); return;
+        }
+        if (!this.hostConn || !this.hostConn.open) { document.getElementById('lobbyStatus').textContent = 'Connection lost. Reconnect to room.'; return; }
+        this.hostConn.send({ type: 'CLAIM_HERO', name: playerName, heroId });
+      },
+      onHostData(conn, m) {
+        if (!m || !m.type) return;
+        if (m.type === 'CLAIM_HERO') {
+          const roster = this.getRoomRoster(), cleanName = String(m.name || '').trim().slice(0, 16);
+          if (roster.count >= 6) { conn.send({ type: 'CLAIM_REJECT', reason: 'Room is full (6/6).', roster }); return; }
+          if (!cleanName) { conn.send({ type: 'CLAIM_REJECT', reason: 'Inscribe a pilgrim name first.', roster }); return; }
+          if (roster.takenNames.includes(cleanName.toLowerCase())) { conn.send({ type: 'CLAIM_REJECT', reason: `Name "${cleanName}" is already taken.`, roster }); return; }
+          if (roster.takenHeroes[m.heroId]) { conn.send({ type: 'CLAIM_REJECT', reason: `${HEROES[m.heroId].name} is already claimed.`, roster }); return; }
+          delete state.players['ai_' + m.heroId];
+          const hostP = state.players[state.localId];
+          state.players[conn.peer] = createPlayer(conn.peer, cleanName, m.heroId, hostP ? hostP.x + (Math.random() - 0.5) * 70 : 420, hostP ? hostP.y + (Math.random() - 0.5) * 70 : 900, false);
+          conn.send({ type: 'CLAIM_ACCEPT', realmId: state.realmId, name: cleanName, heroId: m.heroId });
+          this.broadcastRoster();
+          showToast(`${cleanName} (${HEROES[m.heroId].name}) joined your pilgrimage.`);
+          updatePartyUI();
+        } else if (m.type === 'POS') {
+          const p = state.players[conn.peer];
+          if (p && !p.dead && !p.downed) { p.x = m.x; p.y = m.y; p.vx = m.vx; p.vy = m.vy; p.angle = m.angle; p.anim = m.anim; p.mounted = m.mounted; }
+        } else if (m.type === 'ACT') {
+          const p = state.players[conn.peer];
+          if (p && !p.dead) executeAction(p, m.act, m.angle);
+        }
+      },
+      onClientData(m) {
+        if (!m || !m.type) return;
+        if (m.type === 'CLAIM_REJECT') {
+          this.pendingRoster = m.roster; renderJoinHeroCards();
+          document.getElementById('lobbyStatus').textContent = m.reason;
+        } else if (m.type === 'CLAIM_ACCEPT') {
+          state.mode = 'client'; state.selectedHero = m.heroId;
+          enterGameWorld('client', m.name, m.heroId, m.realmId);
+          showToast(`Entered Room ${state.roomCode} as ${m.name} (${HEROES[m.heroId].name}).`);
+        } else if (m.type === 'STATE') {
+          if (m.realmId && m.realmId !== state.realmId) loadRealm(m.realmId);
+          const seen = new Set();
+          m.players.forEach(sp => {
+            seen.add(sp.id);
+            if (!state.players[sp.id]) state.players[sp.id] = createPlayer(sp.id, sp.name, sp.heroId, sp.x, sp.y, sp.isAI);
+            const p = state.players[sp.id];
+            if (sp.id !== state.localId) {
+              p.x += (sp.x - p.x) * 0.45; p.y += (sp.y - p.y) * 0.45;
+              p.vx = sp.vx; p.vy = sp.vy; p.angle = sp.angle; p.anim = sp.anim; p.mounted = sp.mounted;
+            } else if (p.dead && !sp.dead) { p.x = sp.x; p.y = sp.y; }
+            Object.assign(p, {
+              hp: sp.hp, maxHp: sp.maxHp, mp: sp.mp, maxMp: sp.maxMp, level: sp.level,
+              soulIntegrity: sp.soulIntegrity, activeCore: sp.activeCore, dead: sp.dead,
+              downed: sp.downed, bleedTimer: sp.bleedTimer, shield: sp.shield,
+              swingAnim: sp.swingAnim, parryTimer: sp.parryTimer, mechaTimer: sp.mechaTimer
+            });
+          });
+          Object.keys(state.players).forEach(id => { if (!seen.has(id) && id !== state.localId) delete state.players[id]; });
+          state.enemies = m.enemies; state.projectiles = m.projectiles;
+          state.overdrive = m.overdrive; state.defeatedBosses = m.defeatedBosses;
+          if (state.realm && m.gates) state.realm.gates.forEach((g, i) => { if (m.gates[i] !== undefined) g.open = m.gates[i]; });
+          if (state.realm && m.walls) state.realm.walls.forEach((w, i) => { if (w.breakable && m.walls[i] !== undefined) w.hp = m.walls[i]; });
+          updatePartyUI();
+        } else if (m.type === 'SAKUGA') showSakuga(m.h1, m.e1, m.h2, m.e2, m.title);
+      },
+      broadcast(obj) {
+        if (state.mode !== 'host') return;
+        if (this.transport === 'peerjs') { for (const c of this.conns.values()) if (c.open) c.send(obj); }
+        else if (this.transport === 'local_channel' && this.bc) this.bc.postMessage({ ...obj, _from: state.localId });
+      },
+      tick(now) {
+        if (now - this.lastSync < 50) return;
+        this.lastSync = now;
+        if (state.mode === 'host' && this.conns.size > 0) {
+          this.broadcast({
+            type: 'STATE', realmId: state.realmId, overdrive: state.overdrive, defeatedBosses: state.defeatedBosses,
+            gates: state.realm.gates.map(g => g.open), walls: state.realm.walls.map(w => w.hp ?? 99),
+            players: Object.values(state.players).map(p => ({
+              id: p.id, name: p.name, heroId: p.heroId, isAI: p.isAI,
+              x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy),
+              angle: +p.angle.toFixed(2), anim: +p.anim.toFixed(2), mounted: p.mounted,
+              hp: Math.round(p.hp), maxHp: p.maxHp, mp: Math.round(p.mp), maxMp: p.maxMp,
+              level: p.level, soulIntegrity: p.soulIntegrity, activeCore: p.activeCore,
+              dead: p.dead, downed: p.downed, bleedTimer: +p.bleedTimer.toFixed(1),
+              shield: Math.round(p.shield), swingAnim: +p.swingAnim.toFixed(2),
+              parryTimer: +p.parryTimer.toFixed(2), mechaTimer: +p.mechaTimer.toFixed(1)
+            })),
+            enemies: state.enemies.filter(e => !e.dead).map(e => ({
+              id: e.id, name: e.name, sub: e.sub, kind: e.kind, isBoss: e.isBoss,
+              x: Math.round(e.x), y: Math.round(e.y), radius: e.radius,
+              hp: Math.round(e.hp), maxHp: e.maxHp, poise: Math.round(e.poise), maxPoise: e.maxPoise,
+              telegraph: e.telegraph, staggerTimer: +e.staggerTimer.toFixed(1),
+              primedEl: e.primedEl, hitFlash: e.hitFlash, dead: false
+            })),
+            projectiles: state.projectiles.map(pr => ({ x: Math.round(pr.x), y: Math.round(pr.y), r: pr.r, color: pr.color }))
+          });
+        } else if (state.mode === 'client') {
+          const me = state.players[state.localId];
+          if (me) {
+            const payload = {
+              type: 'POS', x: Math.round(me.x), y: Math.round(me.y),
+              vx: Math.round(me.vx), vy: Math.round(me.vy),
+              angle: +me.angle.toFixed(2), anim: +me.anim.toFixed(2), mounted: me.mounted
+            };
+            if (this.transport === 'peerjs' && this.hostConn?.open) this.hostConn.send(payload);
+            else if (this.transport === 'local_channel' && this.bc) this.bc.postMessage({ ...payload, _from: state.localId });
+          }
+        }
+      }
+    };
+
+    /* =========================================================================
+       7. INPUT: LAPTOP KEYBOARD + MOUSE + TOUCH + GAMEPAD
+       ========================================================================= */
+    const downCodes = new Set(), downKeys = new Set();
+    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, left: false };
+    const joystick = { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 };
+    let touchMode = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    const padState = { connected: false, name: '', moveX: 0, moveY: 0, aimX: 0, aimY: 0, prevButtons: [] };
+
+    function focusCanvas() {
+      if (document.activeElement && document.activeElement.tagName !== 'CANVAS') document.activeElement.blur?.();
+      canvas.focus({ preventScroll: true });
+    }
+    function isTyping() {
+      const el = document.activeElement;
+      return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.offsetParent !== null;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (isTyping()) return;
+      const code = e.code, kl = (e.key || '').toLowerCase();
+      if (state.started && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(code)) e.preventDefault();
+      if (state.activeDialogue) {
+        if (code === 'Space' || code === 'Enter') { e.preventDefault(); advanceDialogue(); }
+        else if (code === 'Escape') closeDialogue();
+        return;
+      }
+      if (code === 'Escape') { window.__toggleModal('settingsModal'); return; }
+      const wasDown = downCodes.has(code);
+      downCodes.add(code); if (kl) downKeys.add(kl);
+      if (!state.started || wasDown) return;
+
+      if (code === 'Space' || code === 'ShiftLeft') triggerLocalAction('dodge');
+      else if (code === 'KeyQ') triggerLocalAction('skill');
+      else if (code === 'KeyE') triggerLocalAction('ultimate');
+      else if (code === 'KeyF') triggerLocalAction('interact');
+      else if (code === 'KeyR') triggerLocalAction('heal');
+      else if (code === 'KeyX') triggerLocalAction('mount');
+      else if (code === 'KeyC') triggerLocalAction('overdrive');
+      else if (code === 'KeyV') triggerLocalAction('lockOn');
+      else if (code === 'Tab') triggerLocalAction('swapCore');
+      else if (code === 'KeyM') window.__toggleModal('mapModal');
+      else if (code === 'KeyI') window.__toggleModal('invModal');
+    }, true);
+
+    window.addEventListener('keyup', (e) => { downCodes.delete(e.code); if (e.key) downKeys.delete(e.key.toLowerCase()); }, true);
+    window.addEventListener('blur', () => { downCodes.clear(); downKeys.clear(); mouse.left = false; });
+
+    const canvas = document.getElementById('gameCanvas');
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    canvas.addEventListener('mousedown', e => {
+      if (!state.started || state.activeDialogue) return;
+      focusCanvas();
+      if (e.button === 0) { mouse.left = true; triggerLocalAction('attack'); }
+      else if (e.button === 1) { e.preventDefault(); triggerLocalAction('lockOn'); }
+      else if (e.button === 2) triggerLocalAction('parry');
+    });
+    window.addEventListener('mouseup', e => { if (e.button === 0) mouse.left = false; });
+
+    window.addEventListener('gamepadconnected', (e) => {
+      padState.connected = true; padState.name = e.gamepad.id.slice(0, 30);
+      document.getElementById('lobbyPadBadge').textContent = `PAD: ${padState.name}`;
+      document.getElementById('lobbyPadBadge').style.color = '#86efac';
+      document.getElementById('hudPadStatus').classList.remove('hidden');
+      document.getElementById('gamepadSettingsStatus').textContent = `Connected: ${e.gamepad.id}`;
+      showToast(`Controller connected: ${padState.name}`);
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      padState.connected = false; padState.moveX = 0; padState.moveY = 0;
+      document.getElementById('hudPadStatus').classList.add('hidden');
+    });
+
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads[0] || pads[1] || pads[2] || pads[3];
+      if (!gp) { padState.moveX = 0; padState.moveY = 0; return; }
+      if (!padState.connected) { padState.connected = true; document.getElementById('hudPadStatus').classList.remove('hidden'); }
+      const dead = (v) => Math.abs(v) > 0.18 ? v : 0;
+      let mx = dead(gp.axes[0] || 0), my = dead(gp.axes[1] || 0);
+      if (mx === 0 && my === 0) { if (gp.buttons[14]?.pressed) mx = -1; if (gp.buttons[15]?.pressed) mx = 1; }
+      padState.moveX = mx; padState.moveY = my;
+      padState.aimX = dead(gp.axes[2] || 0); padState.aimY = dead(gp.axes[3] || 0);
+      const just = (i) => gp.buttons[i]?.pressed && !padState.prevButtons[i];
+
+      if (state.activeDialogue) {
+        if (just(0) || just(1)) advanceDialogue();
+        if (just(9)) closeDialogue();
+      } else if (state.started) {
+        if (gp.buttons[2]?.pressed || gp.buttons[5]?.pressed) triggerLocalAction('attack');
+        if (just(4) || just(6)) triggerLocalAction('parry');
+        if (just(0)) triggerLocalAction('dodge');
+        if (just(1)) triggerLocalAction('interact');
+        if (just(3)) triggerLocalAction('skill');
+        if (just(7)) triggerLocalAction('ultimate');
+        if (just(8)) triggerLocalAction('swapCore');
+        if (just(9)) window.__toggleModal('settingsModal');
+        if (just(11)) triggerLocalAction('mount');
+        if (just(12)) triggerLocalAction('heal');
+        if (just(13)) triggerLocalAction('overdrive');
+      }
+      padState.prevButtons = gp.buttons.map(b => !!b.pressed);
+    }
+
+    const jz = document.getElementById('joyZone'), jk = document.getElementById('joyKnob');
+    jz.addEventListener('touchstart', e => {
+      e.preventDefault(); const t = e.changedTouches[0], r = jz.getBoundingClientRect();
+      joystick.active = true; joystick.id = t.identifier;
+      joystick.sx = r.left + r.width / 2; joystick.sy = r.top + r.height / 2;
+      moveJoy(t.clientX, t.clientY);
+    }, { passive: false });
+    jz.addEventListener('touchmove', e => {
+      e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joystick.id) moveJoy(t.clientX, t.clientY);
+    }, { passive: false });
+    const stopJoy = () => { joystick.active = false; joystick.dx = 0; joystick.dy = 0; jk.style.transform = 'translate(0,0)'; };
+    jz.addEventListener('touchend', stopJoy); jz.addEventListener('touchcancel', stopJoy);
+    function moveJoy(cx, cy) {
+      let dx = cx - joystick.sx, dy = cy - joystick.sy, d = Math.hypot(dx, dy);
+      if (d > 46) { dx = (dx / d) * 46; dy = (dy / d) * 46; }
+      jk.style.transform = `translate(${dx}px,${dy}px)`; joystick.dx = dx / 46; joystick.dy = dy / 46;
+    }
+    [['tAtk','attack'],['tParry','parry'],['tDodge','dodge'],['tSkill','skill'],['tUlt','ultimate']].forEach(([id, act]) => {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); triggerLocalAction(act); }, { passive: false });
+      el.addEventListener('click', () => triggerLocalAction(act));
+    });
+
+    /* =========================================================================
+       8. SOLID WALL COLLISION (ENTITIES & PROJECTILES), COMBAT & LINK ARTS
+       ========================================================================= */
+    function getSolidBlocks() {
+      if (!state.realm) return [];
+      return [...state.realm.walls.filter(w => !w.breakable || w.hp > 0), ...state.realm.gates.filter(g => !g.open)];
+    }
+
+    function resolveWalls(ent) {
+      if (!state.realm) return;
+      for (const b of getSolidBlocks()) {
+        const cx = Math.max(b.x, Math.min(ent.x, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(ent.y, b.y + b.h));
+        const dx = ent.x - cx, dy = ent.y - cy, dist = Math.hypot(dx, dy);
+        if (dist < ent.radius) {
+          if (dist > 0.001) { ent.x += (dx / dist) * (ent.radius - dist); ent.y += (dy / dist) * (ent.radius - dist); }
+          else ent.y += ent.radius;
+        }
+      }
+      ent.x = Math.max(158, Math.min(state.realm.width - 158, ent.x));
+      ent.y = Math.max(158, Math.min(state.realm.height - 158, ent.y));
+    }
+
+    function moveSlide(ent, dx, dy) { ent.x += dx; resolveWalls(ent); ent.y += dy; resolveWalls(ent); }
+
+    function projectileHitsWall(pr) {
+      for (const b of getSolidBlocks()) {
+        if (pr.x + pr.r > b.x && pr.x - pr.r < b.x + b.w && pr.y + pr.r > b.y && pr.y - pr.r < b.y + b.h) {
+          if (!pr.fromEnemy && b.breakable) damageWallsNear(pr.x, pr.y, 28);
+          spawnParticles(pr.x, pr.y, pr.color, 5, 80, 0.22);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function spawnParticles(x, y, color, count = 10, spd = 140, life = 0.45) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.8) * spd;
+        state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size: 2.5 + Math.random() * 3.5, life, maxLife: life });
+      }
+    }
+    function addFloat(x, y, text, color = '#fff', size = 15) {
+      state.floatTexts.push({ x, y, text, color, size, life: 0.95, vy: -46 });
+    }
+
+    function damageWallsNear(x, y, r) {
+      if (!state.realm) return;
+      for (const w of state.realm.walls) {
+        if (!w.breakable || w.hp <= 0) continue;
+        const cx = Math.max(w.x, Math.min(x, w.x + w.w)), cy = Math.max(w.y, Math.min(y, w.y + w.h));
+        if (Math.hypot(x - cx, y - cy) <= r) {
+          w.hp--; spawnParticles(cx, cy, '#cfa95e', 18, 170, 0.5); AudioEngine.sfx('gate');
+          if (w.hp <= 0) { state.camera.shake = 10; addFloat(cx, cy - 24, 'MASONRY SHATTERED', '#f2d99d', 17); }
+        }
+      }
+    }
+
+    function triggerLinkArt(enemy, e1, h1, e2, h2, attacker) {
+      const art = LINK_ARTS.find(l => (l.pair[0] === e1 && l.pair[1] === e2) || (l.pair[0] === e2 && l.pair[1] === e1));
+      if (!art) return false;
+      enemy.primedEl = null; enemy.primedTimer = 0;
+      state.overdrive = Math.min(100, state.overdrive + 25);
+      state.hitstop = 0.12; state.camera.shake = 15;
+      AudioEngine.sfx('linkArt');
+      if (attacker) AudioEngine.playVoice(attacker.heroId, 'ult');
+      showSakuga(h1, e1, h2, e2, art.name);
+      Net.broadcast({ type: 'SAKUGA', h1, e1, h2, e2, title: art.name });
+      spawnParticles(enemy.x, enemy.y, art.color, 50, 270, 0.8);
+      state.enemies.forEach(e => {
+        if (!e.dead && Math.hypot(e.x - enemy.x, e.y - enemy.y) <= art.r) {
+          if (art.fx === 'stun') e.staggerTimer = 2.6;
+          if (art.fx === 'pull') { e.x += (enemy.x - e.x) * 0.5; e.y += (enemy.y - e.y) * 0.5; }
+          applyDamage(e, (attacker ? attacker.atk : 32) * art.mult, attacker, null, 75, true);
+        }
+      });
+      return true;
+    }
+
+    function applyDamage(enemy, rawDmg, attacker, el = null, poiseDmg = 22, fromLink = false) {
+      if (enemy.dead) return;
+      let dmg = rawDmg * (1 + state.forgeLevel * 0.15 + state.relics.length * 0.12);
+      if (enemy.markedTimer > 0) dmg *= 1.35;
+      let crit = false;
+      if (attacker?.riposteTimer > 0) { dmg *= 2.8; crit = true; attacker.riposteTimer = 0; addFloat(enemy.x, enemy.y - 62, 'RIPOSTE', '#f2d99d', 17); }
+      else if (attacker?.shadowCrit) { dmg *= 2.1; crit = true; attacker.shadowCrit = false; }
+      else if (Math.random() < 0.16) { dmg *= 1.5; crit = true; }
+
+      dmg = Math.round(dmg); enemy.hp -= dmg; enemy.hitFlash = 0.08; enemy.poise -= poiseDmg;
+      if (enemy.poise <= 0 && enemy.staggerTimer <= 0) {
+        enemy.poise = enemy.maxPoise; enemy.staggerTimer = 2.8;
+        addFloat(enemy.x, enemy.y - 54, 'STAGGERED [F]', '#f2d99d', 15);
+      }
+      addFloat(enemy.x + (Math.random() - 0.5) * 20, enemy.y - enemy.radius - 12, fromLink ? `${dmg}!` : (crit ? `${dmg}!` : `${dmg}`), fromLink ? '#fff3cf' : (crit ? '#f2d99d' : '#f2e8cf'), fromLink ? 21 : (crit ? 18 : 14));
+      spawnParticles(enemy.x, enemy.y, el ? ELEMENTS[el].color : '#cf2a2a', 6, 120, 0.3);
+      if (attacker?.id === state.localId) AudioEngine.sfx('hit');
+
+      if (el && !fromLink && enemy.hp > 0) {
+        if (enemy.primedEl && enemy.primedEl !== el) {
+          if (!triggerLinkArt(enemy, enemy.primedEl, enemy.primedBy || 'Ally', el, attacker ? attacker.name : 'Hero', attacker)) {
+            enemy.primedEl = el; enemy.primedTimer = 4.5; enemy.primedBy = attacker?.name || 'Hero';
+          }
+        } else { enemy.primedEl = el; enemy.primedTimer = 4.5; enemy.primedBy = attacker?.name || 'Hero'; }
+      }
+
+      if (enemy.hp <= 0) {
+        enemy.dead = true; state.shards += enemy.isBoss ? 5 : 1;
+        spawnParticles(enemy.x, enemy.y, '#cfa95e', enemy.isBoss ? 55 : 20, 220, 0.8);
+        Object.values(state.players).forEach(p => {
+          if (p.dead) return;
+          p.xp += enemy.xp;
+          while (p.xp >= p.xpNext) {
+            p.xp -= p.xpNext; p.level++; p.xpNext = Math.round(p.xpNext * 1.35);
+            p.baseMaxHp += 24; recalcHP(p); p.hp = p.maxHp; p.atk += 5;
+            addFloat(p.x, p.y - 44, `LEVEL ${p.level}`, '#f2d99d', 17);
+          }
+        });
+        if (enemy.isBoss) {
+          state.defeatedBosses[enemy.id] = true; AudioEngine.sfx('shrine');
+          showArcCard('SEAL BROKEN', `${enemy.name} Vanquished`, 'The Eastern Realm Portal now stands open.');
+        }
+      }
+    }
+
+    function damagePlayer(p, dmg, enemy) {
+      if (p.dead || p.invuln > 0) return;
+      if (p.parryTimer > 0 && enemy && enemy.telegraph === 'amber_parryable') {
+        p.parryTimer = 0; p.invuln = 0.5; p.riposteTimer = 1.6;
+        state.overdrive = Math.min(100, state.overdrive + 20);
+        enemy.staggerTimer = 2.5; enemy.telegraph = null;
+        state.hitstop = 0.1; state.camera.shake = 12;
+        AudioEngine.sfx('parry'); AudioEngine.playVoice(p.heroId, 'parry');
+        spawnParticles(p.x, p.y, '#fff3cf', 28, 220, 0.55);
+        addFloat(p.x, p.y - 46, 'PARRY', '#fff3cf', 19);
+        return;
+      }
+      let rem = Math.round(dmg * (p.heroId === 'bram' ? 0.78 : 1));
+      if (p.shield > 0) { const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs; }
+      if (rem > 0) {
+        p.hp -= rem; addFloat(p.x, p.y - 30, `-${rem}`, '#ef4444', 15);
+        if (p.id === state.localId) { state.camera.shake = 8; AudioEngine.sfx('hit'); AudioEngine.playVoice(p.heroId, 'hurt'); }
+      }
+      if (p.hp <= 0) {
+        const allies = Object.values(state.players).filter(o => o.id !== p.id && !o.dead && !o.downed);
+        if (allies.length > 0 && !p.downed) {
+          p.hp = 1; p.downed = true; p.bleedTimer = 15;
+          showToast(`${p.name} has fallen. Stand near and press [F] to revive.`);
+          return;
+        }
+        p.hp = 0; p.dead = true; p.downed = false; p.respawnTimer = 3.5;
+        if (p.soulIntegrity > 1) p.soulIntegrity--;
+        recalcHP(p);
+        if (p.id === state.localId) showArcCard('SOUL FRACTURED', `Integrity ${p.soulIntegrity} / 6`, 'Returning to the Realm threshold. Cleanse fractures in Relics [I].');
+      }
+    }
+
+    function executeAction(p, act, angle) {
+      if (p.downed) return;
+      const h = HEROES[p.heroId]; p.angle = angle;
+
+      if (act === 'overdrive') {
+        if (state.overdrive < 100) { showToast(`Starfall Overdrive at ${Math.round(state.overdrive)}%.`); return; }
+        state.overdrive = 0; state.hitstop = 0.14; state.camera.shake = 20;
+        AudioEngine.sfx('linkArt'); AudioEngine.playVoice(p.heroId, 'ult');
+        showSakuga('Guild Starfall', 'astral', 'Six-Way Resonance', 'pyre', 'Starfall Overdrive');
+        Object.values(state.players).forEach(al => {
+          if (al.downed) { al.downed = false; al.hp = Math.round(al.maxHp * 0.6); }
+          if (!al.dead) { al.shield += 100; al.mp = al.maxMp; }
+        });
+        state.enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 620) {
+            e.staggerTimer = 3.2; spawnParticles(e.x, e.y, '#fff3cf', 36, 250, 0.75);
+            applyDamage(e, p.atk * 7.2, p, 'pyre', 140, true);
+          }
+        });
+        return;
+      }
+      if (act === 'swapCore') {
+        const i = (CORE_LIST.indexOf(p.activeCore) + 1) % CORE_LIST.length;
+        p.activeCore = CORE_LIST[i];
+        addFloat(p.x, p.y - 46, `${ELEMENTS[p.activeCore].name.toUpperCase()} CORE`, ELEMENTS[p.activeCore].color, 14);
+        return;
+      }
+      if (act === 'mount') {
+        p.mounted = !p.mounted;
+        addFloat(p.x, p.y - 46, p.mounted ? 'AETHER STEED' : 'DISMOUNTED', '#f2d99d', 14);
+        return;
+      }
+      if (act === 'heal') {
+        if (state.flasks <= 0) { showToast('No Aether Flasks remaining. Rest at a Shrine or brew in Relics [I].'); return; }
+        state.flasks--; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.55));
+        AudioEngine.sfx('shrine'); spawnParticles(p.x, p.y, '#4ade80', 20, 140, 0.5);
+        addFloat(p.x, p.y - 42, '+FLASK', '#4ade80', 15);
+        return;
+      }
+      if (act === 'parry' && p.cdParry <= 0) {
+        p.mounted = false; p.parryTimer = 0.28; p.cdParry = 0.7;
+        spawnParticles(p.x, p.y - 12, '#f2d99d', 8, 90, 0.25);
+        return;
+      }
+      if (act === 'dodge' && p.cdDodge <= 0 && p.stamina >= 18) {
+        p.mounted = false; p.stamina -= 18; p.cdDodge = 0.8; p.dashTimer = 0.18; p.invuln = 0.34;
+        p.vx = Math.cos(angle) * 660; p.vy = Math.sin(angle) * 660;
+        if (p.heroId === 'nyx') p.shadowCrit = true;
+        AudioEngine.sfx('dodge'); spawnParticles(p.x, p.y, h.trim, 10, 100, 0.3);
+        return;
+      }
+      if (act === 'attack' && p.cdAtk <= 0) {
+        p.mounted = false; p.cdAtk = 0.3; p.swingAnim = 0.22;
+        if (Math.random() < 0.35) AudioEngine.playVoice(p.heroId, 'attack');
+        if (h.melee) {
+          AudioEngine.sfx('slash');
+          damageWallsNear(p.x + Math.cos(angle) * 48, p.y + Math.sin(angle) * 48, 56);
+          state.enemies.forEach(e => {
+            if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= h.range + e.radius) {
+              const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - angle), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - angle)));
+              if (diff < 1.2) applyDamage(e, p.atk, p, p.activeCore, 24);
+            }
+          });
+        } else {
+          AudioEngine.sfx('slash');
+          const sp = 500;
+          state.projectiles.push({ x: p.x + Math.cos(angle) * 20, y: p.y + Math.sin(angle) * 20, vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp, r: 7, dmg: p.atk, color: ELEMENTS[p.activeCore].color, el: p.activeCore, life: h.range / sp, ownerId: p.id, fromEnemy: false });
+        }
+        return;
+      }
+      if (act === 'skill' && p.cdSkill <= 0 && p.mp >= 22) {
+        p.mounted = false; p.cdSkill = 4.2; p.mp -= 22;
+        AudioEngine.sfx('linkArt'); AudioEngine.playVoice(p.heroId, 'skill');
+        addFloat(p.x, p.y - 46, h.skill.toUpperCase(), h.trim, 14);
+        damageWallsNear(p.x + Math.cos(angle) * 70, p.y + Math.sin(angle) * 70, 95);
+        if (p.heroId === 'sylphie') {
+          state.visionBoost = 12;
+          [-0.2, 0, 0.2].forEach(o => state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angle + o) * 580, vy: Math.sin(angle + o) * 580, r: 7, dmg: p.atk * 1.35, color: '#10b981', el: 'gale', life: 0.78, ownerId: p.id, fromEnemy: false }));
+        } else if (p.heroId === 'bram') {
+          Object.values(state.players).forEach(al => { if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 280) al.shield += 85; });
+          state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 185) { e.staggerTimer = 2.0; applyDamage(e, p.atk * 1.8, p, 'terra', 75); } });
+        } else if (p.heroId === 'tinker') {
+          Object.values(state.players).forEach(al => { if (!al.dead && Math.hypot(al.x - p.x, al.y - p.y) < 280) al.hp = Math.min(al.maxHp, al.hp + Math.round(al.maxHp * 0.35)); });
+          state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angle) * 440, vy: Math.sin(angle) * 440, r: 10, dmg: p.atk * 2.0, color: '#ea580c', el: 'pyre', life: 0.72, ownerId: p.id, fromEnemy: false });
+        } else {
+          if (p.heroId === 'kaelen' || p.heroId === 'nyx') moveSlide(p, Math.cos(angle) * 155, Math.sin(angle) * 155);
+          state.enemies.forEach(e => {
+            if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 210) {
+              if (p.heroId === 'nyx') e.markedTimer = 8;
+              applyDamage(e, p.atk * 2.1, p, h.skillEl, 45);
+            }
+          });
+        }
+        spawnParticles(p.x, p.y, h.trim, 26, 200, 0.5);
+        return;
+      }
+      if (act === 'ultimate' && p.cdUlt <= 0 && p.mp >= 45) {
+        p.mounted = false; p.cdUlt = 12; p.mp -= 45;
+        state.camera.shake = 14; AudioEngine.sfx('linkArt'); AudioEngine.playVoice(p.heroId, 'ult');
+        addFloat(p.x, p.y - 54, h.ult.toUpperCase(), '#fff3cf', 17);
+        if (p.heroId === 'tinker') { p.mechaTimer = 14; p.shield += 120; }
+        spawnParticles(p.x, p.y, h.trim, 45, 260, 0.75);
+        state.enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 280) {
+            if (p.heroId === 'bram') e.staggerTimer = 4.0;
+            applyDamage(e, p.atk * 4.5, p, p.activeCore, 110);
+          }
+        });
+        return;
+      }
+      if (act === 'interact') {
+        for (const al of Object.values(state.players)) {
+          if (al.id !== p.id && al.downed && Math.hypot(al.x - p.x, al.y - p.y) < 95) {
+            al.downed = false; al.hp = Math.round(al.maxHp * 0.5); al.invuln = 2; al.shield += 60;
+            AudioEngine.sfx('shrine'); addFloat(al.x, al.y - 46, 'REVIVED', '#86efac', 16);
+            return;
+          }
+        }
+        for (const e of state.enemies) {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < e.radius + 80 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.22)) {
+            p.invuln = 0.6; state.overdrive = Math.min(100, state.overdrive + 20);
+            AudioEngine.sfx('execute'); state.hitstop = 0.1; state.camera.shake = 14;
+            p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.2));
+            applyDamage(e, p.atk * 4.2, p, p.activeCore, 0, true);
+            return;
+          }
+        }
+        for (const it of state.realm.interactables) {
+          if (Math.hypot(it.x - p.x, it.y - p.y) > 95) continue;
+          if (it.type === 'shrine') {
+            p.hp = p.maxHp; p.mp = p.maxMp; state.flasks = Math.max(state.flasks, 3);
+            AudioEngine.sfx('shrine'); showToast('Rested at Aether Shrine. Health, Aether, and Flasks restored.');
+          } else if (it.type === 'npc') {
+            if (p.id === state.localId) startStoryEvent(it.eventId);
+          } else if (it.type === 'forge') {
+            if (state.shards < 3) showToast('Master Kael: Bring 3 Aether Shards to temper your weapon (+15% ATK).');
+            else { state.shards -= 3; state.forgeLevel++; AudioEngine.sfx('parry'); showToast(`Weapon tempered to +${state.forgeLevel}.`); }
+          } else if (it.type === 'chest' && !it.opened) {
+            it.opened = true; state.relics.push(it.relic); AudioEngine.sfx('shrine');
+            showToast(`Relic recovered: ${it.relic.name} (${it.relic.desc})`);
+          } else if (it.type === 'lever' && !it.pulled) {
+            it.pulled = true;
+            const g = state.realm.gates.find(x => x.id === it.unlocks);
+            if (g) g.open = true;
+            AudioEngine.sfx('gate'); showToast('Iron chains groan. The Sanctum Portcullis has risen.');
+          } else if (it.type === 'portal') {
+            const bossAlive = state.enemies.some(e => e.isBoss && !e.dead);
+            if (it.requiresBoss && bossAlive) showToast('Vanquish this Realm\'s Warden to unseal the Portal.');
+            else { loadRealm(it.toRealm); showToast(`Entered ${REALMS[it.toRealm].name}.`); }
+          }
+          return;
+        }
+      }
+    }
+
+    function triggerLocalAction(act) {
+      const me = state.players[state.localId];
+      if (!me || me.dead || me.downed || !state.started) return;
+      AudioEngine.init();
+      if (state.mode === 'client') {
+        if (Net.transport === 'peerjs' && Net.hostConn?.open) Net.hostConn.send({ type: 'ACT', act, angle: me.angle });
+        else if (Net.transport === 'local_channel' && Net.bc) Net.bc.postMessage({ type: 'ACT', act, angle: me.angle, _from: state.localId });
+        // Optimistic client cooldown feedback so HUD stays responsive
+        if (act === 'parry' && me.cdParry <= 0) me.cdParry = 0.7;
+        if (act === 'dodge' && me.cdDodge <= 0) me.cdDodge = 0.8;
+        if (act === 'skill' && me.cdSkill <= 0) me.cdSkill = 4.2;
+        if (act === 'ultimate' && me.cdUlt <= 0) me.cdUlt = 12;
+        if (['interact', 'mount', 'swapCore'].includes(act)) executeAction(me, act, me.angle);
+      } else executeAction(me, act, me.angle);
+    }
+    window.__act = triggerLocalAction;
+
+    /* =========================================================================
+       9. SIMULATION LOOP
+       ========================================================================= */
+    function findNearestEnemy(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const e of state.enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - x, e.y - y);
+        if (d < bd) { bd = d; best = e; }
+      }
+      return best;
+    }
+
+    function update(dt) {
+      pollGamepad();
+      state.time += dt;
+      if (state.hitstop > 0) { state.hitstop -= dt; return; }
+      if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 32);
+      if (state.visionBoost > 0) state.visionBoost = Math.max(0, state.visionBoost - dt);
+
+      const me = state.players[state.localId];
+      if (!me) return;
+
+      if (!me.dead && !me.downed && !state.activeDialogue) {
+        let mx = 0, my = 0;
+        if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
+        else if (Math.abs(padState.moveX) > 0 || Math.abs(padState.moveY) > 0) { mx = padState.moveX; my = padState.moveY; }
+        else {
+          if (downCodes.has('KeyW') || downCodes.has('ArrowUp') || downKeys.has('w')) my -= 1;
+          if (downCodes.has('KeyS') || downCodes.has('ArrowDown') || downKeys.has('s')) my += 1;
+          if (downCodes.has('KeyA') || downCodes.has('ArrowLeft') || downKeys.has('a')) mx -= 1;
+          if (downCodes.has('KeyD') || downCodes.has('ArrowRight') || downKeys.has('d')) mx += 1;
+        }
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) { mx /= Math.max(1, mag); my /= Math.max(1, mag); me.anim += dt * 11; }
+
+        const spd = me.speed * (me.mounted ? 2.1 : 1);
+        if (me.dashTimer > 0) { moveSlide(me, me.vx * dt, me.vy * dt); me.dashTimer -= dt; }
+        else { me.vx = mx * spd; me.vy = my * spd; moveSlide(me, me.vx * dt, me.vy * dt); }
+
+        
+        if (state.lockTargetId) {
+          const lk = state.enemies.find(e => e.id === state.lockTargetId && !e.dead);
+          if (lk) me.angle = Math.atan2(lk.y - me.y, lk.x - me.x);
+          else state.lockTargetId = null;
+        } else if (Math.hypot(padState.aimX, padState.aimY) > 0.25) me.angle = Math.atan2(padState.aimY, padState.aimX);
+
+        else if (touchMode || padState.connected) {
+          const ne = findNearestEnemy(me.x, me.y, 460);
+          if (ne) me.angle = Math.atan2(ne.y - me.y, ne.x - me.x);
+          else if (mag > 0.1) me.angle = Math.atan2(my, mx);
+        } else {
+          me.angle = Math.atan2((mouse.y - renderer.height / 2 + state.camera.y) - me.y, (mouse.x - renderer.width / 2 + state.camera.x) - me.x);
+        }
+        if (mouse.left) triggerLocalAction('attack');
+      }
+
+      if (me.x > 5300 && !state.triggeredEvents.has('boss_' + state.realmId)) {
+        state.triggeredEvents.add('boss_' + state.realmId);
+        AudioEngine.playVoice('sylvanus', 'roar');
+        startStoryEvent('evt_boss');
+      }
+
+      state.camera.x += (me.x - state.camera.x) * Math.min(1, dt * 8);
+      state.camera.y += (me.y - state.camera.y) * Math.min(1, dt * 8);
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.93; pt.vy *= 0.93; pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatTexts[i]; ft.y += ft.vy * dt; ft.life -= dt;
+        if (ft.life <= 0) state.floatTexts.splice(i, 1);
+      }
+
+      // Tick local cooldowns smoothly on clients too (fixes frozen cooldown overlay glitch)
+      if (state.mode === 'client') {
+        ['cdAtk','cdParry','cdDodge','cdSkill','cdUlt','swingAnim'].forEach(k => { if (me[k] > 0) me[k] = Math.max(0, me[k] - dt); });
+        return;
+      }
+
+      const allP = Object.values(state.players);
+      for (const p of allP) {
+        ['cdAtk','cdParry','cdDodge','cdSkill','cdUlt','cdDrone','parryTimer','riposteTimer','invuln','swingAnim','mechaTimer'].forEach(k => {
+          if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+        });
+        if (p.dead) {
+          p.respawnTimer -= dt;
+          if (p.respawnTimer <= 0) { p.dead = false; p.hp = p.maxHp; p.x = state.realm.spawn.x; p.y = state.realm.spawn.y; p.invuln = 2; }
+          continue;
+        }
+        if (p.downed) {
+          p.bleedTimer -= dt;
+          if (p.bleedTimer <= 0) {
+            p.downed = false; p.hp = 0; p.dead = true; p.respawnTimer = 3.5;
+            if (p.soulIntegrity > 1) p.soulIntegrity--;
+            recalcHP(p);
+          }
+          continue;
+        }
+        p.mp = Math.min(p.maxMp, p.mp + 11 * dt);
+        p.stamina = Math.min(p.maxStamina, p.stamina + 30 * dt);
+
+        if (p.heroId === 'tinker' && p.cdDrone <= 0) {
+          const ne = findNearestEnemy(p.x, p.y, 330);
+          if (ne) {
+            p.cdDrone = 1.1; const a = Math.atan2(ne.y - p.y, ne.x - p.x);
+            state.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a) * 460, vy: Math.sin(a) * 460, r: 5, dmg: Math.round(p.atk * 0.55), color: '#84cc16', el: 'volt', life: 0.72, ownerId: p.id, fromEnemy: false });
+          }
+        }
+
+        if (p.isAI) {
+          const leader = state.players[state.localId];
+          const downed = allP.find(o => o.downed);
+          if (downed) {
+            const a = Math.atan2(downed.y - p.y, downed.x - p.x);
+            if (Math.hypot(downed.x - p.x, downed.y - p.y) > 65) { moveSlide(p, Math.cos(a) * p.speed * dt, Math.sin(a) * p.speed * dt); p.anim += dt * 10; }
+            else executeAction(p, 'interact', a);
+            continue;
+          }
+          const t = findNearestEnemy(p.x, p.y, 440);
+          if (t) {
+            const a = Math.atan2(t.y - p.y, t.x - p.x), d = Math.hypot(t.x - p.x, t.y - p.y);
+            p.angle = a;
+            if (d > HEROES[p.heroId].range * 0.75) { moveSlide(p, Math.cos(a) * p.speed * 0.9 * dt, Math.sin(a) * p.speed * 0.9 * dt); p.anim += dt * 9; }
+            if (d < HEROES[p.heroId].range + 30) {
+              executeAction(p, 'attack', a);
+              if (p.cdSkill <= 0 && p.mp >= 22) executeAction(p, 'skill', a);
+            }
+          } else if (leader && Math.hypot(leader.x - p.x, leader.y - p.y) > 105) {
+            const a = Math.atan2(leader.y - p.y, leader.x - p.x);
+            p.angle = a; moveSlide(p, Math.cos(a) * p.speed * 1.05 * dt, Math.sin(a) * p.speed * 1.05 * dt); p.anim += dt * 9;
+          }
+        }
+      }
+
+      for (const e of state.enemies) {
+        if (e.dead) continue;
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+        if (e.markedTimer > 0) e.markedTimer -= dt;
+        if (e.primedTimer > 0) { e.primedTimer -= dt; if (e.primedTimer <= 0) e.primedEl = null; }
+        if (e.staggerTimer > 0) { e.staggerTimer -= dt; continue; }
+        if (e.cdAtk > 0) e.cdAtk -= dt;
+        if (e.cdSpec > 0) e.cdSpec -= dt;
+
+        let target = null, bestD = e.isBoss ? 680 : 420;
+        for (const p of allP) {
+          if (p.dead || p.downed) continue;
+          const d = Math.hypot(p.x - e.x, p.y - e.y);
+          if (d < bestD) { bestD = d; target = p; }
+        }
+        if (e.telegraph) {
+          e.telegraphTimer -= dt;
+          if (e.telegraphTimer <= 0) {
+            const type = e.telegraph; e.telegraph = null;
+            if (target && Math.hypot(target.x - e.x, target.y - e.y) < e.radius + target.radius + 55) {
+              damagePlayer(target, type === 'crimson_unparryable' ? e.atk * 1.45 : e.atk, { ...e, telegraph: type });
+            }
+          }
+          continue;
+        }
+        if (target) {
+          const a = Math.atan2(target.y - e.y, target.x - e.x);
+          if (bestD > e.radius + target.radius + 14) moveSlide(e, Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
+          else if (e.cdAtk <= 0) {
+            e.cdAtk = e.isBoss ? 1.5 : 1.7;
+            e.telegraph = (e.isBoss && Math.random() < 0.32) ? 'crimson_unparryable' : 'amber_parryable';
+            e.telegraphTimer = 0.52;
+          }
+          if (e.isBoss && e.cdSpec <= 0) {
+            e.cdSpec = 3.6;
+            for (let i = 0; i < 8; i++) {
+              const ba = a + (Math.PI * 2 / 8) * i;
+              state.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 265, vy: Math.sin(ba) * 265, r: 8, dmg: e.atk * 0.85, color: '#cf2a2a', life: 1.8, fromEnemy: true });
+            }
+          }
+        }
+      }
+
+      // Projectiles (Now properly blocked by solid walls & closed gates!)
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+        if (projectileHitsSolid(pr)) { spawnParticles(pr.x, pr.y, pr.color || '#f2d99d', 6, 80, 0.25); AudioEngine.sfx('parry'); state.projectiles.splice(i, 1); continue; }
+        let rem = pr.life <= 0 || projectileHitsWall(pr);
+        if (!rem) {
+          if (pr.fromEnemy) {
+            for (const p of allP) {
+              if (!p.dead && !p.downed && Math.hypot(p.x - pr.x, p.y - pr.y) < p.radius + pr.r) { damagePlayer(p, pr.dmg, null); rem = true; break; }
+            }
+          } else {
+            const ow = state.players[pr.ownerId];
+            for (const e of state.enemies) {
+              if (!e.dead && Math.hypot(e.x - pr.x, e.y - pr.y) < e.radius + pr.r) { applyDamage(e, pr.dmg, ow, pr.el, 18); rem = true; break; }
+            }
+          }
+        }
+        if (rem) state.projectiles.splice(i, 1);
+      }
+    }
+
+    /* =========================================================================
+       10. GLITCH-FREE 2.5D GOTHIC RENDERER
+       ========================================================================= */
+    class GothicRenderer {
+      constructor(cvs) {
+        this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
+        this.lightCvs = document.createElement('canvas'); this.lightCtx = this.lightCvs.getContext('2d');
+        this.chunkCache = new Map(); this.dpr = 1;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      }
+      resize() {
+        this.dpr = Math.min(window.devicePixelRatio || 1, touchMode ? 1.5 : 2);
+        this.width = window.innerWidth; this.height = window.innerHeight;
+        this.canvas.width = Math.floor(this.width * this.dpr); this.canvas.height = Math.floor(this.height * this.dpr);
+        this.lightCvs.width = Math.max(1, Math.floor(this.width * 0.5));
+        this.lightCvs.height = Math.max(1, Math.floor(this.height * 0.5));
+      }
+      hash(x, y) {
+        let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+        return (((n ^ (n >>> 13)) * 1274126177) >>> 0) / 4294967295;
+      }
+      getChunk(realmId, cx, cy) {
+        const key = `${realmId}_${cx}_${cy}`;
+        if (this.chunkCache.has(key)) return this.chunkCache.get(key);
+        const pal = REALMS[realmId] || REALMS.verdant_reach;
+        const off = document.createElement('canvas'); off.width = 512; off.height = 512;
+        const g = off.getContext('2d');
+        g.fillStyle = pal.base; g.fillRect(0, 0, 512, 512);
+        for (let ty = 0; ty < 8; ty++) {
+          for (let tx = 0; tx < 8; tx++) {
+            const h = this.hash(cx * 8 + tx, cy * 8 + ty), px = tx * 64, py = ty * 64;
+            g.fillStyle = h > 0.5 ? pal.stoneA : pal.stoneB;
+            g.fillRect(px + 2, py + 2, 60, 60);
+            g.strokeStyle = '#0b0f0b'; g.lineWidth = 1.5; g.strokeRect(px + 1, py + 1, 62, 62);
+            if (h > 0.72) {
+              g.fillStyle = pal.moss; g.globalAlpha = 0.36;
+              g.beginPath(); g.ellipse(px + 32, py + 32, 16, 9, h * 3, 0, Math.PI * 2); g.fill();
+              g.globalAlpha = 1;
+            }
+          }
+        }
+        if (this.chunkCache.size > 128) this.chunkCache.delete(this.chunkCache.keys().next().value);
+        this.chunkCache.set(key, off);
+        return off;
+      }
+      render() {
+        const ctx = this.ctx, w = this.width, h = this.height;
+        const pal = REALMS[state.realmId] || REALMS.verdant_reach;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.fillStyle = '#080605'; ctx.fillRect(0, 0, w, h);
+        if (!state.realm) return;
+
+        const sx = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake : 0;
+        const sy = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake : 0;
+        
+      // Guarantee player is always at the absolute center of the viewport
+      const me = state.players[state.localId];
+      if (me) {
+        state.camera.x = me.x;
+        state.camera.y = me.y;
+      }
+      const camX = Math.floor(state.camera.x - w / 2 + sx);
+      const camY = Math.floor(state.camera.y - h / 2 + sy);
+
+      ctx.save(); ctx.translate(-camX, -camY);
+
+      // BOUNDED CHUNK DRAWING: Never draw endless tiles into outer void when zoomed out!
+      const minCX = Math.max(0, Math.floor(camX / 512));
+      const maxCX = Math.min(Math.floor(state.realm.width / 512), Math.floor((camX + w) / 512));
+      const minCY = Math.max(0, Math.floor(camY / 512));
+      const maxCY = Math.min(Math.floor(state.realm.height / 512), Math.floor((camY + h) / 512));
+      for (let cy = minCY; cy <= maxCY; cy++) {
+        for (let cx = minCX; cx <= maxCX; cx++) {
+          ctx.drawImage(this.getChunk(state.realmId, cx, cy), cx * 512, cy * 512);
+        }
+      }
+
+
+        const lanterns = [];
+        for (const rd of state.realm.roads) {
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#14100d'; ctx.lineWidth = rd.w + 16;
+          ctx.beginPath(); rd.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+          ctx.strokeStyle = rd.style === 'mossy' ? '#2c362a' : '#3d352d'; ctx.lineWidth = rd.w;
+          ctx.beginPath(); rd.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+          for (let i = 0; i < rd.pts.length - 1; i++) {
+            const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], len = Math.hypot(x2 - x1, y2 - y1);
+            const steps = Math.max(1, Math.floor(len / 340));
+            for (let s = 1; s < steps; s++) {
+              const t = s / steps, lx = x1 + (x2 - x1) * t, ly = y1 + (y2 - y1) * t - rd.w * 0.62;
+              lanterns.push({ x: lx, y: ly });
+              ctx.fillStyle = '#29221c'; ctx.fillRect(lx - 4, ly - 24, 8, 26);
+              ctx.fillStyle = '#f2d99d'; ctx.fillRect(lx - 4, ly - 32, 8, 9);
+            }
+          }
+        }
+
+        for (const wl of state.realm.walls) {
+          if (wl.breakable && wl.hp <= 0) continue;
+          ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
+          ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
+          ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
+          ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
+          if (wl.breakable) {
+            ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(wl.x + wl.w * 0.25, wl.y - 14); ctx.lineTo(wl.x + wl.w * 0.55, wl.y + wl.h * 0.4); ctx.lineTo(wl.x + wl.w * 0.4, wl.y + wl.h * 0.8); ctx.stroke();
+          }
+        }
+
+        for (const g of state.realm.gates) {
+          if (g.open) continue;
+          ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
+          ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
+          for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }
+        }
+
+        for (const it of state.realm.interactables) {
+          if (it.type === 'shrine') {
+            lanterns.push({ x: it.x, y: it.y });
+            ctx.fillStyle = '#2d251e'; ctx.fillRect(it.x - 16, it.y - 34, 32, 36);
+            ctx.strokeStyle = '#cfa95e'; ctx.strokeRect(it.x - 16, it.y - 34, 32, 36);
+            ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(it.x, it.y - 44 + Math.sin(state.time * 4) * 3, 7, 0, Math.PI * 2); ctx.fill();
+          } else if (it.type === 'npc' || it.type === 'forge') {
+            ctx.fillStyle = it.type === 'forge' ? '#6b2814' : '#2d1c3d'; ctx.fillRect(it.x - 11, it.y - 28, 22, 30);
+            ctx.fillStyle = '#e8d5c4'; ctx.fillRect(it.x - 6, it.y - 40, 12, 12);
+            ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#f2d99d'; ctx.textAlign = 'center';
+            ctx.fillText(it.name, it.x, it.y - 48);
+          } else if (it.type === 'chest') {
+            ctx.fillStyle = it.opened ? '#26201b' : '#7d5324'; ctx.fillRect(it.x - 18, it.y - 12, 36, 22);
+            ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 2; ctx.strokeRect(it.x - 18, it.y - 12, 36, 22);
+          } else if (it.type === 'lever') {
+            ctx.fillStyle = '#3d332a'; ctx.fillRect(it.x - 10, it.y - 6, 20, 12);
+            ctx.strokeStyle = it.pulled ? '#4ade80' : '#ea580c'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(it.x + (it.pulled ? 16 : -16), it.y - 24); ctx.stroke();
+          } else if (it.type === 'portal') {
+            lanterns.push({ x: it.x, y: it.y });
+            ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.ellipse(it.x, it.y - 16, 24, 38, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        const ents = [];
+        state.enemies.forEach(e => { if (!e.dead) ents.push({ y: e.y, t: 'e', d: e }); });
+        Object.values(state.players).forEach(p => { if (!p.dead) ents.push({ y: p.y, t: 'p', d: p }); });
+        ents.sort((a, b) => a.y - b.y);
+        for (const item of ents) {
+          if (item.t === 'p') this.drawHero(ctx, item.d);
+          else this.drawEnemy(ctx, item.d);
+        }
+
+        state.projectiles.forEach(pr => { ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill(); });
+        state.particles.forEach(pt => {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        });
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        state.floatTexts.forEach(ft => {
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = `700 ${ft.size}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+        });
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        this.renderLighting(camX, camY, pal, lanterns);
+        drawMinimap();
+      }
+
+      drawHero(ctx, p) {
+        const h = HEROES[p.heroId] || HEROES.kaelen;
+        const moving = Math.hypot(p.vx || 0, p.vy || 0) > 8;
+        const stride = moving ? Math.sin(p.anim) * 6 : 0;
+        const left = Math.cos(p.angle) < 0;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 14, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+        if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 8, 28, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
+        if (p.shield > 0 || p.parryTimer > 0) {
+          ctx.strokeStyle = p.parryTimer > 0 ? '#fff3cf' : '#cfa95e'; ctx.lineWidth = p.parryTimer > 0 ? 4 : 2.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y - 16, 30, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (p.swingAnim > 0) {
+          ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22);
+          ctx.beginPath(); ctx.arc(p.x, p.y - 14, 54, p.angle - 1.0, p.angle + 1.0); ctx.stroke();
+        }
+
+        ctx.save(); ctx.translate(p.x, p.y + Math.sin(state.time * 3.5) * 1.4);
+        if (left) ctx.scale(-1, 1);
+        if (p.heroId === 'bram') ctx.scale(1.16, 1.16);
+        ctx.fillStyle = p.heroId === 'nyx' ? '#991b1b' : h.coat;
+        ctx.beginPath(); ctx.moveTo(-7, -28); ctx.lineTo(-17 - Math.sin(state.time * 7) * 3, 5); ctx.lineTo(-4, 6); ctx.lineTo(4, -26); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(-7 + stride * 0.5, -8, 5, 16); ctx.fillRect(2 - stride * 0.5, -8, 5, 16);
+        ctx.fillStyle = h.coat; ctx.fillRect(-9, -28, 18, 22);
+        ctx.fillStyle = h.armor; ctx.fillRect(-7, -26, 14, 11);
+        ctx.fillStyle = h.trim; ctx.fillRect(-2, -26, 4, 18);
+        ctx.fillStyle = '#ead8c8'; ctx.fillRect(-5.5, -40, 11, 11);
+        ctx.fillStyle = h.hair; ctx.fillRect(-7, -45, 14, 7);
+        ctx.strokeStyle = h.trim; ctx.lineWidth = 3;
+        if (p.heroId === 'bram') { ctx.fillStyle = '#5c3419'; ctx.fillRect(7, -30, 13, 32); ctx.strokeRect(7, -30, 13, 32); }
+        else { ctx.beginPath(); ctx.moveTo(8, -18); ctx.lineTo(28, -28); ctx.stroke(); }
+        if (p.heroId === 'tinker') {
+          ctx.fillStyle = '#84cc16';
+          ctx.fillRect(Math.cos(state.time * 3.5) * 24 - 3, -34, 6, 6);
+          ctx.fillRect(Math.cos(state.time * 3.5 + Math.PI) * 24 - 3, -34, 6, 6);
+        }
+        ctx.restore();
+
+        ctx.font = '700 13px Cinzel, serif';
+        ctx.fillStyle = p.id === state.localId ? '#fff3cf' : '#86efac';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${p.name} (${h.name})`, p.x, p.y - 54);
+        if (p.downed) {
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(`FALLEN (${Math.ceil(p.bleedTimer)}s) [F]`, p.x, p.y - 70);
+        }
+      }
+
+      drawEnemy(ctx, e) {
+        const r = e.radius, hit = e.hitFlash > 0;
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.beginPath(); ctx.ellipse(e.x, e.y + r * 0.6, r * 1.1, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        if (e.telegraph) {
+          ctx.strokeStyle = e.telegraph === 'amber_parryable' ? '#f2d99d' : '#cf2a2a';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.3, r + 14 + Math.sin(state.time * 24) * 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.save(); ctx.translate(e.x, e.y);
+        if (e.isBoss) {
+          ctx.fillStyle = hit ? '#fff' : '#3a343b';
+          ctx.fillRect(-r * 0.65, -r * 1.1, r * 1.3, r * 1.1);
+          ctx.fillRect(-r * 0.34, -r * 1.55, r * 0.68, r * 0.45);
+          ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-r * 0.25, -r * 1.55); ctx.lineTo(-r * 0.9, -r * 2.15);
+          ctx.moveTo(r * 0.25, -r * 1.55); ctx.lineTo(r * 0.9, -r * 2.15); ctx.stroke();
+          ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -r * 1.38, 6, 4); ctx.fillRect(4, -r * 1.38, 6, 4);
+        } else {
+          ctx.fillStyle = hit ? '#fff' : '#2a2024';
+          ctx.fillRect(-10, -26, 20, 28);
+          ctx.beginPath(); ctx.moveTo(-9, -26); ctx.lineTo(0, -42); ctx.lineTo(9, -26); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#cf2a2a'; ctx.fillRect(-4, -31, 3, 3); ctx.fillRect(1, -31, 3, 3);
+        }
+        ctx.restore();
+
+        
+        // Spinning Gothic Gold Lock-On Reticle
+        if (state.lockTargetId === e.id) {
+          ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.4, r + 18, 0, Math.PI * 2); ctx.stroke();
+          const rot = state.time * 3.5;
+          for (let a = 0; a < 4; a++) {
+            const ang = rot + a * (Math.PI / 2);
+            ctx.beginPath();
+            ctx.moveTo(e.x + Math.cos(ang) * (r + 12), e.y - r * 0.4 + Math.sin(ang) * (r + 12));
+            ctx.lineTo(e.x + Math.cos(ang) * (r + 26), e.y - r * 0.4 + Math.sin(ang) * (r + 26));
+            ctx.stroke();
+          }
+          ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#f2d99d'; ctx.textAlign = 'center';
+          const dist = me ? Math.round(Math.hypot(e.x - me.x, e.y - me.y)) : 0;
+          ctx.fillText(`${e.name.toUpperCase()} (${dist}px)`, e.x, e.y - r * 1.8);
+        }
+
+        if (e.primedEl) {
+          ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.fillStyle = ELEMENTS[e.primedEl].color; ctx.textAlign = 'center';
+          ctx.fillText(ELEMENTS[e.primedEl].name.toUpperCase(), e.x, e.y - (e.isBoss ? r * 2.3 : 56));
+        }
+        if (!e.isBoss) {
+          ctx.fillStyle = '#080605'; ctx.fillRect(e.x - 22, e.y - 48, 44, 6);
+          ctx.fillStyle = '#cf2a2a'; ctx.fillRect(e.x - 22, e.y - 48, 44 * Math.max(0, e.hp / e.maxHp), 6);
+        }
+      }
+
+      renderLighting(camX, camY, pal, lanterns) {
+        const lc = this.lightCtx, lw = this.lightCvs.width, lh = this.lightCvs.height;
+        const sx = lw / this.width, sy = lh / this.height;
+        lc.globalCompositeOperation = 'source-over';
+        lc.clearRect(0, 0, lw, lh);
+        lc.fillStyle = pal.ambient; lc.fillRect(0, 0, lw, lh);
+        lc.globalCompositeOperation = 'destination-out';
+        const vis = state.visionBoost > 0 ? 960 : 540;
+        const punch = (wx, wy, rad) => {
+          const px = (wx - camX) * sx, py = (wy - camY) * sy, rr = rad * sx;
+          if (px + rr < 0 || px - rr > lw || py + rr < 0 || py - rr > lh) return;
+          const g = lc.createRadialGradient(px, py, rr * 0.12, px, py, rr);
+          g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.7, 'rgba(0,0,0,0.72)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          lc.fillStyle = g; lc.beginPath(); lc.arc(px, py, rr, 0, Math.PI * 2); lc.fill();
+        };
+        Object.values(state.players).forEach(p => { if (!p.dead) punch(p.x, p.y, vis); });
+        lanterns.forEach(l => punch(l.x, l.y, 195));
+        this.ctx.drawImage(this.lightCvs, 0, 0, this.width, this.height);
+      }
+    }
+
+    const renderer = new GothicRenderer(canvas);
+    const mmCtx = document.getElementById('minimapCanvas').getContext('2d');
+    function drawMinimap() {
+      if (!state.realm) return;
+      const sx = 144 / state.realm.width, sy = 108 / state.realm.height;
+      mmCtx.fillStyle = '#0b0807'; mmCtx.fillRect(0, 0, 144, 108);
+      state.realm.roads.forEach(rd => {
+        mmCtx.beginPath(); rd.pts.forEach(([x, y], i) => i ? mmCtx.lineTo(x * sx, y * sy) : mmCtx.moveTo(x * sx, y * sy));
+        mmCtx.strokeStyle = '#5c5042'; mmCtx.lineWidth = 3; mmCtx.stroke();
+      });
+      state.enemies.forEach(e => {
+        if (e.dead || !e.isBoss) return;
+        mmCtx.fillStyle = '#cf2a2a'; mmCtx.beginPath(); mmCtx.arc(e.x * sx, e.y * sy, 4, 0, Math.PI * 2); mmCtx.fill();
+      });
+      Object.values(state.players).forEach(p => {
+        if (p.dead) return;
+        mmCtx.fillStyle = p.id === state.localId ? '#4ade80' : '#38bdf8';
+        mmCtx.beginPath(); mmCtx.arc(p.x * sx, p.y * sy, 3.5, 0, Math.PI * 2); mmCtx.fill();
+      });
+    }
+
+    /* =========================================================================
+       11. UI, DIALOGUE, LOBBY ROOMS & SETTINGS
+       ========================================================================= */
+    function showToast(msg) {
+      const d = document.createElement('div');
+      d.className = 'gothic-panel toast-item'; d.textContent = msg;
+      document.getElementById('toastBox').appendChild(d);
+      setTimeout(() => d.remove(), 3400);
+    }
+
+    function showArcCard(small, big, sub) {
+      document.getElementById('arcSmall').textContent = small;
+      document.getElementById('arcBig').textContent = big;
+      document.getElementById('arcSub').textContent = sub || '';
+      const el = document.getElementById('arcOverlay');
+      el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function showSakuga(h1, e1, h2, e2, title) {
+      document.getElementById('sakH1').textContent = h1.toUpperCase();
+      document.getElementById('sakE1').textContent = (ELEMENTS[e1]?.name || e1).toUpperCase();
+      document.getElementById('sakH2').textContent = h2.toUpperCase();
+      document.getElementById('sakE2').textContent = (ELEMENTS[e2]?.name || e2).toUpperCase();
+      document.getElementById('sakTitle').textContent = title;
+      const el = document.getElementById('sakugaOverlay');
+      el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 1350);
+    }
+
+    function startStoryEvent(id) {
+      const ev = STORY_EVENTS[id]; if (!ev) return;
+      if (ev.arc) showArcCard(ev.arc.small, ev.arc.big, ev.arc.sub);
+      if (ev.unlockGate && state.realm) {
+        const g = state.realm.gates.find(x => x.id === ev.unlockGate);
+        if (g && !g.open) { g.open = true; AudioEngine.sfx('gate'); showToast('The Eastern Pilgrimage Gate has risen.'); }
+      }
+      if (ev.lines?.length) {
+        state.activeDialogue = { lines: ev.lines, idx: 0 };
+        renderDialogue();
+        document.getElementById('dialogueBox').classList.remove('hidden');
+      }
+    }
+    function renderDialogue() {
+      const d = state.activeDialogue, ln = d.lines[d.idx];
+      document.getElementById('dlgSpeaker').textContent = ln.speaker;
+      document.getElementById('dlgRole').textContent = ln.role || '';
+      document.getElementById('dlgStep').textContent = `${d.idx + 1} / ${d.lines.length}`;
+      document.getElementById('dlgText').textContent = `"${ln.text}"`;
+      if (ln.actor) AudioEngine.playVoice(ln.actor, 'greet');
+    }
+    function advanceDialogue() {
+      if (!state.activeDialogue) return;
+      state.activeDialogue.idx++;
+      if (state.activeDialogue.idx >= state.activeDialogue.lines.length) closeDialogue();
+      else renderDialogue();
+    }
+    function closeDialogue() {
+      state.activeDialogue = null;
+      document.getElementById('dialogueBox').classList.add('hidden');
+      focusCanvas();
+    }
+    document.getElementById('btnDlgNext').onclick = advanceDialogue;
+    document.getElementById('btnDlgSkip').onclick = closeDialogue;
+
+    function renderMainHeroCards() {
+      const grid = document.getElementById('heroGrid'); grid.innerHTML = '';
+      Object.values(HEROES).forEach(h => {
+        const el = ELEMENTS[h.el], btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `hero-card ${state.selectedHero === h.id ? 'selected' : ''}`;
+        btn.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px;">
+            <span class="font-blackletter" style="font-size:25px; color:#f2d99d;">${h.name}</span>
+            <span class="font-mono" style="font-size:11px; color:#cfa95e;">${el.name.toUpperCase()}</span>
+          </div>
+          <div class="font-engraved" style="font-size:11px; color:#cfa95e; margin-bottom:5px;">${h.title}</div>
+          <div class="font-story" style="font-size:15.5px; color:#b8aa90; line-height:1.3;">${h.desc}</div>
+        `;
+        btn.onclick = () => { state.selectedHero = h.id; renderMainHeroCards(); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderJoinHeroCards() {
+      const grid = document.getElementById('joinHeroGrid');
+      const taken = Net.pendingRoster.takenHeroes || {};
+      const takenList = Object.entries(taken).map(([hid, pname]) => `${pname} (${HEROES[hid]?.name || hid})`).join(', ');
+      document.getElementById('joinRosterSummary').textContent = `Fellowship (${Net.pendingRoster.count || 1}/6): ${takenList || 'Host'}`;
+      if (!Net.joinSelectedHero || taken[Net.joinSelectedHero]) Net.joinSelectedHero = Object.keys(HEROES).find(id => !taken[id]) || null;
+
+      grid.innerHTML = '';
+      Object.values(HEROES).forEach(h => {
+        const isTaken = !!taken[h.id], el = ELEMENTS[h.el], btn = document.createElement('button');
+        btn.type = 'button'; btn.disabled = isTaken;
+        btn.className = `hero-card ${isTaken ? 'taken' : (Net.joinSelectedHero === h.id ? 'selected' : '')}`;
+        btn.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px;">
+            <span class="font-blackletter" style="font-size:25px; color:${isTaken ? '#8c806a' : '#f2d99d'};">${h.name}</span>
+            <span class="font-mono" style="font-size:11px; color:#cfa95e;">${el.name.toUpperCase()}</span>
+          </div>
+          <div class="font-story" style="font-size:15px; color:#b8aa90; line-height:1.3;">${h.desc}</div>
+          ${isTaken ? `<span class="taken-badge">CLAIMED BY ${taken[h.id].toUpperCase()}</span>` : ''}
+        `;
+        if (!isTaken) btn.onclick = () => { Net.joinSelectedHero = h.id; renderJoinHeroCards(); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function enterGameWorld(mode, playerName, heroId, realmId = 'verdant_reach') {
+      AudioEngine.init(); state.mode = mode; state.started = true;
+      state.players = {};
+      state.players[state.localId] = createPlayer(state.localId, playerName, heroId, 420, 900, false);
+      loadRealm(realmId);
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('hudOverlay').classList.remove('hidden');
+      if (touchMode) document.getElementById('touchControls').classList.remove('hidden');
+      if (state.roomCode) {
+        document.getElementById('btnCopyRoomCode').classList.remove('hidden');
+        document.getElementById('btnCopyInvite').classList.remove('hidden');
+        document.getElementById('hudRoomCode').textContent = state.roomCode;
+      }
+      focusCanvas(); updatePartyUI();
+      if (realmId === 'verdant_reach' && mode !== 'client') startStoryEvent('evt_intro');
+    }
+
+    document.getElementById('btnStartSolo').onclick = () => {
+      enterGameWorld('solo', document.getElementById('playerNameInput').value.trim() || HEROES[state.selectedHero].name, state.selectedHero);
+    };
+    document.getElementById('btnHostRoom').onclick = () => {
+      const name = document.getElementById('playerNameInput').value.trim();
+      if (!name) { document.getElementById('lobbyStatus').textContent = 'Inscribe your pilgrim name before creating a Room.'; return; }
+      document.getElementById('lobbyStatus').textContent = 'Forging Room...';
+      Net.hostRoom(name, state.selectedHero, (code, isLocal) => {
+        enterGameWorld('host', name, state.selectedHero);
+        showToast(isLocal ? `Room ${code} active (Preview Mode). Save as index.html to play online.` : `Room ${code} forged. Share code ${code} with friends.`);
+      });
+    };
+    document.getElementById('btnConnectRoom').onclick = () => {
+      const code = document.getElementById('joinCodeInput').value.trim();
+      if (!code) { document.getElementById('lobbyStatus').textContent = 'Enter a 4-digit Room Code first.'; return; }
+      document.getElementById('lobbyStatus').textContent = `Connecting to Room ${code}...`;
+      Net.connectToRoomForPick(code, (cleanCode) => {
+        document.getElementById('lobbyStatus').textContent = '';
+        document.getElementById('joinRoomCodeHdr').textContent = cleanCode;
+        document.getElementById('joinNameInput').value = document.getElementById('playerNameInput').value.trim();
+        document.getElementById('lobbyStepMain').classList.add('hidden');
+        document.getElementById('lobbyStepJoinPick').classList.remove('hidden');
+        renderJoinHeroCards();
+      }, (err) => { document.getElementById('lobbyStatus').textContent = err; });
+    };
+    document.getElementById('btnCancelJoin').onclick = () => {
+      document.getElementById('lobbyStepJoinPick').classList.add('hidden');
+      document.getElementById('lobbyStepMain').classList.remove('hidden');
+      document.getElementById('lobbyStatus').textContent = '';
+    };
+    document.getElementById('btnConfirmJoinEnter').onclick = () => {
+      const name = document.getElementById('joinNameInput').value.trim();
+      if (!name) { document.getElementById('lobbyStatus').textContent = 'Inscribe a unique Pilgrim Name.'; return; }
+      if (!Net.joinSelectedHero) { document.getElementById('lobbyStatus').textContent = 'No unclaimed heroes remain.'; return; }
+      document.getElementById('lobbyStatus').textContent = 'Entering world...';
+      Net.submitJoinSelection(name, Net.joinSelectedHero);
+    };
+
+    window.__closeModals = () => {
+      ['mapModal', 'invModal', 'settingsModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      if (state.started) focusCanvas();
+    };
+    window.__toggleModal = (id) => {
+      const el = document.getElementById(id), open = el.classList.contains('hidden');
+      window.__closeModals();
+      if (!open) return;
+      el.classList.remove('hidden');
+      if (id === 'mapModal') {
+        document.getElementById('realmWarpList').innerHTML = REALM_ORDER.map(rid => {
+          const r = REALMS[rid], unlocked = state.unlockedRealms.has(rid);
+          return `<button class="gothic-btn" ${unlocked ? '' : 'disabled'} onclick="window.__warp('${rid}')" style="text-align:left;padding:11px 13px;">
+            ${r.name} <span class="font-mono" style="float:right;color:#cfa95e;">${unlocked ? r.lvl : 'SEALED'}</span>
+          </button>`;
+        }).join('');
+      } else if (id === 'invModal') {
+        document.getElementById('invStatsBar').textContent = `SHARDS: ${state.shards}   |   WEAPON TEMPER: +${state.forgeLevel}   |   FLASKS: ${state.flasks}`;
+        document.getElementById('relicList').innerHTML = state.relics.length
+          ? state.relics.map(r => `<div style="padding:10px;background:#0d0a08;border:1px solid #785f32;"><b style="color:#f2d99d;">${r.name}</b><div style="font-size:15px;color:#b8aa90;">${r.desc}</div></div>`).join('')
+          : '<div class="font-story" style="color:#b8aa90;font-style:italic;font-size:16px;">Shatter glowing cracked stone walls to uncover hidden Relics.</div>';
+      }
+    };
+    window.__warp = (rid) => { loadRealm(rid); window.__closeModals(); showToast(`Traveled to ${REALMS[rid].name}.`); };
+    window.__toggleTouch = () => { touchMode = !touchMode; document.getElementById('touchControls').classList.toggle('hidden', !touchMode); };
+    window.__toggleAIGuild = () => {
+      if (state.mode === 'client') { showToast('Only the Room Host or Solo player can summon AI Allies.'); return; }
+      state.aiGuildActive = !state.aiGuildActive;
+      if (state.aiGuildActive) {
+        const taken = new Set(Object.values(state.players).map(p => p.heroId)), me = state.players[state.localId];
+        Object.keys(HEROES).filter(hid => !taken.has(hid)).forEach((hid, i) => {
+          state.players['ai_' + hid] = createPlayer('ai_' + hid, HEROES[hid].name, hid, me.x + (i - 2) * 45, me.y + 55, true);
+        });
+        showToast('Starfall companions summoned.');
+      } else {
+        Object.keys(state.players).forEach(id => { if (state.players[id].isAI) delete state.players[id]; });
+        showToast('Starfall companions dismissed.');
+      }
+      updatePartyUI();
+    };
+
+    document.getElementById('btnLobbySettings').onclick = () => window.__toggleModal('settingsModal');
+    document.getElementById('btnCraftFlask').onclick = () => {
+      if (state.shards < 2) { showToast('Requires 2 Aether Shards.'); return; }
+      state.shards -= 2; state.flasks++; AudioEngine.sfx('shrine'); window.__toggleModal('invModal'); window.__toggleModal('invModal');
+    };
+    document.getElementById('btnCraftTear').onclick = () => {
+      const me = state.players[state.localId];
+      if (!me || me.soulIntegrity >= 6) { showToast('Soul Integrity is unbroken.'); return; }
+      if (state.shards < 3) { showToast('Requires 3 Aether Shards.'); return; }
+      state.shards -= 3; me.soulIntegrity++; recalcHP(me); AudioEngine.sfx('shrine'); showToast('Soul Fracture cleansed.');
+    };
+    document.getElementById('btnForgeWpn').onclick = () => {
+      if (state.shards < 3) { showToast('Requires 3 Aether Shards.'); return; }
+      state.shards -= 3; state.forgeLevel++; AudioEngine.sfx('parry'); showToast(`Weapon tempered to +${state.forgeLevel}.`);
+      window.__toggleModal('invModal'); window.__toggleModal('invModal');
+    };
+
+    const copyText = (txt, msg) => {
+      const i = document.createElement('input'); i.value = txt; document.body.appendChild(i); i.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      i.remove();
+    };
+    document.getElementById('btnCopyRoomCode').onclick = () => copyText(state.roomCode, `Room Code ${state.roomCode} copied.`);
+    document.getElementById('btnCopyInvite').onclick = () => copyText(Net.getInviteUrl(), 'Invite link copied.');
+
+    document.getElementById('textScaleSlider').addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--ui-scale', e.target.value);
+      document.getElementById('textScaleVal').textContent = Math.round(parseFloat(e.target.value) * 100) + '%';
+    });
+    document.getElementById('volSlider').addEventListener('input', (e) => { AudioEngine.volume = parseFloat(e.target.value); });
+
+    document.getElementById('btnLoadVoiceFiles').onclick = () => document.getElementById('voiceFileInput').click();
+    document.getElementById('voiceFileInput').onchange = async (e) => {
+      const count = await AudioEngine.loadLocalFiles(e.target.files);
+      document.getElementById('voiceLoadedStatus').textContent = `Loaded ${count} real-human audio clips.`;
+      showToast(`Loaded ${count} voice clips.`);
+    };
+    document.getElementById('btnTestVoice').onclick = () => {
+      const hid = state.players[state.localId]?.heroId || state.selectedHero;
+      if (!AudioEngine.playVoice(hid, 'ult')) {
+        AudioEngine.sfx('parry');
+        showToast(`No "${hid}_ult.ogg" loaded yet. Click Load Voice Clips to attach real human audio.`);
+      } else showToast(`Playing voice clip for ${HEROES[hid].name}.`);
+    };
+    document.getElementById('btnExportVoiceJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(VOICE_PACK_DATASET, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'aetheria_real_voice_pack_dataset.json'; a.click();
+      showToast('Exported voice pack dataset.');
+    };
+
+    function updatePartyUI() {
+      const ps = Object.values(state.players);
+      document.getElementById('partyHdr').textContent = `FELLOWSHIP (${ps.length}/6)`;
+      document.getElementById('partyList').innerHTML = ps.map(p => {
+        const h = HEROES[p.heroId];
+        return `<div style="display:flex;justify-content:space-between;">
+          <span>${p.name} <small style="color:#b8aa90;">(${h.name})</small></span>
+          <span class="font-mono" style="font-size:12px; color:${p.downed ? '#facc15' : (p.dead ? '#cf2a2a' : '#86efac')};">${p.downed ? 'FALLEN' : (p.dead ? 'DEAD' : Math.round((p.hp / p.maxHp) * 100) + '%')}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function updateHUD() {
+      const me = state.players[state.localId]; if (!me) return;
+      const h = HEROES[me.heroId], el = ELEMENTS[me.activeCore];
+      
+      const rOverlay = document.getElementById('respawnOverlay');
+      const rTimerTxt = document.getElementById('respawnTimerTxt');
+      if (me.dead) {
+        if (rOverlay) rOverlay.classList.remove('hidden');
+        if (rTimerTxt) rTimerTxt.textContent = 'Respawning at Sanctuary in ' + Math.max(0, me.respawnTimer).toFixed(1) + 's';
+      } else if (rOverlay) {
+        rOverlay.classList.add('hidden');
+      }
+
+      document.getElementById('hudName').textContent = me.name;
+      document.getElementById('hudSub').textContent = `Lv.${me.level} ${h.name} — ${h.title}`;
+      document.getElementById('hudCoreBadge').textContent = `${el.sigil} ${el.name.toUpperCase()}`;
+      document.getElementById('hpFill').style.width = `${Math.max(0, (me.hp / me.maxHp) * 100)}%`;
+      document.getElementById('hpTxt').textContent = `${Math.round(me.hp)} / ${me.maxHp}`;
+      document.getElementById('mpFill').style.width = `${Math.max(0, (me.mp / me.maxMp) * 100)}%`;
+      document.getElementById('mpTxt').textContent = `${Math.round(me.mp)} / ${me.maxMp}`;
+      document.getElementById('stFill').style.width = `${me.stamina}%`;
+      document.getElementById('flaskCnt').textContent = state.flasks;
+
+      const gems = document.getElementById('soulGems');
+      if (gems.dataset.v !== String(me.soulIntegrity)) {
+        gems.dataset.v = String(me.soulIntegrity);
+        gems.innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="soul-gem ${i < me.soulIntegrity ? '' : 'fractured'}"></div>`).join('');
+      }
+      const od = Math.round(state.overdrive);
+      document.getElementById('odPctTxt').textContent = od >= 100 ? 'READY' : `${od}%`;
+      document.getElementById('odFill').style.width = `${od}%`;
+
+      const setCd = (id, v) => {
+        const n = document.getElementById(id);
+        if (v > 0.05) { n.classList.remove('hidden'); n.textContent = v.toFixed(1); } else n.classList.add('hidden');
+      };
+      setCd('cdParry', me.cdParry); setCd('cdDodge', me.cdDodge); setCd('cdSkill', me.cdSkill); setCd('cdUlt', me.cdUlt);
+
+      const boss = state.enemies.find(e => !e.dead && e.isBoss && Math.hypot(e.x - me.x, e.y - me.y) < 760);
+      const bh = document.getElementById('bossHud');
+      if (boss) {
+        bh.classList.remove('hidden');
+        document.getElementById('bossNameTxt').textContent = `${boss.name}, ${boss.sub}`;
+        document.getElementById('bossStatusTxt').textContent = boss.staggerTimer > 0 ? 'STAGGERED' : (boss.primedEl ? 'PRIMED: ' + boss.primedEl.toUpperCase() : '');
+        document.getElementById('bossHpFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        document.getElementById('bossHpTxt').textContent = `${Math.round(boss.hp)} / ${boss.maxHp}`;
+        document.getElementById('bossPoiseFill').style.width = `${Math.max(0, (boss.poise / boss.maxPoise) * 100)}%`;
+      } else bh.classList.add('hidden');
+
+      const parrySoon = state.enemies.some(e => !e.dead && e.telegraph === 'amber_parryable' && Math.hypot(e.x - me.x, e.y - me.y) < 170);
+      document.getElementById('tParry').classList.toggle('t-parry-glow', parrySoon);
+
+      let lbl = null;
+      const dwn = Object.values(state.players).find(o => o.id !== me.id && o.downed && Math.hypot(o.x - me.x, o.y - me.y) < 95);
+      const exe = state.enemies.find(e => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < e.radius + 80 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.22));
+      if (dwn) lbl = `Revive ${dwn.name}`;
+      else if (exe) lbl = `Execute ${exe.name}`;
+      else if (state.realm) {
+        const it = state.realm.interactables.find(x => Math.hypot(x.x - me.x, x.y - me.y) < 95 && !x.opened && !x.pulled);
+        if (it) lbl = it.label;
+      }
+      document.getElementById('interactPrompt').classList.toggle('hidden', !lbl);
+      if (lbl) document.getElementById('interactLabel').textContent = lbl;
+    }
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (state.started) { update(dt); Net.tick(now); updateHUD(); }
+      else pollGamepad();
+      renderer.render();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => {
+      document.documentElement.style.setProperty('--ui-scale', '1.05');
+      renderMainHeroCards();
+      const joinCode = new URLSearchParams(window.location.search).get('join');
+      if (joinCode) {
+        document.getElementById('joinCodeInput').value = joinCode;
+        document.getElementById('lobbyStatus').textContent = `Room ${joinCode} invite detected. Click Connect to Room.`;
+      }
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>

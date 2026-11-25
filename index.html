@@ -575,14 +575,25 @@
     </div>
   </div>
 
-  <!-- MODAL: 7-REALM ATLAS (M) -->
+  <!-- MODAL: REALM ATLAS & MAP (M) -->
   <div id="mapModal" class="modal-backdrop hidden">
-    <div class="gothic-panel modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#f2d99d;">Atlas of the Seven Realms</h2>
-        <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
+    <div class="gothic-panel modal-card" style="width:min(94vw, 860px);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#f2d99d;">Atlas of the Ten Realms</h2>
+        <button class="gothic-btn" onclick="window.__closeModals()">Close [M]</button>
       </div>
-      <div id="realmWarpList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:10px;"></div>
+      <div id="atlasZoneTitle" class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">CURRENT REALM CARTOGRAPHY</div>
+      <canvas id="atlasMapCanvas" width="792" height="198" style="width:100%; height:auto; display:block; background:#090706; border:2px solid #473b30; margin-bottom:8px;"></canvas>
+      <div class="font-mono" style="display:flex; flex-wrap:wrap; gap:12px; font-size:11px; color:#b8aa90; margin-bottom:14px;">
+        <span><b style="color:#4ade80;">●</b> You</span>
+        <span><b style="color:#6b5f52;">■</b> Stone Wall</span>
+        <span><b style="color:#ea580c;">■</b> Cracked Wall</span>
+        <span><b style="color:#cfa95e;">▮</b> Locked Gate</span>
+        <span><b style="color:#fff3cf;">◆</b> Shrine / NPC</span>
+        <span><b style="color:#cf2a2a;">☠</b> Boss Sanctum</span>
+      </div>
+      <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">REALM FAST-TRAVEL</div>
+      <div id="realmWarpList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px,1fr)); gap:8px;"></div>
     </div>
   </div>
 
@@ -1363,13 +1374,44 @@
       ent.y = Math.max(158, Math.min(state.realm.height - 158, ent.y));
     }
 
-    function moveSlide(ent, dx, dy) { ent.x += dx; resolveWalls(ent); ent.y += dy; resolveWalls(ent); }
+    function moveSlide(ent, dx, dy) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
+      const sx = dx / steps, sy = dy / steps;
+      for (let i = 0; i < steps; i++) {
+        ent.x += sx; resolveWalls(ent);
+        ent.y += sy; resolveWalls(ent);
+      }
+    }
+
+    function segmentHitsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
+      let t0 = 0, t1 = 1;
+      const dx = x2 - x1, dy = y2 - y1;
+      const p = [-dx, dx, -dy, dy];
+      const q = [x1 - rx, (rx + rw) - x1, y1 - ry, (ry + rh) - y1];
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs(p[i]) < 1e-6) { if (q[i] < 0) return false; }
+        else {
+          const t = q[i] / p[i];
+          if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+          else { if (t < t0) return false; if (t < t1) t1 = t; }
+        }
+      }
+      return t0 <= t1;
+    }
+
+    function hasLineOfSight(x1, y1, x2, y2) {
+      for (const b of getSolidBlocks()) {
+        if (segmentHitsRect(x1, y1, x2, y2, b.x, b.y, b.w, b.h)) return false;
+      }
+      return true;
+    }
 
     function projectileHitsWall(pr) {
       for (const b of getSolidBlocks()) {
         if (pr.x + pr.r > b.x && pr.x - pr.r < b.x + b.w && pr.y + pr.r > b.y && pr.y - pr.r < b.y + b.h) {
           if (!pr.fromEnemy && b.breakable) damageWallsNear(pr.x, pr.y, 28);
-          spawnParticles(pr.x, pr.y, pr.color, 5, 80, 0.22);
+          spawnParticles(pr.x, pr.y, pr.color || '#f2d99d', 6, 80, 0.25);
+          AudioEngine.sfx('parry');
           return true;
         }
       }
@@ -1554,7 +1596,7 @@
           AudioEngine.sfx('slash');
           damageWallsNear(p.x + Math.cos(angle) * 48, p.y + Math.sin(angle) * 48, 56);
           state.enemies.forEach(e => {
-            if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= h.range + e.radius) {
+            if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= h.range + e.radius && hasLineOfSight(p.x, p.y, e.x, e.y)) {
               const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - angle), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - angle)));
               if (diff < 1.2) applyDamage(e, p.atk, p, p.activeCore, 24);
             }
@@ -1676,7 +1718,7 @@
       for (const e of state.enemies) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - x, e.y - y);
-        if (d < bd) { bd = d; best = e; }
+        if (d < bd && hasLineOfSight(x, y, e.x, e.y)) { bd = d; best = e; }
       }
       return best;
     }
@@ -1814,17 +1856,26 @@
         if (e.cdAtk > 0) e.cdAtk -= dt;
         if (e.cdSpec > 0) e.cdSpec -= dt;
 
-        let target = null, bestD = e.isBoss ? 680 : 420;
-        for (const p of allP) {
-          if (p.dead || p.downed) continue;
-          const d = Math.hypot(p.x - e.x, p.y - e.y);
-          if (d < bestD) { bestD = d; target = p; }
+        // Zone-restricted aggro & line-of-sight:
+        // - Boss ONLY fights players inside the Boss Sanctum (x >= 5180)
+        // - Courtyard mobs NEVER enter the Safe Sanctuary (x < 2380) or Boss Sanctum (x >= 5030)
+        const distHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
+        const leashDist = e.isBoss ? 1400 : 560;
+        let target = null, bestD = e.isBoss ? 1150 : 380;
+        if (distHome <= leashDist) {
+          for (const p of allP) {
+            if (p.dead || p.downed) continue;
+            if (e.isBoss && p.x < 5180) continue;
+            if (!e.isBoss && (p.x < 2380 || p.x >= 5030)) continue;
+            const d = Math.hypot(p.x - e.x, p.y - e.y);
+            if (d < bestD && hasLineOfSight(e.x, e.y, p.x, p.y)) { bestD = d; target = p; }
+          }
         }
         if (e.telegraph) {
           e.telegraphTimer -= dt;
           if (e.telegraphTimer <= 0) {
             const type = e.telegraph; e.telegraph = null;
-            if (target && Math.hypot(target.x - e.x, target.y - e.y) < e.radius + target.radius + 55) {
+            if (target && Math.hypot(target.x - e.x, target.y - e.y) < e.radius + target.radius + 55 && hasLineOfSight(e.x, e.y, target.x, target.y)) {
               damagePlayer(target, type === 'crimson_unparryable' ? e.atk * 1.45 : e.atk, { ...e, telegraph: type });
             }
           }
@@ -1832,8 +1883,9 @@
         }
         if (target) {
           const a = Math.atan2(target.y - e.y, target.x - e.x);
-          if (bestD > e.radius + target.radius + 14) moveSlide(e, Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
-          else if (e.cdAtk <= 0) {
+          if (bestD > e.radius + target.radius + 14) {
+            moveSlide(e, Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
+          } else if (e.cdAtk <= 0) {
             e.cdAtk = e.isBoss ? 1.5 : 1.7;
             e.telegraph = (e.isBoss && Math.random() < 0.32) ? 'crimson_unparryable' : 'amber_parryable';
             e.telegraphTimer = 0.52;
@@ -1845,14 +1897,26 @@
               state.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 265, vy: Math.sin(ba) * 265, r: 8, dmg: e.atk * 0.85, color: '#cf2a2a', life: 1.8, fromEnemy: true });
             }
           }
+        } else if (distHome > 18) {
+          // Return smoothly to home post/throne when no valid target in zone
+          const ha = Math.atan2(e.homeY - e.y, e.homeX - e.x);
+          moveSlide(e, Math.cos(ha) * e.speed * 0.85 * dt, Math.sin(ha) * e.speed * 0.85 * dt);
+          if (e.hp < e.maxHp && distHome < 90) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.08 * dt);
+        }
+
+        // Strict zone boundary clamps so enemies & boss never wander out of their zones
+        if (e.isBoss) {
+          e.x = Math.max(5210, Math.min(7010, e.x));
+          e.y = Math.max(185, Math.min(1615, e.y));
+        } else {
+          e.x = Math.max(2400, Math.min(5010, e.x));
         }
       }
 
-      // Projectiles (Now properly blocked by solid walls & closed gates!)
+      // Projectiles (Strictly blocked by solid walls & closed gates!)
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const pr = state.projectiles[i];
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-        if (projectileHitsSolid(pr)) { spawnParticles(pr.x, pr.y, pr.color || '#f2d99d', 6, 80, 0.25); AudioEngine.sfx('parry'); state.projectiles.splice(i, 1); continue; }
         let rem = pr.life <= 0 || projectileHitsWall(pr);
         if (!rem) {
           if (pr.fromEnemy) {
@@ -2184,25 +2248,93 @@
       }
     }
 
+    function renderRealmCartography(c, cw, ch, detailed = false) {
+      if (!state.realm) return;
+      const sx = cw / state.realm.width, sy = ch / state.realm.height;
+      c.fillStyle = '#0b0807';
+      c.fillRect(0, 0, cw, ch);
+
+      // Highlight Safe Sanctuary (left) & Boss Sanctum (right)
+      c.fillStyle = 'rgba(74, 222, 128, 0.05)';
+      c.fillRect(140 * sx, 140 * sy, 2100 * sx, 1520 * sy);
+      c.fillStyle = 'rgba(207, 42, 42, 0.08)';
+      c.fillRect(5170 * sx, 140 * sy, 1890 * sx, 1520 * sy);
+
+      // Roads
+      state.realm.roads.forEach(rd => {
+        c.beginPath();
+        rd.pts.forEach(([x, y], i) => i ? c.lineTo(x * sx, y * sy) : c.moveTo(x * sx, y * sy));
+        c.strokeStyle = rd.style === 'mossy' ? '#364a30' : '#5c5042';
+        c.lineWidth = Math.max(2, rd.w * sy * 0.6);
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        c.stroke();
+      });
+
+      // Walls (Solid stone & breakable cracked masonry)
+      state.realm.walls.forEach(wl => {
+        if (wl.breakable && wl.hp <= 0) return;
+        c.fillStyle = wl.breakable ? '#ea580c' : '#6b5f52';
+        c.fillRect(wl.x * sx, wl.y * sy, Math.max(1.5, wl.w * sx), Math.max(1.5, wl.h * sy));
+      });
+
+      // Gates (Locked gold bar vs open)
+      state.realm.gates.forEach(g => {
+        if (g.open) return;
+        c.fillStyle = '#cfa95e';
+        c.fillRect(g.x * sx, g.y * sy, Math.max(2, g.w * sx), Math.max(2, g.h * sy));
+      });
+
+      // Interactables (Shrines, Chests, Levers, Portals, NPCs)
+      state.realm.interactables.forEach(it => {
+        if (it.opened || it.pulled) return;
+        const ix = it.x * sx, iy = it.y * sy;
+        if (it.type === 'shrine') { c.fillStyle = '#fff3cf'; c.fillRect(ix - 2.5, iy - 2.5, 5, 5); }
+        else if (it.type === 'chest') { c.fillStyle = '#f59e0b'; c.fillRect(ix - 2, iy - 2, 4, 4); }
+        else if (it.type === 'lever') { c.fillStyle = '#4ade80'; c.fillRect(ix - 2, iy - 2, 4, 4); }
+        else if (it.type === 'portal') { c.strokeStyle = '#a78bfa'; c.lineWidth = 1.5; c.beginPath(); c.arc(ix, iy, detailed ? 5 : 3, 0, Math.PI * 2); c.stroke(); }
+        else if (detailed && (it.type === 'npc' || it.type === 'forge')) { c.fillStyle = '#f2d99d'; c.fillRect(ix - 2, iy - 2, 4, 4); }
+      });
+
+      // Zone labels on full Atlas Map
+      if (detailed) {
+        c.font = '700 10px "Cinzel", serif';
+        c.textAlign = 'center';
+        c.fillStyle = 'rgba(134, 239, 172, 0.7)';
+        c.fillText('SAFE SANCTUARY', 1180 * sx, 250 * sy);
+        c.fillStyle = 'rgba(242, 217, 157, 0.65)';
+        c.fillText('RUINS & COURTYARD', 3700 * sx, 250 * sy);
+        c.fillStyle = 'rgba(239, 68, 68, 0.85)';
+        c.fillText('BOSS SANCTUM', 6120 * sx, 250 * sy);
+      }
+
+      // Enemies & Boss
+      state.enemies.forEach(e => {
+        if (e.dead) return;
+        c.fillStyle = e.isBoss ? '#cf2a2a' : 'rgba(239, 68, 68, 0.75)';
+        c.beginPath();
+        c.arc(e.x * sx, e.y * sy, e.isBoss ? (detailed ? 6 : 4) : (detailed ? 3 : 2), 0, Math.PI * 2);
+        c.fill();
+      });
+
+      // Players
+      Object.values(state.players).forEach(p => {
+        if (p.dead) return;
+        const px = p.x * sx, py = p.y * sy;
+        c.fillStyle = p.id === state.localId ? '#4ade80' : '#38bdf8';
+        c.beginPath(); c.arc(px, py, detailed ? 5 : 3.5, 0, Math.PI * 2); c.fill();
+        if (p.id === state.localId) {
+          c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+          c.beginPath(); c.moveTo(px, py);
+          c.lineTo(px + Math.cos(p.angle) * (detailed ? 11 : 7), py + Math.sin(p.angle) * (detailed ? 11 : 7));
+          c.stroke();
+        }
+      });
+    }
+
     const renderer = new GothicRenderer(canvas);
     const mmCtx = document.getElementById('minimapCanvas').getContext('2d');
     function drawMinimap() {
-      if (!state.realm) return;
-      const sx = 144 / state.realm.width, sy = 108 / state.realm.height;
-      mmCtx.fillStyle = '#0b0807'; mmCtx.fillRect(0, 0, 144, 108);
-      state.realm.roads.forEach(rd => {
-        mmCtx.beginPath(); rd.pts.forEach(([x, y], i) => i ? mmCtx.lineTo(x * sx, y * sy) : mmCtx.moveTo(x * sx, y * sy));
-        mmCtx.strokeStyle = '#5c5042'; mmCtx.lineWidth = 3; mmCtx.stroke();
-      });
-      state.enemies.forEach(e => {
-        if (e.dead || !e.isBoss) return;
-        mmCtx.fillStyle = '#cf2a2a'; mmCtx.beginPath(); mmCtx.arc(e.x * sx, e.y * sy, 4, 0, Math.PI * 2); mmCtx.fill();
-      });
-      Object.values(state.players).forEach(p => {
-        if (p.dead) return;
-        mmCtx.fillStyle = p.id === state.localId ? '#4ade80' : '#38bdf8';
-        mmCtx.beginPath(); mmCtx.arc(p.x * sx, p.y * sy, 3.5, 0, Math.PI * 2); mmCtx.fill();
-      });
+      renderRealmCartography(mmCtx, 144, 108, false);
     }
 
     /* =========================================================================
@@ -2377,6 +2509,12 @@
       if (!open) return;
       el.classList.remove('hidden');
       if (id === 'mapModal') {
+        const ac = document.getElementById('atlasMapCanvas');
+        if (ac) {
+          const rm = REALMS[state.realmId];
+          document.getElementById('atlasZoneTitle').textContent = rm ? `${rm.name.toUpperCase()} — ${rm.lvl} (WALLS, GATES & BOSS SANCTUM)` : 'CURRENT REALM CARTOGRAPHY';
+          renderRealmCartography(ac.getContext('2d'), ac.width, ac.height, true);
+        }
         document.getElementById('realmWarpList').innerHTML = REALM_ORDER.map(rid => {
           const r = REALMS[rid], unlocked = state.unlockedRealms.has(rid);
           return `<button class="gothic-btn" ${unlocked ? '' : 'disabled'} onclick="window.__warp('${rid}')" style="text-align:left;padding:11px 13px;">
@@ -2509,7 +2647,7 @@
       };
       setCd('cdParry', me.cdParry); setCd('cdDodge', me.cdDodge); setCd('cdSkill', me.cdSkill); setCd('cdUlt', me.cdUlt);
 
-      const boss = state.enemies.find(e => !e.dead && e.isBoss && Math.hypot(e.x - me.x, e.y - me.y) < 760);
+      const boss = me.x >= 5160 ? state.enemies.find(e => !e.dead && e.isBoss) : null;
       const bh = document.getElementById('bossHud');
       if (boss) {
         bh.classList.remove('hidden');

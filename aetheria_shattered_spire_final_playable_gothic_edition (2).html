@@ -1,0 +1,717 @@
+<!-- ... existing code ... -->
+    .bar-mp { height: 100%; background: linear-gradient(90deg, #1f4045, #3b6e75 70%, #67a5ad); transition: width 0.12s; }
+    .bar-st { height: 100%; background: linear-gradient(90deg, #52421c, #b59247); transition: width 0.08s; }
+    .bar-cal { height: 100%; background: linear-gradient(90deg, #78350f, #dc2626); transition: width 0.2s; }
+    .bar-od { height: 100%; background: linear-gradient(90deg, #786035, #e6c886 60%, #fffbeb); transition: width 0.15s; }
+    .bar-vine { height: 100%; background: linear-gradient(90deg, #166534, #4ade80); transition: width 0.15s; }
+    @keyframes odPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(230, 200, 134, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(255, 240, 180, 0.95); }
+    }
+    .od-ready {
+      animation: odPulse 1.1s infinite;
+      border-color: #fffbeb !important;
+      cursor: pointer !important;
+      pointer-events: auto !important;
+    }
+    .bar-label {
+<!-- ... existing code ... -->
+      <!-- Save Profile Banner -->
+      <div id="saveBanner" class="hidden" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px; margin-bottom:12px; background:rgba(107,20,20,0.22); border:1px solid #786035;">
+        <div id="saveSummary" style="font-size:14px; color:#e6c886;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btnContinueSave" class="gothic-btn">▶ Continue Pilgrimage</button>
+          <button id="btnExportSave" class="gothic-btn">↓ Export Save</button>
+          <button id="btnImportSave" class="gothic-btn">↑ Import Save</button>
+          <input id="importSaveFile" type="file" accept=".json" class="hidden" />
+          <button id="btnResetSave" class="gothic-btn gothic-btn-crimson">Reset Save</button>
+        </div>
+      </div>
+<!-- ... existing code ... -->
+    <!-- TOP-CENTER: Current Zone Banner, Starfall Overdrive & Boss Bar -->
+    <div class="hud-top-center">
+      <div id="zoneBanner">OAKHAVEN BASTION — VERDANT REACH</div>
+      <div id="overdriveHud" class="gothic-panel" onclick="window.__act('overdrive')" style="width:min(320px, 82%); padding:4px 10px; pointer-events:auto;" title="Fill via Parries, Executions & Link Arts. Press [C] or click at 100% for 6-Way Starfall Overdrive!">
+        <div style="display:flex; justify-content:space-between; font-size:9px; color:#e6c886; margin-bottom:2px;">
+          <span class="font-title" id="odTitleTxt">STARFALL RESONANCE OVERDRIVE</span>
+          <span class="font-title" id="odPctTxt">0%</span>
+        </div>
+        <div class="bar-track" style="height:6px; margin-bottom:0;"><div id="odFill" class="bar-od" style="width:0%;"></div></div>
+      </div>
+      <div id="hazardPill" class="hidden" style="font-family:'Cinzel',serif; font-size:10px; padding:3px 12px; background:rgba(107,20,20,0.88); border:1px solid #ea580c; color:#fef08a;"></div>
+      <div id="bossHud" class="gothic-panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px;">
+          <span id="bossNameTxt" class="font-title" style="font-size:13px; color:#e6c886;">SYLVANUS, ROOT-BOUND COLOSSUS</span>
+          <span id="bossStatusTxt" class="font-title" style="font-size:10px; color:#c8a45d;"></span>
+        </div>
+        <div class="bar-track" style="height:13px; margin-bottom:4px;">
+          <div id="bossHpFill" class="bar-hp" style="width:100%;"></div>
+          <div id="bossHpTxt" class="bar-label"></div>
+        </div>
+        <div id="bossVineRow" class="hidden" style="margin-bottom:4px;">
+          <div class="bar-track" style="height:7px; margin-bottom:0;">
+            <div id="bossVineFill" class="bar-vine" style="width:100%;"></div>
+            <div class="bar-label" style="font-size:8px;">VINE ARMOR (BURN WITH PYRE / LINK ART)</div>
+          </div>
+        </div>
+        <div class="bar-track" style="height:5px; margin-bottom:0;">
+          <div id="bossPoiseFill" class="bar-st" style="width:100%;"></div>
+        </div>
+      </div>
+    </div>
+<!-- ... existing code ... -->
+      <div class="skill-slot" onclick="window.__act('mount')" title="Summon Aether Mount (2.1x Speed)">
+        <span>🐎</span><span class="sk-key" data-bind="mount">X</span>
+      </div>
+      <div class="skill-slot" onclick="window.__act('lockOn')" title="Target Lock-On (V / Middle Click)">
+        <span>🎯</span><span class="sk-key" data-bind="lockOn">V</span>
+      </div>
+    </div>
+<!-- ... existing code ... -->
+  <!-- =========================================================================
+       MODAL: 10-REALM WORLD ATLAS & FAST TRAVEL (M)
+       ========================================================================= -->
+  <div id="mapModal" class="modal-backdrop hidden">
+    <div class="gothic-panel modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 class="font-title" style="margin:0; font-size:18px; color:#e6c886;">10-Realm Atlas of Aetheria — Fast Travel</h2>
+        <button class="gothic-btn" onclick="window.__closeModals()" style="padding:4px 10px;">✕</button>
+      </div>
+      <canvas id="fullMapCanvas" width="590" height="220" style="width:100%; border:1px solid #3d332a; background:#090706; margin-bottom:12px;"></canvas>
+      <div class="font-title" style="font-size:11px; color:#c8a45d; margin-bottom:8px;">REALM WARP SHRINES (Click any unlocked Realm to travel — Includes 3 Secret Realms)</div>
+      <div id="realmWarpList" style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;"></div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      <div class="font-title" style="font-size:11px; color:#c8a45d; margin-bottom:6px;">TINKER'S FIELD ALCHEMY & FORGING</div>
+      <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+        <button id="btnCraftFlask" class="gothic-btn">Aether Flask (2 Shards)</button>
+        <button id="btnCraftTear" class="gothic-btn">Purify Soul (3 Shards)</button>
+        <button id="btnCraftTonic" class="gothic-btn">Elemental Ward Tonic (2 Shards)</button>
+        <button id="btnQuickForge" class="gothic-btn">Forge Weapon +1 (3 Shards)</button>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      <div style="padding:10px; background:#0d0a08; border:1px solid #3d332a; margin-bottom:14px;">
+        <div class="font-title" style="font-size:11px; color:#c8a45d; margin-bottom:5px;">GEMINI AI ORACLE KEY (OPTIONAL — STORED ONLY IN YOUR BROWSER)</div>
+        <div style="display:flex; gap:8px;">
+          <input id="aiKeyInput" class="gothic-input" type="password" placeholder="Optional AI Studio key when self-hosting..." style="font-size:12px;" />
+          <button id="btnSaveAiKey" class="gothic-btn" style="white-space:nowrap;">Save Key</button>
+        </div>
+      </div>
+      <div style="padding:10px; background:#0d0a08; border:1px solid #3d332a; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+        <label style="font-size:13px; color:#e5dcc5; display:flex; align-items:center; gap:8px;">
+          Touch Opacity:
+          <input id="touchOpacitySlider" type="range" min="0.35" max="1" step="0.05" value="0.85" />
+        </label>
+        <label style="font-size:13px; color:#e5dcc5; display:flex; align-items:center; gap:8px;">
+          Screen Shake:
+          <input id="shakeSlider" type="range" min="0" max="1.2" step="0.1" value="1" />
+        </label>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+<!-- ... existing code ... -->
+    const REALM_ORDER = [
+      'verdant_reach', 'whispering_canopy', 'cinderfall_wastes',
+      'sunken_sanctum', 'frostpeak_citadel', 'clockwork_gearhart', 'aether_spire',
+      'hollow_catacombs', 'crimson_badlands', 'origin_core'
+    ];
+
+    const REALM_PALETTES = {
+      verdant_reach:      { name: 'Verdant Reach',       lvl: 'LVL 1–15',   base: '#192219', stoneA: '#232e22', stoneB: '#161f16', crack: '#0c110c', moss: '#364a30', accent: '#c8a45d', ambient: 'rgba(9, 11, 9, 0.42)',   weather: 'petals' },
+      whispering_canopy:  { name: 'Whispering Canopy',   lvl: 'LVL 16–30',  base: '#141321', stoneA: '#1d1a2e', stoneB: '#100f1b', crack: '#08070e', moss: '#3c2e59', accent: '#a78bfa', ambient: 'rgba(8, 6, 16, 0.56)',   weather: 'spores' },
+      cinderfall_wastes:  { name: 'Cinderfall Wastes',   lvl: 'LVL 31–45',  base: '#1f120e', stoneA: '#2b1913', stoneB: '#160c09', crack: '#0a0504', moss: '#7c2d12', accent: '#d97706', ambient: 'rgba(14, 6, 4, 0.46)',   weather: 'embers', hazard: 'heat' },
+      sunken_sanctum:     { name: 'Sunken Sanctum',      lvl: 'LVL 46–60',  base: '#101d24', stoneA: '#172933', stoneB: '#0c161c', crack: '#060c10', moss: '#28525c', accent: '#67a5ad', ambient: 'rgba(6, 13, 18, 0.48)',  weather: 'bubbles' },
+      frostpeak_citadel:  { name: 'Frostpeak Citadel',   lvl: 'LVL 61–75',  base: '#161f29', stoneA: '#202d3b', stoneB: '#111821', crack: '#090d12', moss: '#4b657d', accent: '#cbd5e1', ambient: 'rgba(8, 14, 22, 0.46)',  weather: 'snow', hazard: 'cold' },
+      clockwork_gearhart: { name: 'Clockwork Gearhart',  lvl: 'LVL 76–90',  base: '#211a12', stoneA: '#2e2418', stoneB: '#18120c', crack: '#0c0906', moss: '#6e5229', accent: '#e6c886', ambient: 'rgba(14, 10, 6, 0.46)',  weather: 'embers' },
+      aether_spire:       { name: 'The Aether Spire',    lvl: 'ENDGAME',    base: '#18131d', stoneA: '#241c2b', stoneB: '#110d14', crack: '#08060a', moss: '#5c4b2c', accent: '#f3e2b8', ambient: 'rgba(10, 7, 14, 0.40)',  weather: 'gold' },
+      hollow_catacombs:   { name: 'Hollow Catacombs',    lvl: 'SECRET 35+', base: '#141118', stoneA: '#1e1924', stoneB: '#0f0c12', crack: '#060508', moss: '#4a1818', accent: '#dc2626', ambient: 'rgba(8, 5, 10, 0.58)',   weather: 'spores' },
+      crimson_badlands:   { name: 'Crimson Badlands',    lvl: 'WARFRONT',   base: '#220f12', stoneA: '#30151a', stoneB: '#17090c', crack: '#0a0405', moss: '#6b1414', accent: '#ef4444', ambient: 'rgba(16, 5, 8, 0.48)',   weather: 'embers' },
+      origin_core:        { name: 'The Origin Core',     lvl: 'MYTHIC 100', base: '#090d18', stoneA: '#11192e', stoneB: '#060912', crack: '#03050a', moss: '#1e3a5f', accent: '#00f0ff', ambient: 'rgba(4, 7, 16, 0.42)',   weather: 'gold' }
+    };
+
+    const DEFAULT_KEYBINDS = {
+      moveUp:    { label: 'Move North',          code: 'KeyW' },
+      moveDown:  { label: 'Move South',          code: 'KeyS' },
+      moveLeft:  { label: 'Move West',           code: 'KeyA' },
+      moveRight: { label: 'Move East',           code: 'KeyD' },
+      attack:    { label: 'Attack / Combo',      code: 'Mouse0' },
+      parry:     { label: 'Parry / Riposte',     code: 'Mouse2' },
+      dodge:     { label: 'Dodge Roll',          code: 'Space' },
+      skill:     { label: 'Elemental Skill',     code: 'KeyQ' },
+      ultimate:  { label: 'Ultimate Art',        code: 'KeyE' },
+      overdrive: { label: '6-Way Overdrive',     code: 'KeyC' },
+      lockOn:    { label: 'Target Lock-On',      code: 'KeyV' },
+      swapCore:  { label: 'Cycle Soul Core',     code: 'Tab' },
+      interact:  { label: 'Interact / Execute / Revive', code: 'KeyF' },
+      heal:      { label: 'Aether Flask',        code: 'KeyR' },
+      mount:     { label: 'Aether Mount',        code: 'KeyX' },
+      ping:      { label: 'Co-op Tactical Ping', code: 'KeyG' },
+      worldMap:  { label: '10-Realm Atlas',      code: 'KeyM' },
+      inventory: { label: 'Relics & Alchemy',    code: 'KeyI' }
+    };
+<!-- ... existing code ... -->
+      evt_spire: {
+        arc: { small: 'FINALE — THE AETHER SPIRE', big: 'SOVEREIGN AURELIA', sub: 'Shatter the Seventh Seal & Free Aetheria' },
+        lines: [
+          { speaker: 'Aurelia', role: 'The Corrupted Sovereign', text: 'You crossed my walls, broke my Wardens, and kept your souls intact. Show me if your bond can shatter the Seventh Bell!' },
+          { speaker: 'Kaelen', role: 'Spatial Duelist', text: 'Guild Starfall—together! Let\'s bring everyone home!' }
+        ]
+      },
+      evt_catacombs: {
+        arc: { small: 'SECRET REALM — HOLLOW CATACOMBS', big: 'BELLS OF THE WEEPING OSSUARY', sub: 'Confront Malakor, The Bell-Bearing Penitent' },
+        lines: [{ speaker: 'Kaelen', role: 'Spatial Duelist', text: 'A hidden Blasphemous ossuary beneath the canopy... Malakor guards an ancient Phoenix Relic ahead!' }]
+      },
+      evt_badlands: {
+        arc: { small: 'WARFRONT REALM — CRIMSON BADLANDS', big: 'SOVEREIGN OF THE CRIMSON VOW', sub: 'Confront Vane in the Ash Trenches' },
+        lines: [{ speaker: 'Nyx', role: 'Phantom Striker', text: 'Vane\'s stronghold. End his PK reign right here—no mercy.' }]
+      },
+      evt_origin: {
+        arc: { small: 'MYTHIC POST-GAME — THE ORIGIN CORE', big: 'Ω-GENESIS, THE FIRST KERNEL', sub: 'Master All 6 Heroes to Survive' },
+        lines: [{ speaker: 'Vespera', role: 'Astral Decoder', text: 'We\'re inside the raw Zero-Day kernel itself. Fill our Starfall Overdrive bar and shatter Ω-GENESIS!' }]
+      }
+    };
+<!-- ... existing code ... -->
+            { id: 'boss_sylvanus', name: 'SYLVANUS', sub: 'The Root-Bound Colossus', kind: 'boss_stag', isBoss: true, x: 6420, y: 900, radius: 44, hp: 1650, vineArmor: 400, poise: 180, atk: 28, speed: 122, xp: 420 }
+          ]
+        };
+      }
+
+      // Reusable Walled Corridor + Secret Room + Boss Coliseum Generator for Realms 2 through 10
+      const templates = {
+        whispering_canopy: {
+          prev: 'verdant_reach', next: 'cinderfall_wastes', secretPortal: { to: 'hollow_catacombs', label: 'Secret Rift: Hollow Catacombs' },
+          road: 'mossy', wallStyle: 'mossy', evt: 'evt_canopy',
+          shrineName: 'Bioluminescent Shrine', mobName: 'Spore Stalker', mobKind: 'cultist', mobHp: 230, mobAtk: 24,
+          relic: { id: 'rel_penance', name: 'Sigil of Crimson Penance', desc: 'Executions restore 30% HP.' },
+          boss: { id: 'boss_oberon', name: 'OBERON', sub: 'The Hollow Monarch', kind: 'boss_monarch', hp: 2250, poise: 220, atk: 33, speed: 138, xp: 620 }
+        },
+        cinderfall_wastes: {
+          prev: 'whispering_canopy', next: 'sunken_sanctum', secretPortal: { to: 'crimson_badlands', label: 'Secret Path: Crimson Badlands' },
+          road: 'obsidian', wallStyle: 'stone', evt: 'evt_cinderfall',
+          shrineName: 'Ignis Forge Hearth', mobName: 'Crimson Vow Raider', mobKind: 'raider', mobHp: 320, mobAtk: 30,
+          relic: { id: 'rel_vane', name: 'Vane\'s Broken Kendo Crest', desc: 'Riposte counters deal 3.5x damage.' },
+          boss: { id: 'boss_ignis', name: 'IGNIS-VALKYRIE', sub: 'Ash-Winged Seraph', kind: 'boss_valkyrie', hp: 2950, poise: 260, atk: 38, speed: 148, xp: 820 }
+        },
+        sunken_sanctum: {
+          prev: 'cinderfall_wastes', next: 'frostpeak_citadel', road: 'mossy', wallStyle: 'mossy', evt: 'evt_sanctum',
+          shrineName: 'Nerida Pearl Shrine', mobName: 'Abyssal Zealot', mobKind: 'cultist', mobHp: 410, mobAtk: 35,
+          relic: { id: 'rel_aqua', name: 'Aqua-Bubble Charm', desc: '+40% faster Aether regeneration.' },
+          boss: { id: 'boss_charybdis', name: 'CHARYBDIS', sub: 'Abyssal Leviathan', kind: 'boss_serpent', hp: 3600, poise: 300, atk: 42, speed: 142, xp: 1050 }
+        },
+        frostpeak_citadel: {
+          prev: 'sunken_sanctum', next: 'clockwork_gearhart', road: 'cobblestone', wallStyle: 'stone', evt: 'evt_frostpeak',
+          shrineName: 'Genesis Archive Hearth', mobName: 'Cryo Automaton', mobKind: 'knight', mobHp: 500, mobAtk: 40,
+          relic: { id: 'rel_cryo', name: 'Beta Override Chip', desc: 'Halves Soul Fracture HP penalty.' },
+          boss: { id: 'boss_fenrir', name: 'FENRIR-ZERO', sub: 'The Cryo-Construct', kind: 'boss_stag', hp: 4200, poise: 340, atk: 46, speed: 150, xp: 1300 }
+        },
+        clockwork_gearhart: {
+          prev: 'frostpeak_citadel', next: 'aether_spire', road: 'obsidian', wallStyle: 'stone', evt: 'evt_gearhart',
+          shrineName: 'Sky-Dock Pier 7', mobName: 'Clockwork Knight', mobKind: 'knight', mobHp: 590, mobAtk: 44,
+          relic: { id: 'rel_brass', name: 'Chronos Brass Pendulum', desc: '-20% Skill & Ultimate cooldowns.' },
+          boss: { id: 'boss_chronos', name: 'CHRONOS-PRIME', sub: 'The Grand Architect', kind: 'boss_monarch', hp: 4900, poise: 380, atk: 50, speed: 140, xp: 1600 }
+        },
+        aether_spire: {
+          prev: 'clockwork_gearhart', next: 'origin_core', road: 'carpet', wallStyle: 'stone', evt: 'evt_spire',
+          shrineName: 'Hall of the Seventh Seal', mobName: 'Sovereign Vanguard', mobKind: 'knight', mobHp: 680, mobAtk: 48,
+          relic: { id: 'rel_starfall', name: 'Guild Starfall Emblem', desc: '+35% Link Art damage.' },
+          boss: { id: 'boss_aurelia', name: 'SOVEREIGN AURELIA', sub: 'Architect of the Seventh Bell', kind: 'boss_aurelia', isFinal: true, hp: 6200, poise: 450, atk: 56, speed: 155, xp: 2500 }
+        },
+        hollow_catacombs: {
+          prev: 'whispering_canopy', next: null, road: 'obsidian', wallStyle: 'stone', evt: 'evt_catacombs',
+          shrineName: 'Weeping Ossuary Shrine', mobName: 'Penitent Zealot', mobKind: 'cultist', mobHp: 420, mobAtk: 36,
+          relic: { id: 'rel_phoenix', name: 'Ashen Phoenix Feather', desc: 'Auto-revive once per Shrine rest at 50% HP.' },
+          boss: { id: 'boss_malakor', name: 'MALAKOR', sub: 'Bell-Bearing Penitent', kind: 'boss_monarch', hp: 3800, poise: 320, atk: 44, speed: 142, xp: 1400 }
+        },
+        crimson_badlands: {
+          prev: 'cinderfall_wastes', next: null, road: 'obsidian', wallStyle: 'stone', evt: 'evt_badlands',
+          shrineName: 'Ash Trench Outpost', mobName: 'Crimson Vow Elite', mobKind: 'raider', mobHp: 560, mobAtk: 44,
+          relic: { id: 'rel_blood_oath', name: 'Severed Crimson Ribbon', desc: '+25% Overdrive charge speed.' },
+          boss: { id: 'boss_vane', name: 'VANE', sub: 'Sovereign of Crimson Vow', kind: 'boss_valkyrie', hp: 5200, poise: 360, atk: 52, speed: 162, xp: 1900 }
+        },
+        origin_core: {
+          prev: 'aether_spire', next: null, road: 'carpet', wallStyle: 'stone', evt: 'evt_origin',
+          shrineName: 'Zero-Point Relay', mobName: 'Null-Data Seraph', mobKind: 'knight', mobHp: 820, mobAtk: 56,
+          relic: { id: 'rel_genesis', name: 'Tear of the First Kernel', desc: '+20% All Stats (HP, ATK, Aether).' },
+          boss: { id: 'boss_genesis', name: 'Ω-GENESIS', sub: 'The First Kernel', kind: 'boss_aurelia', isFinal: true, hp: 9200, poise: 580, atk: 66, speed: 165, xp: 4000 }
+        }
+      };
+
+      const t = templates[realmId] || templates.whispering_canopy;
+      const interactables = [
+        { id: 'sh_' + realmId, type: 'shrine', x: 760, y: 900, label: 'Rest at ' + t.shrineName },
+        { id: 'chest_' + realmId, type: 'chest', x: 2660, y: 1460, opened: false, relic: t.relic, label: 'Open Ancient Relic Chest' },
+        { id: 'portal_back_' + realmId, type: 'portal', x: 230, y: 900, toRealm: t.prev, label: 'Return to ' + REALM_PALETTES[t.prev].name }
+      ];
+      if (t.secretPortal) {
+        interactables.push({
+          id: 'portal_sec_' + realmId, type: 'portal', x: 2780, y: 1460, toRealm: t.secretPortal.to,
+          label: t.secretPortal.label
+        });
+      }
+      if (t.next) {
+<!-- ... existing code ... -->
+      forgeLevel: 0,
+      calamity: 0,
+      overdrive: 0,
+      lockedTargetId: null,
+      visionBoostTimer: 0,
+      tonicTimer: 0,
+      hazardMeter: 0,
+      shakeMult: 1.0,
+      weatherParticles: [],
+      inputBuffer: new Map(),
+      aiGuildActive: false,
+      activeDialogue: null,
+<!-- ... existing code ... -->
+        mounted: false, shadowCrit: false, mechaTimer: 0, comboStep: 0,
+        phoenixUsed: false, downed: false, bleedTimer: 0,
+        dead: false, respawnTimer: 0, anim: 0, swingAnim: 0
+      };
+    }
+
+    function hasRelic(id) { return state.relics.some(r => r.id === id); }
+    function addOverdrive(amount) {
+      const mult = hasRelic('rel_blood_oath') ? 1.25 : 1;
+      state.overdrive = Math.min(100, state.overdrive + amount * mult);
+    }
+    function sealCount() {
+<!-- ... existing code ... -->
+    function recalcSoulHP(p) {
+      const penPerBar = hasRelic('rel_cryo') ? 0.075 : 0.15;
+      const genBonus = hasRelic('rel_genesis') ? 1.2 : 1;
+      p.maxHp = Math.max(55, Math.round(p.baseMaxHp * genBonus * (1 - (6 - p.soulIntegrity) * penPerBar)));
+      if (p.hp > p.maxHp) p.hp = p.maxHp;
+    }
+<!-- ... existing code ... -->
+      const humanCount = Math.max(1, Object.values(state.players).filter(p => !p.isAI).length);
+      const coopBossMult = 1 + (humanCount - 1) * 0.45;
+
+      state.enemies = state.realm.enemies.map(e => {
+        const scaledHp = e.isBoss ? Math.round(e.hp * coopBossMult) : e.hp;
+        return {
+          id: e.id || ('e_' + Math.random().toString(36).slice(2, 8)),
+          name: e.name, sub: e.sub || '', kind: e.kind,
+          isBoss: !!e.isBoss, isFinal: !!e.isFinal, isCalamity: false,
+          x: e.x, y: e.y, homeX: e.x, homeY: e.y,
+          radius: e.radius || 22,
+          maxHp: scaledHp, hp: scaledHp,
+          maxVineArmor: e.vineArmor || 0, vineArmor: e.vineArmor || 0,
+          maxPoise: e.poise, poise: e.poise,
+          atk: e.atk, speed: e.speed, xp: e.xp,
+          cdAtk: 1.1, cdSpecial: 3.2,
+          telegraph: null, telegraphTimer: 0, telegraphAction: null,
+          staggerTimer: 0, primedEl: null, primedTimer: 0, primedBy: null,
+          markedTimer: 0, burnTimer: 0, hitFlash: 0, phase: 1,
+          dead: !!(e.id && state.defeatedBosses[e.id])
+        };
+      });
+      state.lockedTargetId = null;
+<!-- ... existing code ... -->
+      if (matchesBind('worldMap', e.code, kl)) { toggleModal('mapModal'); return; }
+      if (matchesBind('inventory', e.code, kl)) { toggleModal('invModal'); return; }
+
+      ['attack', 'parry', 'dodge', 'skill', 'ultimate', 'overdrive', 'lockOn', 'swapCore', 'interact', 'heal', 'mount', 'ping'].forEach(act => {
+        if (matchesBind(act, e.code, kl)) triggerLocalAction(act);
+      });
+    }, true);
+<!-- ... existing code ... -->
+      activateGameplayFocus();
+      if (e.button === 0) { mouse.left = true; triggerLocalAction('attack'); }
+      else if (e.button === 1) { e.preventDefault(); triggerLocalAction('lockOn'); }
+      else if (e.button === 2) triggerLocalAction('parry');
+    });
+<!-- ... existing code ... -->
+      enemy.primedEl = null; enemy.primedTimer = 0;
+      if (enemy.vineArmor > 0) { enemy.vineArmor = 0; addFloatText(enemy.x, enemy.y - 68, 'VINE ARMOR SHATTERED!', '#ea580c', 15); }
+      addOverdrive(25);
+      state.hitstop = 0.13;
+<!-- ... existing code ... -->
+      if (enemy.dead) return;
+      const forgeMult = (1 + state.forgeLevel * 0.15) * (hasRelic('rel_genesis') ? 1.2 : 1);
+      let dmg = rawDmg * forgeMult;
+      let crit = false;
+
+      // Sylvanus Vine Armor Mechanic: 60% damage reduction until burned with Pyre!
+      if (enemy.vineArmor > 0) {
+        if (element === 'pyre' || fromLink) {
+          enemy.vineArmor = Math.max(0, enemy.vineArmor - dmg * 1.4);
+          addFloatText(enemy.x, enemy.y - 54, enemy.vineArmor <= 0 ? '🔥 VINE ARMOR BURNED!' : '🔥 BURNING VINES', '#ea580c', 13);
+        } else {
+          dmg *= 0.4;
+        }
+      }
+
+      if (enemy.markedTimer > 0) dmg *= 1.35; // Nyx Crimson Mark co-op buff!
+<!-- ... existing code ... -->
+        p.invuln = 0.45;
+        p.riposteTimer = 1.6;
+        p.stamina = Math.min(p.maxStamina, p.stamina + 35);
+        addOverdrive(18);
+        attackerEnemy.staggerTimer = 2.4;
+<!-- ... existing code ... -->
+      if (p.hp <= 0) {
+        // Ashen Phoenix Feather Relic: Auto-revive once per Shrine rest!
+        if (hasRelic('rel_phoenix') && !p.phoenixUsed) {
+          p.phoenixUsed = true;
+          p.hp = Math.round(p.maxHp * 0.5);
+          p.invuln = 2.0;
+          Sound.play('linkArt');
+          spawnParticles(p.x, p.y, '#ea580c', 38, 220, 0.75);
+          addFloatText(p.x, p.y - 48, '✦ PHOENIX REBIRTH! ✦', '#f3e2b8', 16);
+          return;
+        }
+
+        // Co-op / AI-Party Downed (Bleeding Out) State before Soul Fracture!
+        const livingAllies = Object.values(state.players).filter(o => o.id !== p.id && !o.dead && !o.downed);
+        if (livingAllies.length > 0 && !p.downed) {
+          p.hp = 1;
+          p.downed = true;
+          p.bleedTimer = 15.0;
+          showToast(`${p.name} is DOWNED! Stand nearby & press [F] to Revive without Soul Fracture!`);
+          return;
+        }
+
+        p.hp = 0; p.dead = true; p.downed = false; p.respawnTimer = 3.5;
+        if (p.soulIntegrity > 1) p.soulIntegrity--;
+        recalcSoulHP(p);
+        if (p.id === state.localId) {
+          showArcCard('SOUL FRACTURED', `SOUL INTEGRITY ${p.soulIntegrity} / 6`, 'Respawning at Realm Shrine — Collect Aether Tears to purify');
+          saveProgress();
+        }
+      }
+    }
+
+    function executeCombatAction(p, act, angle) {
+      if (p.downed) return;
+      const h = HEROES[p.heroId];
+      const cdMult = hasRelic('rel_brass') ? 0.8 : 1;
+      p.angle = angle;
+
+      if (act === 'lockOn') {
+        if (state.lockedTargetId) {
+          state.lockedTargetId = null;
+          addFloatText(p.x, p.y - 44, 'LOCK-ON CLEARED', '#a89d86', 11);
+        } else {
+          const ne = findNearestEnemy(p.x, p.y, 680);
+          if (ne) {
+            state.lockedTargetId = ne.id;
+            addFloatText(ne.x, ne.y - 52, '🎯 LOCKED ON', '#e6c886', 12);
+          }
+        }
+        return;
+      }
+
+      if (act === 'overdrive') {
+        if (state.overdrive < 100) { showToast(`Starfall Overdrive at ${Math.round(state.overdrive)}% — Parry, Execute & Link Art to charge!`); return; }
+        state.overdrive = 0;
+        state.hitstop = 0.16;
+        state.camera.shake = 22 * state.shakeMult;
+        Sound.play('linkArt');
+        showSakuga('GUILD STARFALL', 'astral', '6-WAY RESONANCE', 'pyre', 'STARFALL OVERDRIVE');
+        Object.values(state.players).forEach(al => {
+          if (al.downed) { al.downed = false; al.hp = Math.round(al.maxHp * 0.6); }
+          if (!al.dead) { al.shield += 100; al.mp = al.maxMp; }
+        });
+        state.enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 620) {
+            e.staggerTimer = 3.5;
+            e.vineArmor = 0;
+            spawnParticles(e.x, e.y, '#f3e2b8', 42, 260, 0.8);
+            applyDamage(e, p.atk * 7.5, p, 'pyre', 140, true);
+          }
+        });
+        return;
+      }
+<!-- ... existing code ... -->
+      if (act === 'interact') {
+        // 0. Co-op Revive a Downed Ally (Zero Soul Fracture!)
+        for (const al of Object.values(state.players)) {
+          if (al.id !== p.id && al.downed && Math.hypot(al.x - p.x, al.y - p.y) < 92) {
+            al.downed = false; al.bleedTimer = 0;
+            al.hp = Math.round(al.maxHp * 0.45); al.invuln = 2.0; al.shield += 60;
+            Sound.play('shrine');
+            spawnParticles(al.x, al.y, '#e6c886', 28, 160, 0.65);
+            addFloatText(al.x, al.y - 46, '✦ REVIVED (NO FRACTURE)!', '#4ade80', 14);
+            showToast(`${p.name} revived ${al.name}!`);
+            return;
+          }
+        }
+        // 1. Brutal Execution on Staggered / Low-HP Enemy
+        for (const e of state.enemies) {
+          if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < e.radius + 78 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.2)) {
+            p.invuln = 0.6;
+            addOverdrive(20);
+            Sound.play('execute');
+<!-- ... existing code ... -->
+          if (it.type === 'shrine') {
+            p.hp = p.maxHp; p.mp = p.maxMp; p.phoenixUsed = false; state.flasks = Math.max(state.flasks, 3); state.hazardMeter = 0;
+            Sound.play('shrine');
+<!-- ... existing code ... -->
+    function triggerLocalAction(act) {
+      const me = state.players[state.localId];
+      if (!me || me.dead || me.downed || !state.started) return;
+      Sound.init();
+      // 150ms Input Buffer for crisp Blasphemous Parry, Dodge & Combo responsiveness
+      if (['attack', 'parry', 'dodge'].includes(act)) {
+        state.inputBuffer.set(act, performance.now());
+      }
+      if (state.mode === 'client') {
+        if (Net.hostConn && Net.hostConn.open) Net.hostConn.send({ type: 'ACT', act, angle: me.angle });
+        if (['interact', 'mount', 'swapCore', 'ping', 'lockOn'].includes(act)) executeCombatAction(me, act, me.angle);
+      } else {
+        executeCombatAction(me, act, me.angle);
+      }
+    }
+    window.__act = triggerLocalAction;
+<!-- ... existing code ... -->
+      // 1. Local Player Movement
+      if (!me.dead && !me.downed && !state.activeDialogue) {
+        let mx = 0, my = 0;
+        if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
+        else {
+          if (isMoveDown('moveUp')) my -= 1;
+          if (isMoveDown('moveDown')) my += 1;
+          if (isMoveDown('moveLeft')) mx -= 1;
+          if (isMoveDown('moveRight')) mx += 1;
+        }
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) { mx /= Math.max(1, mag); my /= Math.max(1, mag); me.anim += dt * 11; }
+
+        const hasSylphie = Object.values(state.players).some(p => p.heroId === 'sylphie' && !p.dead);
+        const spd = me.speed * (hasSylphie ? 1.15 : 1) * (me.mounted ? 2.1 : 1);
+        if (me.dashTimer > 0) {
+          moveWithSlide(me, me.vx * dt, me.vy * dt);
+          me.dashTimer -= dt;
+        } else {
+          me.vx = mx * spd; me.vy = my * spd;
+          moveWithSlide(me, me.vx * dt, me.vy * dt);
+        }
+
+        // Target Lock-On overrides aim smoothly if target is alive and nearby
+        const locked = state.lockedTargetId ? state.enemies.find(e => e.id === state.lockedTargetId && !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 760) : null;
+        if (!locked) state.lockedTargetId = null;
+
+        if (locked) {
+          me.angle = Math.atan2(locked.y - me.y, locked.x - me.x);
+        } else if (touchMode) {
+          const ne = findNearestEnemy(me.x, me.y, 460);
+          if (ne) me.angle = Math.atan2(ne.y - me.y, ne.x - me.x);
+          else if (mag > 0.1) me.angle = Math.atan2(my, mx);
+        } else {
+          me.angle = Math.atan2((mouse.y - renderer.height / 2 + state.camera.y) - me.y, (mouse.x - renderer.width / 2 + state.camera.x) - me.x);
+        }
+        if (mouse.left) triggerLocalAction('attack');
+
+        // Consume 150ms Input Buffer for crisp parry/dodge/combo chaining
+        const nowMs = performance.now();
+        for (const [bAct, ts] of state.inputBuffer.entries()) {
+          if (nowMs - ts > 150) { state.inputBuffer.delete(bAct); continue; }
+          if ((bAct === 'parry' && me.cdParry <= 0) || (bAct === 'dodge' && me.cdDodge <= 0 && me.stamina >= 18) || (bAct === 'attack' && me.cdAtk <= 0)) {
+            state.inputBuffer.delete(bAct);
+            if (state.mode !== 'client') executeCombatAction(me, bAct, me.angle);
+          }
+        }
+      }
+
+      // Environmental Hazards (Cinderfall Heatstroke & Frostpeak Hypothermia)
+      const curPal = REALM_PALETTES[state.realmId];
+      if (state.tonicTimer > 0) state.tonicTimer = Math.max(0, state.tonicTimer - dt);
+      if (curPal?.hazard && !me.dead && !me.downed && state.tonicTimer <= 0) {
+        const counterActive = (curPal.hazard === 'heat' && me.activeCore === 'tide') || (curPal.hazard === 'cold' && me.activeCore === 'pyre');
+        state.hazardMeter = Math.max(0, Math.min(100, state.hazardMeter + (counterActive ? -14 : 6) * dt));
+        if (state.hazardMeter >= 100 && Math.random() < dt * 1.5) damagePlayer(me, 8, null);
+      } else {
+        state.hazardMeter = Math.max(0, state.hazardMeter - 18 * dt);
+      }
+<!-- ... existing code ... -->
+        if (p.dead) {
+          p.respawnTimer -= dt;
+          if (p.respawnTimer <= 0) {
+            p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp;
+            p.x = state.realm.spawn.x; p.y = state.realm.spawn.y; p.invuln = 2.0;
+          }
+          continue;
+        }
+        if (p.downed) {
+          p.bleedTimer -= dt;
+          if (p.bleedTimer <= 0) {
+            p.downed = false; p.hp = 0; p.dead = true; p.respawnTimer = 3.5;
+            if (p.soulIntegrity > 1) p.soulIntegrity--;
+            recalcSoulHP(p);
+            if (p.id === state.localId) {
+              showArcCard('SOUL FRACTURED', `SOUL INTEGRITY ${p.soulIntegrity} / 6`, 'Respawning at Realm Shrine — Collect Aether Tears to purify');
+              saveProgress();
+            }
+          }
+          continue;
+        }
+        p.mp = Math.min(p.maxMp, p.mp + mpRegen * dt);
+<!-- ... existing code ... -->
+        if (p.isAI) {
+          const leader = state.players[state.localId];
+          // AI Allies prioritize reviving downed players!
+          const downedAlly = allP.find(o => o.downed);
+          if (downedAlly) {
+            const ang = Math.atan2(downedAlly.y - p.y, downedAlly.x - p.x);
+            const dist = Math.hypot(downedAlly.x - p.x, downedAlly.y - p.y);
+            if (dist > 60) { moveWithSlide(p, Math.cos(ang) * p.speed * 1.15 * dt, Math.sin(ang) * p.speed * 1.15 * dt); p.anim += dt * 10; }
+            else executeCombatAction(p, 'interact', ang);
+            continue;
+          }
+          const target = findNearestEnemy(p.x, p.y, 440);
+<!-- ... existing code ... -->
+        const sx = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake * state.shakeMult : 0;
+        const sy = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake * state.shakeMult : 0;
+        const camX = Math.floor(state.camera.x - w / 2 + sx);
+        const camY = Math.floor(state.camera.y - h / 2 + sy);
+<!-- ... existing code ... -->
+        for (const item of ents) {
+          if (item.type === 'e') this.drawArticulatedEnemy(ctx, item.d);
+          else this.drawArticulatedHero(ctx, item.d, item.d.id === state.localId);
+        }
+
+        // Target Lock-On Rotating Gothic Reticle
+        if (state.lockedTargetId) {
+          const lt = state.enemies.find(e => e.id === state.lockedTargetId && !e.dead);
+          if (lt) {
+            ctx.save();
+            ctx.translate(lt.x, lt.y - lt.radius * 0.4);
+            ctx.rotate(state.time * 2.2);
+            ctx.strokeStyle = '#e6c886'; ctx.lineWidth = 2;
+            const rr = lt.radius + 16;
+            ctx.strokeRect(-rr * 0.65, -rr * 0.65, rr * 1.3, rr * 1.3);
+            ctx.restore();
+          }
+        }
+
+        // Downed Ally Pulsing Revive Beacon
+        Object.values(state.players).forEach(p => {
+          if (!p.downed) return;
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 26 + Math.sin(state.time * 10) * 5, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = '700 11px Cinzel, serif'; ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+          ctx.fillText(`DOWNED (${Math.ceil(p.bleedTimer)}s) — [F] REVIVE`, p.x, p.y - 38);
+        });
+
+        // 9. Projectiles, Particles & Combat Numbers
+<!-- ... existing code ... -->
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // 9B. Ambient Realm Weather Particles (Petals, Spores, Embers, Bubbles, Snow, Gold)
+        this.renderWeather(ctx, w, h, pal);
+
+        // 10. Glitch-Free Atmospheric Torchlight & Fog-of-War Render Distance
+        this.renderLighting(camX, camY, pal, lanterns);
+        drawMinimap();
+      }
+
+      renderWeather(ctx, w, h, pal) {
+        if (state.weatherParticles.length < 36) {
+          state.weatherParticles.push({
+            x: Math.random() * w, y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 28,
+            vy: pal.weather === 'embers' || pal.weather === 'bubbles' ? -(22 + Math.random() * 28) : (18 + Math.random() * 26),
+            sz: 1.5 + Math.random() * 2.5
+          });
+        }
+        const cols = { petals: '#86efac', spores: '#c084fc', embers: '#fb923c', bubbles: '#7dd3fc', snow: '#e2e8f0', gold: '#f3e2b8' };
+        ctx.fillStyle = cols[pal.weather] || '#e6c886';
+        ctx.globalAlpha = 0.55;
+        for (const wp of state.weatherParticles) {
+          wp.x = (wp.x + wp.vx * 0.016 + w) % w;
+          wp.y = (wp.y + wp.vy * 0.016 + h) % h;
+          ctx.fillRect(wp.x, wp.y, wp.sz, wp.sz);
+        }
+        ctx.globalAlpha = 1;
+      }
+<!-- ... existing code ... -->
+      document.getElementById('calTxt').textContent = `${Math.round(state.calamity)}%`;
+      document.getElementById('calFill').style.width = `${state.calamity}%`;
+
+      // Starfall Overdrive Bar
+      const odPct = Math.round(state.overdrive);
+      document.getElementById('odPctTxt').textContent = odPct >= 100 ? 'READY [C]!' : `${odPct}%`;
+      document.getElementById('odFill').style.width = `${odPct}%`;
+      document.getElementById('overdriveHud').classList.toggle('od-ready', odPct >= 100);
+
+      // Environmental Hazard Pill
+      const hp = document.getElementById('hazardPill');
+      const curPal = REALM_PALETTES[state.realmId];
+      if (state.hazardMeter > 8 && curPal?.hazard) {
+        hp.classList.remove('hidden');
+        hp.textContent = curPal.hazard === 'heat'
+          ? `🔥 HEATSTROKE ${Math.round(state.hazardMeter)}% — Swap to Tide Core [TAB] or Drink Tonic [I]`
+          : `❄️ HYPOTHERMIA ${Math.round(state.hazardMeter)}% — Swap to Pyre Core [TAB] or Drink Tonic [I]`;
+      } else hp.classList.add('hidden');
+<!-- ... existing code ... -->
+        document.getElementById('bossHpFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        document.getElementById('bossHpTxt').textContent = `${Math.round(boss.hp)} / ${boss.maxHp}`;
+        document.getElementById('bossPoiseFill').style.width = `${Math.max(0, (boss.poise / boss.maxPoise) * 100)}%`;
+        const vr = document.getElementById('bossVineRow');
+        if (boss.maxVineArmor > 0 && boss.vineArmor > 0) {
+          vr.classList.remove('hidden');
+          document.getElementById('bossVineFill').style.width = `${Math.max(0, (boss.vineArmor / boss.maxVineArmor) * 100)}%`;
+        } else vr.classList.add('hidden');
+      } else bh.classList.add('hidden');
+
+      // Interact / Execute / Revive Prompt
+      let promptLabel = null;
+      const downedAl = Object.values(state.players).find(al => al.id !== me.id && al.downed && Math.hypot(al.x - me.x, al.y - me.y) < 92);
+      const execTarget = state.enemies.find(e => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < e.radius + 78 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.2));
+      if (downedAl) promptLabel = `REVIVE ${downedAl.name.toUpperCase()} (NO FRACTURE)`;
+      else if (execTarget) promptLabel = `BRUTAL EXECUTION (${execTarget.name})`;
+      else if (state.realm) {
+<!-- ... existing code ... -->
+    document.getElementById('btnCraftFlask').onclick = () => {
+      if (state.shards < 2) { showToast('Need 2 Aether Shards.'); return; }
+      state.shards -= 2; state.flasks++; Sound.play('shrine'); toggleModal('invModal'); toggleModal('invModal'); saveProgress();
+    };
+    document.getElementById('btnCraftTonic').onclick = () => {
+      if (state.shards < 2) { showToast('Need 2 Aether Shards.'); return; }
+      state.shards -= 2; state.tonicTimer = 120; state.hazardMeter = 0; Sound.play('shrine');
+      showToast('Elemental Ward Tonic drunk! 120s immunity to Heatstroke & Hypothermia.');
+      toggleModal('invModal'); toggleModal('invModal'); saveProgress();
+    };
+    document.getElementById('btnCraftTear').onclick = () => {
+<!-- ... existing code ... -->
+    document.getElementById('btnResetKeys').onclick = () => {
+      keybinds = JSON.parse(JSON.stringify(DEFAULT_KEYBINDS));
+      saveKeybinds(); renderKeybindList(); showToast('Default controls restored.');
+    };
+
+    document.getElementById('touchOpacitySlider').addEventListener('input', (e) => {
+      document.getElementById('touchControls').style.opacity = e.target.value;
+    });
+    document.getElementById('shakeSlider').addEventListener('input', (e) => {
+      state.shakeMult = parseFloat(e.target.value);
+    });
+<!-- ... existing code ... -->
+        document.getElementById('btnContinueSave').onclick = () => launchGame('solo', saved);
+        document.getElementById('btnExportSave').onclick = () => {
+          const blob = new Blob([JSON.stringify(saved, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'aetheria_save.json';
+          a.click();
+          showToast('Save profile exported as aetheria_save.json!');
+        };
+        document.getElementById('btnImportSave').onclick = () => document.getElementById('importSaveFile').click();
+        document.getElementById('importSaveFile').onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+              showToast('Save imported! Launching your pilgrimage...');
+              launchGame('solo', parsed);
+            } catch (err) { showToast('Invalid save JSON file.'); }
+          };
+          reader.readAsText(file);
+        };
+        document.getElementById('btnResetSave').onclick = () => {
+<!-- ... existing code ... -->

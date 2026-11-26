@@ -2727,6 +2727,75 @@
     }
     window.GothicEnvironmentSlicer = GothicEnvironmentSlicer;
 
+    class AetheriaSeamlessMapLoader {
+      constructor() {
+        this.platesLoaded = { plateA: false, plateB: false, plateC: false };
+        this.tileLibrary = {};
+        this.cachedTiles = new Map();
+        this.images = { plateA: new Image(), plateB: null, plateC: null };
+        this.images.plateA.crossOrigin = 'anonymous';
+        this.images.plateA.onload = () => { this.platesLoaded.plateA = true; this.registerPlateATiles(); };
+        this.images.plateA.src = '/assets/sheets/map_plate_a.png';
+      }
+      registerPlateATiles() {
+        const img = this.images.plateA, sx = (img.naturalWidth || 1024) / 860, sy = (img.naturalHeight || 764) / 890;
+        const reg = (id, x, y, w, h, transparent = false) => {
+          const rx = Math.max(0, Math.round(x * sx) + 2), ry = Math.max(0, Math.round(y * sy) + 2);
+          const rw = Math.max(8, Math.round(w * sx) - 4), rh = Math.max(8, Math.round(h * sy) - 4);
+          this.tileLibrary[id] = { plate: 'plateA', x: rx, y: ry, w: rw, h: rh };
+          this.cachedTiles.set(id, this._bakeTile(img, rx, ry, rw, rh, transparent));
+        };
+        reg('brick_brown', 24, 60, 64, 64, false); reg('brick_gray_decay', 88, 60, 64, 64, false);
+        reg('mossy_stone_wall', 160, 60, 64, 64, false); reg('cracked_obsidian_wall', 228, 60, 64, 64, false);
+        reg('rubble_boundary_l', 296, 60, 128, 64, true); reg('rubble_boundary_r', 440, 60, 64, 64, true);
+        reg('arch_window_medium', 655, 60, 48, 64, false); reg('bg_dark_cathedral', 710, 60, 124, 64, false);
+        reg('bg_forest_canopy', 710, 200, 124, 64, false);
+        reg('dirt_sub_flat', 24, 410, 64, 64, false); reg('cave_obsidian_jagged', 160, 410, 64, 64, false);
+        reg('cavern_overgrowth_l', 296, 410, 64, 64, true); reg('cavern_overgrowth_r', 360, 410, 64, 64, true);
+        reg('mossy_staircase', 580, 410, 64, 64, true); reg('hanging_ivy_spores', 438, 410, 64, 64, true);
+        reg('dungeon_cap_l', 650, 410, 64, 64, true); reg('dungeon_cap_mid', 714, 410, 64, 64, true);
+        reg('dungeon_cap_r', 778, 410, 64, 64, true);
+        reg('wrought_iron_gate', 24, 760, 128, 110, true); reg('portcullis_iron_bars', 226, 760, 64, 64, true);
+        reg('secret_crumbling_wall', 302, 760, 200, 110, true); reg('climbable_ladder_wood', 516, 760, 48, 110, true);
+        reg('scaffolding_wood_braced', 642, 760, 64, 64, true); reg('stone_steps_heavy', 728, 730, 110, 48, true);
+        reg('gothic_shrine_ruin', 855, 730, 48, 110, true);
+      }
+      _bakeTile(img, sx, sy, sw, sh, removeBg) {
+        const off = document.createElement('canvas'); off.width = sw; off.height = sh;
+        const c = off.getContext('2d', { willReadFrequently: removeBg });
+        c.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        if (!removeBg) return off;
+        const imgData = c.getImageData(0, 0, sw, sh), d = imgData.data;
+        const bgR = d[0], bgG = d[1], bgB = d[2], maxDistSq = 44 * 44;
+        const isBg = (i) => {
+          const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (luma < 52) return false;
+          const dr = d[i] - bgR, dg = d[i + 1] - bgG, db = d[i + 2] - bgB;
+          return (dr * dr + dg * dg + db * db) < maxDistSq;
+        };
+        const visited = new Uint8Array(sw * sh), queue = new Int32Array(sw * sh);
+        let head = 0, tail = 0;
+        const push = (x, y) => { const p = y * sw + x; if (visited[p] || !isBg(p * 4)) return; visited[p] = 1; queue[tail++] = p; };
+        for (let x = 0; x < sw; x++) { push(x, 0); push(x, sh - 1); }
+        for (let y = 0; y < sh; y++) { push(0, y); push(sw - 1, y); }
+        while (head < tail) {
+          const p = queue[head++], x = p % sw, y = (p - x) / sw;
+          d[p * 4 + 3] = 0;
+          if (x > 0) push(x - 1, y); if (x < sw - 1) push(x + 1, y);
+          if (y > 0) push(x, y - 1); if (y < sh - 1) push(x, y + 1);
+        }
+        c.putImageData(imgData, 0, 0);
+        return off;
+      }
+      renderMapTile(ctx, tileId, dx, dy, dw, dh) {
+        const cached = this.cachedTiles.get(tileId);
+        if (!cached) return false;
+        ctx.drawImage(cached, dx, dy, dw, dh);
+        return true;
+      }
+    }
+    window.AetheriaSeamlessMapLoader = AetheriaSeamlessMapLoader;
+
     class GothicRenderer {
       constructor(cvs) {
         this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
@@ -2735,6 +2804,7 @@
         this.sheetAtlas = new AetheriaSheetAtlas();
         this.sheetAtlas.loadAll();
         this.envSlicer = new GothicEnvironmentSlicer();
+        this.mapLoader = new AetheriaSeamlessMapLoader();
         this.chunkCache = new Map(); this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -2856,13 +2926,19 @@
           ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
           const tileId = wl.breakable ? 'wall_breakable' : 'wall_stone_block';
           let drewEnv = false;
-          if (!wl.breakable && this.envSlicer.sheetLoaded) {
-            const tileW = Math.min(wl.w, 160), tileH = Math.min(wl.h + 24, 160);
+          if (wl.breakable && this.mapLoader.platesLoaded.plateA) {
+            drewEnv = this.mapLoader.renderMapTile(ctx, 'secret_crumbling_wall', wl.x, wl.y - 24, wl.w, wl.h + 24);
+          } else if (!wl.breakable && (this.mapLoader.platesLoaded.plateA || this.envSlicer.sheetLoaded)) {
+            const wallPalette = (state.realmId === 'verdant_reach' || state.realmId === 'whispering_canopy')
+              ? ['brick_brown', 'mossy_stone_wall', 'brick_gray_decay', 'arch_window_medium']
+              : [rt.wall, 'cracked_obsidian_wall', rt.wall, 'brick_gray_decay'];
+            const tileW = Math.min(wl.w, 128), tileH = Math.min(wl.h + 24, 128);
             for (let tx = wl.x; tx < wl.x + wl.w; tx += tileW) {
               const segW = Math.min(tileW, wl.x + wl.w - tx);
               for (let ty = wl.y - 24; ty < wl.y + wl.h; ty += tileH) {
                 const segH = Math.min(tileH, wl.y + wl.h - ty);
-                if (this.envSlicer.drawBlock(ctx, rt.wall, tx, ty, segW, segH)) drewEnv = true;
+                const pick = wallPalette[Math.floor(this.hash(tx, ty) * wallPalette.length)];
+                if (this.mapLoader.renderMapTile(ctx, pick, tx, ty, segW, segH) || this.envSlicer.drawBlock(ctx, rt.wall, tx, ty, segW, segH)) drewEnv = true;
               }
             }
           }
@@ -2872,7 +2948,7 @@
             ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
           }
           if (wl.breakable) {
-            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5;
+            ctx.strokeStyle = `rgba(249, 115, 22, ${0.55 + Math.sin(state.time * 4) * 0.3})`; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.moveTo(wl.x + wl.w * 0.25, wl.y - 14); ctx.lineTo(wl.x + wl.w * 0.55, wl.y + wl.h * 0.4); ctx.lineTo(wl.x + wl.w * 0.4, wl.y + wl.h * 0.8); ctx.stroke();
           }
         }
@@ -2889,7 +2965,9 @@
         const realmGateTile = rt.gate;
         for (const g of state.realm.gates) {
           if (g.open) continue;
-          const drewEnvGate = realmGateTile && this.envSlicer.drawBlock(ctx, realmGateTile, g.x, g.y - 16, g.w, g.h + 16);
+          const plateGateId = g.id === 'gate_east' ? 'wrought_iron_gate' : 'portcullis_iron_bars';
+          const drewEnvGate = (realmGateTile && this.envSlicer.drawBlock(ctx, realmGateTile, g.x, g.y - 16, g.w, g.h + 16))
+            || this.mapLoader.renderMapTile(ctx, plateGateId, g.x, g.y - 16, g.w, g.h + 16);
           if (!drewEnvGate && !this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
             ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
             ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);

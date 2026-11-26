@@ -819,16 +819,16 @@
     };
 
     const REALMS = {
-      verdant_reach:      { name: 'Verdant Reach',      lvl: 'LVL 1-15',   base: '#192219', stoneA: '#232e22', stoneB: '#161f16', moss: '#364a30', accent: '#cfa95e', ambient: 'rgba(8,10,8,0.78)',  boss: 'Sylvanus',       bossSub: 'The Root-Bound Colossus', bossQuote: '"The roots remember every oath broken beneath the Spire. Kneel, or become moss."', bossHp: 1650, vineArmor: 400 },
-      whispering_canopy:  { name: 'Whispering Canopy',  lvl: 'LVL 16-30',  base: '#141321', stoneA: '#1d1a2e', stoneB: '#100f1b', moss: '#3c2e59', accent: '#a78bfa', ambient: 'rgba(7,5,15,0.80)',  boss: 'Oberon',         bossSub: 'The Hollow Monarch',      bossQuote: '"Four mirrors, one crown. Strike the shadow that bleeds."', bossHp: 2200 },
-      cinderfall_wastes:  { name: 'Cinderfall Wastes',  lvl: 'LVL 31-45',  base: '#1f120e', stoneA: '#2b1913', stoneB: '#160c09', moss: '#7c2d12', accent: '#ea580c', ambient: 'rgba(13,5,4,0.78)',  boss: 'Ignis-Valkyrie', bossSub: 'Ash-Winged Seraph',       bossQuote: '"Only steel tempered in cinders may ascend the Seventh Bell!"', bossHp: 2900 },
-      sunken_sanctum:     { name: 'Sunken Sanctum',     lvl: 'LVL 46-60',  base: '#101d24', stoneA: '#172933', stoneB: '#0c161c', moss: '#28525c', accent: '#67a5ad', ambient: 'rgba(5,11,16,0.80)', boss: 'Charybdis',      bossSub: 'Abyssal Leviathan',       bossQuote: '"Even the sky-ocean bows to the tide beneath!"', bossHp: 3500 },
-      frostpeak_citadel:  { name: 'Frostpeak Citadel',  lvl: 'LVL 61-75',  base: '#161f29', stoneA: '#202d3b', stoneB: '#111821', moss: '#4b657d', accent: '#cbd5e1', ambient: 'rgba(7,12,19,0.78)', boss: 'Fenrir-Zero',    bossSub: 'The Cryo-Construct',      bossQuote: '"ARCHIVE PROTOCOL ENGAGED. INTRUDERS WILL BE FROZEN."', bossHp: 4200 },
-      clockwork_gearhart: { name: 'Clockwork Gearhart', lvl: 'LVL 76-90',  base: '#211a12', stoneA: '#2e2418', stoneB: '#18120c', moss: '#6e5229', accent: '#f2d99d', ambient: 'rgba(13,9,5,0.78)',  boss: 'Chronos-Prime',  bossSub: 'The Grand Architect',     bossQuote: '"Time is merely a gear I choose to turn backward."', bossHp: 4900 },
-      aether_spire:       { name: 'The Aether Spire',   lvl: 'ENDGAME',    base: '#18131d', stoneA: '#241c2b', stoneB: '#110d14', moss: '#5c4b2c', accent: '#fff3cf', ambient: 'rgba(9,6,13,0.78)',  boss: 'Aurelia',        bossSub: 'Corrupted Sovereign',     bossQuote: '"You broke all six seals... then show me if your will deserves the sky!"', bossHp: 6400 },
-      hollow_catacombs:   { name: 'Hollow Catacombs',   lvl: 'SECRET 35+', base: '#141118', stoneA: '#1e1924', stoneB: '#0f0c12', moss: '#4a1818', accent: '#dc2626', ambient: 'rgba(7,4,9,0.80)',   boss: 'Malakor',        bossSub: 'Bell-Bearing Penitent',   bossQuote: '"Every toll of the iron bell claims another soul."', bossHp: 3800 },
-      crimson_badlands:   { name: 'Crimson Badlands',   lvl: 'WARFRONT',   base: '#220f12', stoneA: '#30151a', stoneB: '#17090c', moss: '#6b1414', accent: '#ef4444', ambient: 'rgba(14,4,7,0.78)',  boss: 'Vane',           bossSub: 'Sovereign of Crimson',    bossQuote: '"Only the sharpest blade walks away from the Badlands."', bossHp: 5200 },
-      origin_core:        { name: 'The Origin Core',    lvl: 'MYTHIC 100', base: '#090d18', stoneA: '#11192e', stoneB: '#060912', moss: '#1e3a5f', accent: '#00f0ff', ambient: 'rgba(3,6,14,0.78)',  boss: 'Ω-Genesis',      bossSub: 'The First Kernel',        bossQuote: '"SYSTEM ROOT INITIALIZED. PREPARE FOR DECOMPILATION."', bossHp: 9200 }
+      verdant_reach:      { name: 'Verdant Reach',      lvl: 'LVL 1-15',   base: '#192219', stoneA: '#232e22', stoneB: '#161f16', moss: '#364a30', accent: '#cfa95e', ambient: 'rgba(8,10,8,0.78)',  boss: 'Sylvanus',       bossId: 'boss_sylvanus',      bossSub: 'The Root-Bound Colossus', bossQuote: '"Roots outlive kings. Kneel beneath the canopy or become its moss."', bossHp: 1850, vineArmor: 400 },
+      whispering_canopy:  { name: 'Whispering Canopy',  lvl: 'LVL 16-30',  base: '#141321', stoneA: '#1d1a2e', stoneB: '#100f1b', moss: '#3c2e59', accent: '#a78bfa', ambient: 'rgba(7,5,15,0.80)',  boss: 'Malakor',        bossId: 'boss_malakor',       bossSub: 'The Crypt Lord',          bossQuote: '"Every bell you ring summons the dead you left behind."', bossHp: 2450 },
+      cinderfall_wastes:  { name: 'Cinderfall Wastes',  lvl: 'LVL 31-45',  base: '#1f120e', stoneA: '#2b1913', stoneB: '#160c09', moss: '#7c2d12', accent: '#ea580c', ambient: 'rgba(13,5,4,0.78)',  boss: 'Crimson PK Vane',bossId: 'boss_vane',          bossSub: 'Toll of the Crimson Vow', bossQuote: '"Only the strong keep their Soul Cores. Draw your steel, Starfall!"', bossHp: 2950 },
+      sunken_sanctum:     { name: 'Sunken Sanctum',     lvl: 'LVL 46-60',  base: '#101d24', stoneA: '#172933', stoneB: '#0c161c', moss: '#28525c', accent: '#67a5ad', ambient: 'rgba(5,11,16,0.80)', boss: 'Charybdis',      bossId: 'boss_charybdis',     bossSub: 'Abyssal Leviathan',       bossQuote: '"The drowned ocean swallows spire and pilgrim alike!"', bossHp: 3600 },
+      frostpeak_citadel:  { name: 'Frostpeak Citadel',  lvl: 'LVL 61-75',  base: '#161f29', stoneA: '#202d3b', stoneB: '#111821', moss: '#4b657d', accent: '#cbd5e1', ambient: 'rgba(7,12,19,0.78)', boss: 'Fenrir-Zero',    bossId: 'boss_sylvanus',      bossSub: 'The Cryo-Construct',      bossQuote: '"ARCHIVE PROTOCOL ENGAGED. INTRUDERS WILL BE FROZEN."', bossHp: 4200 },
+      clockwork_gearhart: { name: 'Clockwork Gearhart', lvl: 'LVL 76-90',  base: '#211a12', stoneA: '#2e2418', stoneB: '#18120c', moss: '#6e5229', accent: '#f2d99d', ambient: 'rgba(13,9,5,0.78)',  boss: 'Chronos-Prime',  bossId: 'boss_chronos_prime', bossSub: 'The Grand Architect',     bossQuote: '"TEMPORAL DEVIATION DETECTED. REWINDING PILGRIM EXISTENCE."', bossHp: 4900 },
+      aether_spire:       { name: 'The Aether Spire',   lvl: 'ENDGAME',    base: '#18131d', stoneA: '#241c2b', stoneB: '#110d14', moss: '#5c4b2c', accent: '#fff3cf', ambient: 'rgba(9,6,13,0.78)',  boss: 'Aurelius',       bossId: 'boss_aurelius',      bossSub: 'Corrupted Sovereign',     bossQuote: '"Six heroes, one shattered crown. Break my eclipse and reclaim the waking world!"', bossHp: 6500 },
+      hollow_catacombs:   { name: 'Hollow Catacombs',   lvl: 'SECRET 35+', base: '#141118', stoneA: '#1e1924', stoneB: '#0f0c12', moss: '#4a1818', accent: '#dc2626', ambient: 'rgba(7,4,9,0.80)',   boss: 'Malakor',        bossId: 'boss_malakor',       bossSub: 'Bell-Bearing Penitent',   bossQuote: '"Every toll of the iron bell claims another soul."', bossHp: 3800 },
+      crimson_badlands:   { name: 'Crimson Badlands',   lvl: 'WARFRONT',   base: '#220f12', stoneA: '#30151a', stoneB: '#17090c', moss: '#6b1414', accent: '#ef4444', ambient: 'rgba(14,4,7,0.78)',  boss: 'Vane',           bossId: 'boss_vane',          bossSub: 'Sovereign of Crimson',    bossQuote: '"Only the sharpest blade walks away from the Badlands."', bossHp: 5200 },
+      origin_core:        { name: 'The Origin Core',    lvl: 'MYTHIC 100', base: '#090d18', stoneA: '#11192e', stoneB: '#060912', moss: '#1e3a5f', accent: '#00f0ff', ambient: 'rgba(3,6,14,0.78)',  boss: 'Ω-Genesis',      bossId: 'boss_aurelius',      bossSub: 'The First Kernel',        bossQuote: '"SYSTEM ROOT INITIALIZED. PREPARE FOR DECOMPILATION."', bossHp: 9200 }
     };
     const REALM_ORDER = Object.keys(REALMS);
 
@@ -920,8 +920,12 @@
           { id: 'shrine_1', type: 'shrine', x: 1120, y: 350, label: 'Rest, Save & Tithe at Shrine' },
           { id: 'confessor_1', type: 'confessor', x: 1560, y: 770, label: 'Confessor Statue (Absolve Guilt)' },
           ...(realmId === 'verdant_reach' ? [
-            { id: 'npc_veyra', type: 'npc', x: 960, y: 770, name: 'Elder Veyra', label: 'Speak to Elder Veyra' },
-            { id: 'npc_kael',  type: 'forge', x: 1340, y: 770, name: 'Master Kael', label: 'Temper Weapon (+15% ATK)' }
+            { id: 'npc_veyra', type: 'npc', spriteId: 'npc_elder_veyra', x: 960, y: 760, name: 'Elder Veyra', label: 'Speak to Elder Veyra' },
+            { id: 'npc_kael',  type: 'forge', spriteId: 'npc_master_kael', x: 1340, y: 760, name: 'Master Kael', label: 'Temper Weapon (+15% ATK)' },
+            { id: 'npc_saria', type: 'healer', spriteId: 'npc_priestess_saria', x: 1150, y: 460, name: 'Priestess Saria', label: 'Cleanse Soul Fracture (2 Shards)' },
+            { id: 'npc_barnaby', type: 'tavern', spriteId: 'npc_barnaby', x: 680, y: 760, name: 'Barnaby the Keep', label: 'Order Hearth Ale (1 Shard)' },
+            { id: 'npc_eldred', type: 'lore_npc', spriteId: 'npc_hermit_eldred', x: 3180, y: 730, name: 'Hermit Eldred', label: 'Speak to Hermit Eldred' },
+            { id: 'npc_beggar', type: 'beggar', spriteId: 'npc_blind_beggar', x: 3540, y: 1400, alms: 0, name: 'The Blind Beggar', label: 'Give 1 Shard Alms' }
           ] : []),
           ...(realmId === 'verdant_reach' ? WHISPERING_CORPSES.map(c => ({ id: c.id, type: 'corpse', x: c.x, y: c.y, name: c.name, whisper: c.whisper, label: `Listen to ${c.name}` })) : []),
           { id: 'chest_sec', type: 'chest', x: 750, y: 1540, opened: false, relic: { id: 'rel_' + realmId, name: rm.name + ' Relic', desc: '+15% ATK & Wider Parry' }, label: 'Open Hidden Relic Chest' },
@@ -933,11 +937,13 @@
           ...(nextId ? [{ id: 'p_next', type: 'portal', x: 6720, y: 900, toRealm: nextId, requiresBoss: true, label: 'Enter ' + REALMS[nextId].name }] : [])
         ],
         enemies: [
-          { name: 'Pilgrim Wolf',     kind: 'mob',  x: 2820, y: 880,  hp: mobHp,        poise: 60,  atk: mobAtk,     spd: 148, xp: 45 },
-          { name: 'Ruins Knight',     kind: 'mob',  x: 3760, y: 860,  hp: mobHp * 1.35, poise: 95,  atk: mobAtk + 5, spd: 118, xp: 75 },
-          { name: 'Crimson Raider',   kind: 'mob',  x: 3780, y: 1460, hp: mobHp * 1.2,  poise: 80,  atk: mobAtk + 4, spd: 142, xp: 65 },
-          { name: 'Sanctum Sentinel', kind: 'mob',  x: 4520, y: 900,  hp: mobHp * 1.3,  poise: 90,  atk: mobAtk + 4, spd: 128, xp: 70 },
-          { id: 'boss_' + realmId, name: rm.boss, sub: rm.bossSub, quote: rm.bossQuote, kind: 'boss', isBoss: true, x: 6150, y: 900, radius: 46, hp: rm.bossHp, vineArmor: rm.vineArmor || 0, maxVineArmor: rm.vineArmor || 0, poise: 200 + idx * 45, atk: 28 + idx * 7, spd: 126 + idx * 4, xp: 420 + idx * 150 }
+          { name: 'Penitent Guard',   spriteId: 'mob_penitent_guard',   kind: 'mob', x: 2820, y: 880,  hp: mobHp * 1.4, poise: 110, atk: mobAtk,     spd: 110, xp: 55 },
+          { name: 'Aether Cultist',   spriteId: 'mob_aether_cultist',   kind: 'mob', ranged: true, x: 3420, y: 820, hp: mobHp * 0.95, poise: 50, atk: mobAtk + 4, spd: 115, xp: 50 },
+          { name: 'Corrupted Lancer', spriteId: 'mob_corrupted_lancer', kind: 'mob', x: 3820, y: 880,  hp: mobHp * 1.5, poise: 95,  atk: mobAtk + 6, spd: 142, xp: 75 },
+          { name: 'Rogue Stalker',    spriteId: 'mob_rogue_stalker',    kind: 'mob', x: 3780, y: 1460, hp: mobHp * 1.1, poise: 60,  atk: mobAtk + 4, spd: 178, xp: 65 },
+          { name: 'Ash-Born Slinger', spriteId: 'mob_ash_born_slinger', kind: 'mob', ranged: true, x: 4380, y: 1440, hp: mobHp, poise: 45, atk: mobAtk + 3, spd: 140, xp: 60 },
+          { name: 'Void Spawn',       spriteId: 'mob_void_spawn',       kind: 'mob', unparryable: true, x: 4580, y: 890, hp: mobHp * 1.35, poise: 75, atk: mobAtk + 8, spd: 165, xp: 85 },
+          { id: 'boss_' + realmId, spriteId: rm.bossId || 'boss_sylvanus', name: rm.boss, sub: rm.bossSub, quote: rm.bossQuote, kind: 'boss', isBoss: true, x: 6150, y: 900, radius: 46, hp: rm.bossHp, vineArmor: rm.vineArmor || 0, maxVineArmor: rm.vineArmor || 0, poise: 200 + idx * 45, atk: 28 + idx * 7, spd: 126 + idx * 4, xp: 420 + idx * 150 }
         ]
       };
     }
@@ -1764,6 +1770,29 @@
           } else if (it.type === 'forge') {
             if (state.shards < 3) showToast('Master Kael: Bring 3 Aether Shards to temper your weapon (+15% ATK).');
             else { state.shards -= 3; state.forgeLevel++; AudioEngine.sfx('parry'); showToast(`Weapon tempered to +${state.forgeLevel}!`); saveGame(true); }
+          } else if (it.type === 'healer') {
+            if (p.soulIntegrity >= 6) openDialogue([{ speaker: 'Priestess Saria', role: 'Chapel Healer', text: 'Your Soul Integrity shines unbroken, Pilgrim. Kneel at the Prie-Dieu Shrine if you seek to tithe.' }]);
+            else if (state.shards < 2) showToast('Priestess Saria: Bring 2 Aether Shards to mend a fractured Soul Bar.');
+            else { state.shards -= 2; p.soulIntegrity++; recalcHP(p); p.hp = p.maxHp; AudioEngine.sfx('shrine'); showToast('Priestess Saria mended 1 Soul Fracture!'); saveGame(true); }
+          } else if (it.type === 'tavern') {
+            if (state.shards < 1) showToast('Barnaby the Keep: Hearth Ale costs 1 Aether Shard.');
+            else { state.shards--; state.flasks = state.maxFlasks; p.stamina = 100; AudioEngine.sfx('shrine'); showToast('Barnaby poured warm Hearth Ale! Flasks & Stamina refilled.'); }
+          } else if (it.type === 'lore_npc') {
+            AudioEngine.sfx('secret');
+            openDialogue([
+              { speaker: 'Hermit Eldred', role: 'Scroll-Keeper', text: 'Take this Architect Scroll! Burn Sylvanus\'s vine armor with Pyre, and meet the Corrupted Lancers\' golden flashes with a Parry.' },
+              { speaker: 'Hermit Eldred', role: 'Scroll-Keeper', text: 'Malakor waits in the Hollow Catacombs, and Crimson PK Vane lurks upon the Cinderfall bridges.' }
+            ]);
+          } else if (it.type === 'beggar') {
+            if (it.alms >= 3) showToast('The Blind Beggar: "May the Ring of Sightless Parry guide your steel."');
+            else if (state.shards < 1) showToast('The Blind Beggar: "Spare a single Aether Shard..."');
+            else {
+              state.shards--; it.alms++; AudioEngine.sfx('shrine');
+              if (it.alms >= 3) {
+                state.relics.push({ id: 'rel_beggar_ring', name: 'Ring of Sightless Parry', desc: '+80ms Perfect Parry Window & +12% ATK' });
+                showArcCard('ALMS REWARDED', 'Ring of Sightless Parry', 'The Blind Beggar placed an ancient iron ring upon your finger.');
+              } else showToast(`Gave 1 Shard to The Blind Beggar (${it.alms}/3).`);
+            }
           } else if (it.type === 'chest' && !it.opened) {
             it.opened = true; state.relics.push(it.relic); AudioEngine.sfx('shrine');
             showToast(`Relic recovered: ${it.relic.name} (${it.relic.desc})`); saveGame(true);
@@ -1986,11 +2015,20 @@
         }
         if (target) {
           const a = Math.atan2(target.y - e.y, target.x - e.x);
-          if (bestD > e.radius + target.radius + 14) moveSlide(e, Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
-          else if (e.cdAtk <= 0) {
-            e.cdAtk = e.isBoss ? 1.5 : 1.7;
-            e.telegraph = (e.isBoss && Math.random() < 0.32) ? 'crimson_unparryable' : 'amber_parryable';
-            e.telegraphTimer = 0.54;
+          const stopDist = e.ranged ? 240 : (e.radius + target.radius + 14);
+          if (bestD > stopDist) {
+            e.vx = Math.cos(a) * e.speed;
+            moveSlide(e, e.vx * dt, Math.sin(a) * e.speed * dt);
+          } else {
+            e.vx = 0;
+            if (e.ranged && e.cdAtk <= 0) {
+              e.cdAtk = 2.1;
+              state.projectiles.push({ x: e.x, y: e.y - 14, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 7, dmg: e.atk * 0.9, color: e.spriteId === 'mob_ash_born_slinger' ? '#ea580c' : '#a855f7', life: 1.5, fromEnemy: true });
+            } else if (!e.ranged && e.cdAtk <= 0) {
+              e.cdAtk = e.isBoss ? 1.5 : 1.7;
+              e.telegraph = (e.unparryable || (e.isBoss && Math.random() < 0.32)) ? 'crimson_unparryable' : 'amber_parryable';
+              e.telegraphTimer = 0.54;
+            }
           }
           if (e.isBoss && e.cdSpec <= 0) {
             e.cdSpec = 3.6;
@@ -2001,9 +2039,10 @@
           }
         } else if (distHome > 18) {
           const ha = Math.atan2(e.homeY - e.y, e.homeX - e.x);
-          moveSlide(e, Math.cos(ha) * e.speed * 0.85 * dt, Math.sin(ha) * e.speed * 0.85 * dt);
+          e.vx = Math.cos(ha) * e.speed * 0.85;
+          moveSlide(e, e.vx * dt, Math.sin(ha) * e.speed * 0.85 * dt);
           if (e.hp < e.maxHp && distHome < 90) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.08 * dt);
-        }
+        } else e.vx = 0;
 
         if (e.isBoss) {
           e.x = Math.max(5090, Math.min(6820, e.x));
@@ -2104,11 +2143,97 @@
       ctx.restore();
     }
 
+    class AetheriaSheetAtlas {
+      constructor() {
+        this.sprites = new Map();
+        this.ready = false;
+      }
+      async loadAll() {
+        try {
+          const res = await fetch('/src/data/aetheria_full_cast_story_map.json');
+          if (!res.ok) return 0;
+          const manifest = await res.json();
+          const slices = manifest?.spriteSlices || {};
+          await Promise.allSettled(Object.entries(slices).map(([k, g]) => this.loadSheetGroup(k, g)));
+          this.ready = true;
+          return this.sprites.size;
+        } catch (e) { return 0; }
+      }
+      loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image(); img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img); img.onerror = () => reject(new Error(url));
+          img.src = url;
+        });
+      }
+      async loadSheetGroup(groupKey, group) {
+        let img; try { img = await this.loadImage(group.sheet); } catch (e) { return; }
+        const W = img.naturalWidth, H = img.naturalHeight;
+        for (const [id, spec] of Object.entries(group.entries || {})) {
+          let sx, sy, sw, sh;
+          if (spec.row !== undefined && spec.col !== undefined) {
+            const colW = W / group.gridCols, rb = group.rowBounds[spec.row], padX = colW * 0.04;
+            sx = Math.floor(spec.col * colW + padX); sw = Math.floor(colW - padX * 2);
+            sy = Math.floor(rb.y0 * H); sh = Math.floor((rb.y1 - rb.y0) * H);
+          } else {
+            sx = Math.floor(spec.x0 * W); sy = Math.floor(spec.y0 * H);
+            sw = Math.floor((spec.x1 - spec.x0) * W); sh = Math.floor((spec.y1 - spec.y0) * H);
+          }
+          if (sw <= 4 || sh <= 4) continue;
+          const isSolid = id.startsWith('wall_') || id.startsWith('road_') || id.startsWith('bg_') || id.startsWith('sewer_');
+          this.sprites.set(id, { canvas: this.extractAndClean(img, sx, sy, sw, sh, !isSolid), drawW: spec.drawW || sw, drawH: spec.drawH || sh });
+        }
+      }
+      extractAndClean(img, sx, sy, sw, sh, removeBg = true) {
+        const off = document.createElement('canvas'); off.width = sw; off.height = sh;
+        const c = off.getContext('2d', { willReadFrequently: true });
+        c.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        if (!removeBg) return off;
+        const imgData = c.getImageData(0, 0, sw, sh), data = imgData.data;
+        const bgR = data[0], bgG = data[1], bgB = data[2], tol = 44;
+        const isBg = (idx) => (Math.abs(data[idx] - bgR) + Math.abs(data[idx + 1] - bgG) + Math.abs(data[idx + 2] - bgB)) < tol * 2.2;
+        const visited = new Uint8Array(sw * sh), queue = new Int32Array(sw * sh);
+        let head = 0, tail = 0;
+        const push = (x, y) => { const p = y * sw + x; if (visited[p] || !isBg(p * 4)) return; visited[p] = 1; queue[tail++] = p; };
+        for (let x = 0; x < sw; x++) { push(x, 0); push(x, sh - 1); }
+        for (let y = 0; y < sh; y++) { push(0, y); push(sw - 1, y); }
+        while (head < tail) {
+          const p = queue[head++], x = p % sw, y = (p - x) / sw;
+          data[p * 4 + 3] = 0;
+          if (x > 0) push(x - 1, y); if (x < sw - 1) push(x + 1, y);
+          if (y > 0) push(x, y - 1); if (y < sh - 1) push(x, y + 1);
+        }
+        c.putImageData(imgData, 0, 0);
+        return off;
+      }
+      drawCharacter(ctx, id, x, y, opts = {}) {
+        const entry = this.sprites.get(id);
+        if (!entry) return false;
+        const w = opts.w || entry.drawW, h = opts.h || entry.drawH;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.beginPath(); ctx.ellipse(x, y + 6, w * 0.32, w * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(x, y + (opts.bob || 0));
+        if (opts.flipX) ctx.scale(-1, 1);
+        if (opts.hitFlash) ctx.filter = 'brightness(3.0) contrast(1.4)';
+        ctx.drawImage(entry.canvas, -w / 2, -h + 8, w, h);
+        ctx.restore();
+        return true;
+      }
+      drawMapTile(ctx, id, x, y, w, h) {
+        const entry = this.sprites.get(id);
+        if (!entry) return false;
+        ctx.drawImage(entry.canvas, x, y, w, h);
+        return true;
+      }
+    }
+
     class GothicRenderer {
       constructor(cvs) {
         this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
         this.lightCvs = document.createElement('canvas'); this.lightCtx = this.lightCvs.getContext('2d');
         this.spriteAtlas = new GothicSpriteAtlas();
+        this.sheetAtlas = new AetheriaSheetAtlas();
+        this.sheetAtlas.loadAll();
         this.chunkCache = new Map(); this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -2205,9 +2330,12 @@
         for (const wl of state.realm.walls) {
           if (wl.breakable && wl.hp <= 0) continue;
           ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
-          ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
-          ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
-          ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
+          const tileId = wl.breakable ? 'wall_breakable' : 'wall_stone_block';
+          if (!this.sheetAtlas.drawMapTile(ctx, tileId, wl.x, wl.y - 24, wl.w, wl.h + 24)) {
+            ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
+            ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
+            ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
+          }
           if (wl.breakable) {
             ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.moveTo(wl.x + wl.w * 0.25, wl.y - 14); ctx.lineTo(wl.x + wl.w * 0.55, wl.y + wl.h * 0.4); ctx.lineTo(wl.x + wl.w * 0.4, wl.y + wl.h * 0.8); ctx.stroke();
@@ -2216,24 +2344,32 @@
 
         for (const g of state.realm.gates) {
           if (g.open) continue;
-          ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
-          ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
-          for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }
+          if (!this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
+            ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
+            ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
+            for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }
+          }
         }
 
         for (const it of state.realm.interactables) {
           if (it.type === 'shrine') {
             lanterns.push({ x: it.x, y: it.y - 24 });
-            this.spriteAtlas.drawAnchored(ctx, 'prop_shrine', it.x, it.y + 8, 108, 128);
-          } else if (it.type === 'npc' || it.type === 'forge') {
-            const key = it.type === 'forge' ? 'npc_kael' : 'npc_veyra';
-            const bob = it.type === 'forge' ? Math.sin(state.time * 2.5) * 1.2 : Math.sin(state.time * 2) * 1.5;
-            this.spriteAtlas.drawAnchored(ctx, key, it.x, it.y, it.type === 'forge' ? 92 : 76, it.type === 'forge' ? 96 : 92, { bob });
+            if (!this.sheetAtlas.drawCharacter(ctx, 'prop_shrine_altar', it.x, it.y + 8, { w: 108, h: 128 })) {
+              this.spriteAtlas.drawAnchored(ctx, 'prop_shrine', it.x, it.y + 8, 108, 128);
+            }
+          } else if (['npc', 'forge', 'healer', 'tavern', 'lore_npc', 'beggar'].includes(it.type)) {
+            const bob = Math.sin(state.time * 2.2) * 1.4;
+            const sId = it.spriteId || (it.type === 'forge' ? 'npc_master_kael' : 'npc_elder_veyra');
+            if (!this.sheetAtlas.drawCharacter(ctx, sId, it.x, it.y, { bob })) {
+              this.spriteAtlas.drawAnchored(ctx, it.type === 'forge' ? 'npc_kael' : 'npc_veyra', it.x, it.y, it.type === 'forge' ? 92 : 76, it.type === 'forge' ? 96 : 92, { bob });
+            }
             ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-            ctx.fillText(it.name, it.x, it.y - 86);
+            ctx.fillText(it.name, it.x, it.y - 92);
           } else if (it.type === 'chest' || it.type === 'easter_mimic') {
             const hop = (it.type === 'easter_mimic' && !it.used) ? Math.abs(Math.sin(state.time * 3.5)) * 4 : 0;
-            this.spriteAtlas.drawAnchored(ctx, 'prop_chest', it.x, it.y - hop + 6, 58, 52);
+            if (!this.sheetAtlas.drawCharacter(ctx, it.type === 'easter_mimic' ? 'prop_chest_crimson' : 'prop_chest_gold', it.x, it.y - hop + 6, { w: 58, h: 52 })) {
+              this.spriteAtlas.drawAnchored(ctx, 'prop_chest', it.x, it.y - hop + 6, 58, 52);
+            }
           } else if (it.type === 'easter_bonfire') {
             lanterns.push({ x: it.x, y: it.y });
             ctx.fillStyle = '#3b3532'; ctx.beginPath(); ctx.ellipse(it.x, it.y + 4, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
@@ -2342,8 +2478,11 @@
           ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(e.x, e.y - 45, r + 26 + Math.sin(state.time * 12) * 4, 0, Math.PI * 2); ctx.stroke();
         }
-        const key = e.isBoss ? 'boss_sylvanus' : 'enemy_mob';
-        this.spriteAtlas.drawAnchored(ctx, key, e.x, e.y, e.isBoss ? 165 : 74, e.isBoss ? 185 : 88, { flipX: (e.vx || 0) < 0, hitFlash: hit });
+        const sId = e.spriteId || (e.isBoss ? 'boss_sylvanus' : 'mob_penitent_guard');
+        if (!this.sheetAtlas.drawCharacter(ctx, sId, e.x, e.y, { flipX: (e.vx || 0) < 0, hitFlash: hit })) {
+          const key = e.isBoss ? 'boss_sylvanus' : 'enemy_mob';
+          this.spriteAtlas.drawAnchored(ctx, key, e.x, e.y, e.isBoss ? 165 : 74, e.isBoss ? 185 : 88, { flipX: (e.vx || 0) < 0, hitFlash: hit });
+        }
         if (state.lockTargetId === e.id) {
           ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.6, r + 24, 0, Math.PI * 2); ctx.stroke();

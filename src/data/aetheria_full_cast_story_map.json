@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "game": "Aetheria: Shattered Spire",
+    "version": "5.0.0-full-cast",
+    "sheets": {
+      "npcs_villains": "/assets/sheets/sheet_npcs_villains.png",
+      "tiles_bastion": "/assets/sheets/sheet_tiles_bastion.png",
+      "tiles_caverns": "/assets/sheets/sheet_tiles_caverns.png"
+    }
+  },
+  "spriteSlices": {
+    "npcs_villains": {
+      "sheet": "/assets/sheets/sheet_npcs_villains.png",
+      "gridCols": 6,
+      "gridRows": 3,
+      "rowBounds": [
+        { "y0": 0.05, "y1": 0.30 },
+        { "y0": 0.36, "y1": 0.61 },
+        { "y0": 0.67, "y1": 0.94 }
+      ],
+      "entries": {
+        "npc_elder_veyra":      { "row": 0, "col": 0, "drawW": 78, "drawH": 96 },
+        "npc_master_kael":      { "row": 0, "col": 1, "drawW": 94, "drawH": 96 },
+        "npc_priestess_saria":  { "row": 0, "col": 2, "drawW": 76, "drawH": 94 },
+        "npc_barnaby":          { "row": 0, "col": 3, "drawW": 78, "drawH": 94 },
+        "npc_hermit_eldred":    { "row": 0, "col": 4, "drawW": 82, "drawH": 96 },
+        "npc_blind_beggar":     { "row": 0, "col": 5, "drawW": 78, "drawH": 92 },
+
+        "mob_penitent_guard":   { "row": 1, "col": 0, "drawW": 82, "drawH": 96 },
+        "mob_aether_cultist":   { "row": 1, "col": 1, "drawW": 80, "drawH": 94 },
+        "mob_corrupted_lancer": { "row": 1, "col": 2, "drawW": 102, "drawH": 96 },
+        "mob_rogue_stalker":    { "row": 1, "col": 3, "drawW": 86, "drawH": 94 },
+        "mob_ash_born_slinger": { "row": 1, "col": 4, "drawW": 86, "drawH": 94 },
+        "mob_void_spawn":       { "row": 1, "col": 5, "drawW": 94, "drawH": 96 },
+
+        "boss_aurelius":        { "row": 2, "col": 0, "drawW": 146, "drawH": 168 },
+        "boss_malakor":         { "row": 2, "col": 1, "drawW": 140, "drawH": 164 },
+        "boss_chronos_prime":   { "row": 2, "col": 2, "drawW": 150, "drawH": 168 },
+        "boss_charybdis":       { "row": 2, "col": 3, "drawW": 164, "drawH": 160 },
+        "boss_sylvanus":        { "row": 2, "col": 4, "drawW": 166, "drawH": 176 },
+        "boss_vane":            { "row": 2, "col": 5, "drawW": 116, "drawH": 134 }
+      }
+    },
+    "tiles_bastion": {
+      "sheet": "/assets/sheets/sheet_tiles_bastion.png",
+      "entries": {
+        "wall_stone_block":   { "x0": 0.02, "y0": 0.05, "x1": 0.15, "y1": 0.29 },
+        "wall_brick_dark":    { "x0": 0.15, "y0": 0.05, "x1": 0.22, "y1": 0.17 },
+        "arch_cathedral":     { "x0": 0.25, "y0": 0.05, "x1": 0.44, "y1": 0.29 },
+        "pillar_intact":      { "x0": 0.45, "y0": 0.05, "x1": 0.49, "y1": 0.29 },
+        "pillar_broken":      { "x0": 0.50, "y0": 0.05, "x1": 0.54, "y1": 0.29 },
+        "wall_mossy":         { "x0": 0.65, "y0": 0.05, "x1": 0.71, "y1": 0.29 },
+        "battlement_top":     { "x0": 0.85, "y0": 0.05, "x1": 0.98, "y1": 0.16 },
+        "road_cobble":        { "x0": 0.22, "y0": 0.36, "x1": 0.36, "y1": 0.47 },
+        "road_moss_brick":    { "x0": 0.36, "y0": 0.36, "x1": 0.50, "y1": 0.47 },
+        "stairs_stone":       { "x0": 0.50, "y0": 0.36, "x1": 0.57, "y1": 0.47 },
+        "gate_portcullis":    { "x0": 0.02, "y0": 0.66, "x1": 0.11, "y1": 0.81 },
+        "gate_ornate":        { "x0": 0.15, "y0": 0.66, "x1": 0.22, "y1": 0.81 },
+        "wall_breakable":     { "x0": 0.30, "y0": 0.66, "x1": 0.38, "y1": 0.81 },
+        "prop_runestone":     { "x0": 0.23, "y0": 0.82, "x1": 0.29, "y1": 0.96 },
+        "prop_shrine_altar":  { "x0": 0.30, "y0": 0.81, "x1": 0.38, "y1": 0.96 },
+        "prop_thorns":        { "x0": 0.52, "y0": 0.66, "x1": 0.59, "y1": 0.77 },
+        "prop_spikes":        { "x0": 0.52, "y0": 0.78, "x1": 0.59, "y1": 0.86 },
+        "prop_lantern":       { "x0": 0.66, "y0": 0.78, "x1": 0.70, "y1": 0.87 },
+        "prop_chest_gold":    { "x0": 0.76, "y0": 0.78, "x1": 0.82, "y1": 0.86 },
+        "prop_chest_crimson": { "x0": 0.52, "y0": 0.87, "x1": 0.59, "y1": 0.96 },
+        "bg_cathedral_sky":   { "x0": 0.83, "y0": 0.66, "x1": 0.98, "y1": 0.81 },
+        "bg_dark_forest":     { "x0": 0.83, "y0": 0.82, "x1": 0.98, "y1": 0.96 }
+      }
+    },
+    "tiles_caverns": {
+      "sheet": "/assets/sheets/sheet_tiles_caverns.png",
+      "entries": {
+        "cave_arch":          { "x0": 0.02, "y0": 0.05, "x1": 0.15, "y1": 0.29 },
+        "stone_bridge_arch":  { "x0": 0.51, "y0": 0.05, "x1": 0.71, "y1": 0.29 },
+        "bridge_viaduct":     { "x0": 0.02, "y0": 0.36, "x1": 0.15, "y1": 0.47 },
+        "sewer_drain":        { "x0": 0.36, "y0": 0.36, "x1": 0.50, "y1": 0.47 },
+        "rope_bridge":        { "x0": 0.71, "y0": 0.36, "x1": 0.85, "y1": 0.47 },
+        "prop_crate":         { "x0": 0.02, "y0": 0.66, "x1": 0.07, "y1": 0.74 },
+        "prop_hanging_cage":  { "x0": 0.23, "y0": 0.66, "x1": 0.27, "y1": 0.80 },
+        "prop_gravestone":    { "x0": 0.30, "y0": 0.66, "x1": 0.36, "y1": 0.80 },
+        "prop_lever":         { "x0": 0.02, "y0": 0.81, "x1": 0.06, "y1": 0.89 },
+        "prop_chandelier":    { "x0": 0.24, "y0": 0.81, "x1": 0.30, "y1": 0.89 },
+        "prop_gargoyle":      { "x0": 0.39, "y0": 0.81, "x1": 0.44, "y1": 0.89 },
+        "prop_glow_shroom":   { "x0": 0.66, "y0": 0.76, "x1": 0.72, "y1": 0.86 },
+        "prop_bone_pile":     { "x0": 0.52, "y0": 0.87, "x1": 0.60, "y1": 0.96 }
+      }
+    }
+  }
+}

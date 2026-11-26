@@ -1,0 +1,195 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://assets/themes/gothic_theme.tres" id="2_theme"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="TopLeft" type="MarginContainer" parent="."]
+offset_right = 330.0
+offset_bottom = 140.0
+theme = ExtResource("2_theme")
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+
+[node name="Panel" type="PanelContainer" parent="TopLeft"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="TopLeft/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="HeroLbl" type="Label" parent="TopLeft/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.851, 0.616, 1)
+text = "Kaelen"
+
+[node name="HpBar" type="ProgressBar" parent="TopLeft/Panel/VBox"]
+custom_minimum_size = Vector2(260, 16)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="MpBar" type="ProgressBar" parent="TopLeft/Panel/VBox"]
+custom_minimum_size = Vector2(260, 12)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="InfoLbl" type="Label" parent="TopLeft/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Core: ASTRAL | Shards: 4 | Flasks: 3"
+
+[node name="TopCenter" type="MarginContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_right = 240.0
+offset_bottom = 110.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+theme_override_constants/margin_top = 14
+
+[node name="BossPanel" type="PanelContainer" parent="TopCenter"]
+visible = false
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="TopCenter/BossPanel"]
+layout_mode = 2
+
+[node name="BossName" type="Label" parent="TopCenter/BossPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.851, 0.616, 1)
+text = "Sylvanus, Root-Bound Colossus"
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="TopCenter/BossPanel/VBox"]
+custom_minimum_size = Vector2(440, 16)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="BossVineBar" type="ProgressBar" parent="TopCenter/BossPanel/VBox"]
+custom_minimum_size = Vector2(440, 10)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="BottomCenter" type="MarginContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -64.0
+offset_right = 300.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("2_theme")
+
+[node name="ToastLbl" type="Label" parent="BottomCenter"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.851, 0.616, 1)
+text = "Notification"
+horizontal_alignment = 1
+
+[node name="SettingsModal" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -140.0
+offset_right = 200.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="VBox" type="VBoxContainer" parent="SettingsModal"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="SettingsModal/VBox"]
+layout_mode = 2
+text = "SETTINGS [ESC]"
+horizontal_alignment = 1
+
+[node name="ScaleLbl" type="Label" parent="SettingsModal/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "UI Text Scale"
+
+[node name="ScaleSlider" type="HSlider" parent="SettingsModal/VBox"]
+layout_mode = 2
+min_value = 0.8
+max_value = 1.6
+step = 0.05
+value = 1.0
+
+[node name="TouchCheck" type="CheckBox" parent="SettingsModal/VBox"]
+layout_mode = 2
+text = "Show Mobile Touch Buttons"
+
+[node name="LeaveBtn" type="Button" parent="SettingsModal/VBox"]
+layout_mode = 2
+text = "Return to Lobby"
+
+[node name="TouchOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="AtkBtn" type="Button" parent="TouchOverlay"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -110.0
+offset_right = -24.0
+offset_bottom = -24.0
+text = "ATK"
+
+[node name="ParryBtn" type="Button" parent="TouchOverlay"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -100.0
+offset_right = -130.0
+offset_bottom = -30.0
+text = "PARRY"
+
+[node name="SkillBtn" type="Button" parent="TouchOverlay"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -205.0
+offset_right = -24.0
+offset_bottom = -130.0
+text = "SKILL"
+
+[connection signal="value_changed" from="SettingsModal/VBox/ScaleSlider" to="." method="_on_scale_changed"]
+[connection signal="toggled" from="SettingsModal/VBox/TouchCheck" to="." method="_on_touch_toggled"]
+[connection signal="pressed" from="SettingsModal/VBox/LeaveBtn" to="." method="_on_leave_pressed"]
+[connection signal="pressed" from="TouchOverlay/AtkBtn" to="." method="_on_touch_act" binds= ["attack"]]
+[connection signal="pressed" from="TouchOverlay/ParryBtn" to="." method="_on_touch_act" binds= ["parry"]]
+[connection signal="pressed" from="TouchOverlay/SkillBtn" to="." method="_on_touch_act" binds= ["skill"]]

@@ -1,0 +1,115 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/Lobby.gd" id="1_lobby"]
+[ext_resource type="Theme" path="res://assets/themes/gothic_theme.tres" id="2_theme"]
+
+[node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_lobby")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.031, 0.024, 0.02, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(760, 520)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.851, 0.616, 1)
+theme_override_font_sizes/font_size = 34
+text = "AETHERIA: SHATTERED SPIRE"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.722, 0.667, 0.565, 1)
+theme_override_font_sizes/font_size = 15
+text = "Godot 4.3+ Co-op Edition — Choose Your Hero & Enter the Realms"
+horizontal_alignment = 1
+
+[node name="NameRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="NameLbl" type="Label" parent="Center/Panel/VBox/NameRow"]
+layout_mode = 2
+text = "Pilgrim Name:"
+
+[node name="NameInput" type="LineEdit" parent="Center/Panel/VBox/NameRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Enter unique hero name..."
+
+[node name="HeroGrid" type="GridContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="OptionsRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="AiCheck" type="CheckBox" parent="Center/Panel/VBox/OptionsRow"]
+layout_mode = 2
+text = "Summon AI Fellowship Allies"
+
+[node name="SoloBtn" type="Button" parent="Center/Panel/VBox/OptionsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Enter Solo"
+
+[node name="HostBtn" type="Button" parent="Center/Panel/VBox/OptionsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Create Room (Host Plays)"
+
+[node name="JoinRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="IpInput" type="LineEdit" parent="Center/Panel/VBox/JoinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Host LAN IP or 4-digit Room Code (e.g. 192.168.1.12)"
+
+[node name="ClaimJoinBtn" type="Button" parent="Center/Panel/VBox/JoinRow"]
+layout_mode = 2
+text = "Connect to Room"
+
+[node name="LanInfoLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.812, 0.663, 0.369, 1)
+theme_override_font_sizes/font_size = 13
+text = "LAN Info..."
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.851, 0.616, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[connection signal="pressed" from="Center/Panel/VBox/OptionsRow/SoloBtn" to="." method="_on_solo_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/OptionsRow/HostBtn" to="." method="_on_host_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/JoinRow/ClaimJoinBtn" to="." method="_on_join_pressed"]

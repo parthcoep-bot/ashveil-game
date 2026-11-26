@@ -1981,76 +1981,11 @@
 
       for (const e of state.enemies) {
         if (e.dead) continue;
-        if (e.hitFlash > 0) e.hitFlash -= dt;
         if (e.markedTimer > 0) e.markedTimer -= dt;
         if (e.primedTimer > 0) { e.primedTimer -= dt; if (e.primedTimer <= 0) e.primedEl = null; }
-        if (e.staggerTimer > 0) { e.staggerTimer -= dt; continue; }
-        if (e.cdAtk > 0) e.cdAtk -= dt;
-        if (e.cdSpec > 0) e.cdSpec -= dt;
-
-        // Zone-restricted aggro & line-of-sight:
-        // - Boss ONLY fights players inside the Boss Sanctum (x >= 5060)
-        // - Courtyard mobs NEVER enter Safe Sanctuary (x < 2320) or Boss Sanctum (x >= 4900)
-        const distHome = Math.hypot(e.x - e.homeX, e.y - e.homeY);
-        const leashDist = e.isBoss ? 1400 : 560;
-        let target = null, bestD = e.isBoss ? 1150 : 380;
-        if (distHome <= leashDist) {
-          for (const p of allP) {
-            if (p.dead || p.downed) continue;
-            if (e.isBoss && p.x < 5060) continue;
-            if (!e.isBoss && (p.x < 2320 || p.x >= 4900)) continue;
-            const d = Math.hypot(p.x - e.x, p.y - e.y);
-            if (d < bestD && hasLineOfSight(e.x, e.y, p.x, p.y)) { bestD = d; target = p; }
-          }
-        }
-        if (e.telegraph) {
-          e.telegraphTimer -= dt;
-          if (e.telegraphTimer <= 0) {
-            const type = e.telegraph; e.telegraph = null;
-            if (target && Math.hypot(target.x - e.x, target.y - e.y) < e.radius + target.radius + 55 && hasLineOfSight(e.x, e.y, target.x, target.y)) {
-              damagePlayer(target, type === 'crimson_unparryable' ? e.atk * 1.45 : e.atk, { ...e, telegraph: type });
-            }
-          }
-          continue;
-        }
-        if (target) {
-          const a = Math.atan2(target.y - e.y, target.x - e.x);
-          const stopDist = e.ranged ? 240 : (e.radius + target.radius + 14);
-          if (bestD > stopDist) {
-            e.vx = Math.cos(a) * e.speed;
-            moveSlide(e, e.vx * dt, Math.sin(a) * e.speed * dt);
-          } else {
-            e.vx = 0;
-            if (e.ranged && e.cdAtk <= 0) {
-              e.cdAtk = 2.1;
-              state.projectiles.push({ x: e.x, y: e.y - 14, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 7, dmg: e.atk * 0.9, color: e.spriteId === 'mob_ash_born_slinger' ? '#ea580c' : '#a855f7', life: 1.5, fromEnemy: true });
-            } else if (!e.ranged && e.cdAtk <= 0) {
-              e.cdAtk = e.isBoss ? 1.5 : 1.7;
-              e.telegraph = (e.unparryable || (e.isBoss && Math.random() < 0.32)) ? 'crimson_unparryable' : 'amber_parryable';
-              e.telegraphTimer = 0.54;
-            }
-          }
-          if (e.isBoss && e.cdSpec <= 0) {
-            e.cdSpec = 3.6;
-            for (let i = 0; i < 8; i++) {
-              const ba = a + (Math.PI * 2 / 8) * i;
-              state.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 265, vy: Math.sin(ba) * 265, r: 8, dmg: e.atk * 0.85, color: '#cf2a2a', life: 1.8, fromEnemy: true });
-            }
-          }
-        } else if (distHome > 18) {
-          const ha = Math.atan2(e.homeY - e.y, e.homeX - e.x);
-          e.vx = Math.cos(ha) * e.speed * 0.85;
-          moveSlide(e, e.vx * dt, Math.sin(ha) * e.speed * 0.85 * dt);
-          if (e.hp < e.maxHp && distHome < 90) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.08 * dt);
-        } else e.vx = 0;
-
-        if (e.isBoss) {
-          e.x = Math.max(5090, Math.min(6820, e.x));
-          e.y = Math.max(175, Math.min(1625, e.y));
-        } else {
-          e.x = Math.max(2340, Math.min(4880, e.x));
-        }
       }
+      livingWorld.updateVillains(state.enemies, state.players, dt, state.time);
+      livingWorld.updateNPCs(state.realm.interactables, state.players[state.localId]);
 
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const pr = state.projectiles[i];
@@ -2118,6 +2053,40 @@
         ctx.restore();
         return true;
       }
+      drawAnimatedCharacter(ctx, key, x, y, drawW, drawH, opts = {}) {
+        const img = this.get(key);
+        if (!img) return false;
+        const t = opts.time || 0;
+        const breath = Math.sin(t * 3.2) * 0.035;
+        let sx = 1 - breath * 0.45, sy = 1 + breath;
+        let offX = opts.hitShake ? (Math.random() - 0.5) * opts.hitShake * 8 : 0;
+        let offY = 0, rot = 0;
+        if (opts.isMoving) {
+          offY -= Math.abs(Math.sin(t * 11)) * 7;
+          rot = Math.sin(t * 11) * 0.055;
+        }
+        if (opts.telegraph) {
+          offX += opts.flipX ? 8 : -8;
+          rot += opts.flipX ? 0.08 : -0.08;
+        }
+        if (opts.attackAnim > 0) {
+          const lunge = Math.sin(Math.min(1, opts.attackAnim) * Math.PI) * 16;
+          offX += opts.flipX ? -lunge : lunge;
+          sx *= 1.08; sy *= 0.94;
+        }
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 6, drawW * 0.34, drawW * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(x + offX, y + offY);
+        ctx.rotate(rot);
+        ctx.scale((opts.flipX ? -1 : 1) * sx, sy);
+        if (opts.hitFlash) ctx.filter = 'brightness(3.2) contrast(1.4)';
+        ctx.drawImage(img, -drawW / 2, -drawH + 10, drawW, drawH);
+        ctx.restore();
+        return true;
+      }
     }
 
     function drawTexturedCobbleRoad(ctx, pts, width, style = 'cobblestone') {
@@ -2180,7 +2149,7 @@
             sw = Math.floor((spec.x1 - spec.x0) * W); sh = Math.floor((spec.y1 - spec.y0) * H);
           }
           if (sw <= 4 || sh <= 4) continue;
-          const isSolid = id.startsWith('wall_') || id.startsWith('road_') || id.startsWith('bg_') || id.startsWith('sewer_');
+          const isSolid = (id.startsWith('wall_') && id !== 'wall_breakable') || id.startsWith('road_') || id.startsWith('bg_') || id.startsWith('sewer_');
           this.sprites.set(id, { canvas: this.extractAndClean(img, sx, sy, sw, sh, !isSolid), drawW: spec.drawW || sw, drawH: spec.drawH || sh });
         }
       }
@@ -2219,6 +2188,38 @@
         ctx.restore();
         return true;
       }
+      drawAnimatedCharacter(ctx, id, x, y, opts = {}) {
+        const entry = this.sprites.get(id);
+        if (!entry) return false;
+        const w = opts.w || entry.drawW, h = opts.h || entry.drawH;
+        const t = opts.time || 0;
+        const breath = Math.sin(t * 3.0) * 0.032;
+        let sx = 1 - breath * 0.45, sy = 1 + breath;
+        let offX = opts.hitShake ? (Math.random() - 0.5) * opts.hitShake * 8 : 0;
+        let offY = 0, rot = 0;
+        if (opts.isMoving) {
+          offY -= Math.abs(Math.sin(t * 10.5)) * 7;
+          rot = Math.sin(t * 10.5) * 0.055;
+        }
+        if (opts.telegraph) {
+          offX += opts.flipX ? 9 : -9;
+          rot += opts.flipX ? 0.08 : -0.08;
+        }
+        if (opts.attackAnim > 0) {
+          const lunge = Math.sin(Math.min(1, opts.attackAnim) * Math.PI) * 16;
+          offX += opts.flipX ? -lunge : lunge;
+          sx *= 1.07; sy *= 0.94;
+        }
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.beginPath(); ctx.ellipse(x, y + 6, w * 0.32, w * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(x + offX, y + offY);
+        ctx.rotate(rot);
+        ctx.scale((opts.flipX ? -1 : 1) * sx, sy);
+        if (opts.hitFlash) ctx.filter = 'brightness(3.0) contrast(1.4)';
+        ctx.drawImage(entry.canvas, -w / 2, -h + 8, w, h);
+        ctx.restore();
+        return true;
+      }
       drawMapTile(ctx, id, x, y, w, h) {
         const entry = this.sprites.get(id);
         if (!entry) return false;
@@ -2226,6 +2227,150 @@
         return true;
       }
     }
+
+    class LivingWorldController {
+      constructor(gameHooks) { this.hooks = gameHooks; }
+      updateVillains(enemies, players, dt, time) {
+        const livingPlayers = Object.values(players).filter(p => p && !p.dead && !p.downed);
+        for (const e of enemies) {
+          if (e.dead) continue;
+          if (e.homeX === undefined) { e.homeX = e.x; e.homeY = e.y; }
+          if (e.patrolTimer === undefined) {
+            e.patrolTimer = Math.random() * 2.5; e.patrolAngle = Math.random() * Math.PI * 2;
+            e.vx = 0; e.vy = 0; e.facingLeft = false;
+            e.attackAnim = 0; e.hitShake = 0; e.dustTimer = 0; e.alertTimer = 0;
+          }
+          if (e.hitFlash > 0) { if (e.hitShake === 0) e.hitShake = 1; e.hitFlash = Math.max(0, e.hitFlash - dt); }
+          if (e.hitShake > 0) e.hitShake = Math.max(0, e.hitShake - dt * 4);
+          if (e.attackAnim > 0) e.attackAnim = Math.max(0, e.attackAnim - dt * 3.5);
+          if (e.alertTimer > 0) e.alertTimer = Math.max(0, e.alertTimer - dt);
+          if (e.cdAtk > 0) e.cdAtk = Math.max(0, e.cdAtk - dt);
+          if (e.cdSpec > 0) e.cdSpec = Math.max(0, e.cdSpec - dt);
+          if (e.knockVx || e.knockVy) {
+            this.hooks.moveWithWallSlide(e, (e.knockVx || 0) * dt, (e.knockVy || 0) * dt);
+            e.knockVx *= Math.pow(0.05, dt); e.knockVy *= Math.pow(0.05, dt);
+            if (Math.hypot(e.knockVx, e.knockVy) < 8) { e.knockVx = 0; e.knockVy = 0; }
+          }
+          if (e.staggerTimer > 0) { e.staggerTimer -= dt; e.vx = 0; e.vy = 0; continue; }
+          const aggroRange = e.isBoss ? 1150 : 540;
+          let target = null, bestDist = aggroRange;
+          for (const p of livingPlayers) {
+            if (e.isBoss && p.x < 5060) continue;
+            if (!e.isBoss && (p.x < 2320 || p.x >= 4900)) continue;
+            const d = Math.hypot(p.x - e.x, p.y - e.y);
+            if (d < bestDist && this.hooks.hasLineOfSight(e.x, e.y, p.x, p.y)) { bestDist = d; target = p; }
+          }
+          if (e.telegraph) {
+            e.telegraphTimer -= dt; e.vx = 0; e.vy = 0;
+            if (target) e.facingLeft = target.x < e.x;
+            if (e.telegraphTimer <= 0) {
+              const strikeType = e.telegraph; e.telegraph = null; e.attackAnim = 1.0;
+              if (target) {
+                const ang = Math.atan2(target.y - e.y, target.x - e.x);
+                this.hooks.moveWithWallSlide(e, Math.cos(ang) * 34, Math.sin(ang) * 34);
+                const hitReach = (e.radius || 24) + (target.radius || 18) + 64;
+                if (Math.hypot(target.x - e.x, target.y - e.y) <= hitReach && this.hooks.hasLineOfSight(e.x, e.y, target.x, target.y)) {
+                  const dmg = strikeType === 'crimson_unparryable' ? Math.round((e.atk || 22) * 1.45) : (e.atk || 22);
+                  this.hooks.damagePlayer(target, dmg, { ...e, telegraph: strikeType });
+                }
+              }
+            }
+            continue;
+          }
+          if (target) {
+            if (!e.wasAggro) { e.wasAggro = true; e.alertTimer = 1.1; }
+            const ang = Math.atan2(target.y - e.y, target.x - e.x);
+            e.facingLeft = Math.cos(ang) < 0;
+            const isRanged = e.ranged || e.spriteId === 'mob_aether_cultist' || e.spriteId === 'mob_ash_born_slinger';
+            const spd = e.speed || e.spd || 135;
+            if (isRanged) {
+              if (bestDist > 290) { e.vx = Math.cos(ang) * spd; e.vy = Math.sin(ang) * spd; }
+              else if (bestDist < 150) { e.vx = -Math.cos(ang) * spd * 0.75; e.vy = -Math.sin(ang) * spd * 0.75; }
+              else {
+                const sa = ang + (Math.sin(time * 1.5 + e.homeX) > 0 ? Math.PI / 2 : -Math.PI / 2);
+                e.vx = Math.cos(sa) * spd * 0.45; e.vy = Math.sin(sa) * spd * 0.45;
+              }
+              this.hooks.moveWithWallSlide(e, e.vx * dt, e.vy * dt);
+              if (e.cdAtk <= 0 && bestDist < 460) {
+                e.cdAtk = 2.1; e.attackAnim = 1.0;
+                this.hooks.spawnProjectile({ x: e.x, y: e.y - 16, vx: Math.cos(ang) * 300, vy: Math.sin(ang) * 300, r: 7, dmg: e.atk || 22, color: e.spriteId === 'mob_ash_born_slinger' ? '#f97316' : '#a855f7', life: 1.8, fromEnemy: true });
+              }
+            } else {
+              const desiredRange = (e.radius || 24) + (target.radius || 18) + 22;
+              if (bestDist > desiredRange) {
+                const dashBoost = (e.spriteId === 'mob_rogue_stalker' && bestDist < 240) ? 1.35 : 1.0;
+                e.vx = Math.cos(ang) * spd * dashBoost; e.vy = Math.sin(ang) * spd * dashBoost;
+                this.hooks.moveWithWallSlide(e, e.vx * dt, e.vy * dt);
+              } else {
+                e.vx = 0; e.vy = 0;
+                if (e.cdAtk <= 0) {
+                  e.cdAtk = e.isBoss ? 1.45 : 1.65;
+                  e.telegraph = (e.unparryable || (e.isBoss && Math.random() < 0.35)) ? 'crimson_unparryable' : 'amber_parryable';
+                  e.telegraphTimer = e.isBoss ? 0.56 : 0.48;
+                }
+              }
+              if (e.isBoss && e.cdSpec <= 0) {
+                e.cdSpec = 3.8; e.attackAnim = 1.0;
+                for (let i = 0; i < 8; i++) {
+                  const ba = ang + (Math.PI * 2 / 8) * i;
+                  this.hooks.spawnProjectile({ x: e.x, y: e.y - 18, vx: Math.cos(ba) * 260, vy: Math.sin(ba) * 260, r: 8, dmg: Math.round((e.atk || 30) * 0.8), color: '#dc2626', life: 1.9, fromEnemy: true });
+                }
+              }
+            }
+          } else {
+            e.wasAggro = false;
+            if (!e.isBoss) {
+              e.patrolTimer -= dt;
+              if (e.patrolTimer <= 0) {
+                e.patrolling = !e.patrolling;
+                e.patrolTimer = e.patrolling ? (1.4 + Math.random() * 1.8) : (0.9 + Math.random() * 1.2);
+                const distHome = Math.hypot(e.homeX - e.x, e.homeY - e.y);
+                e.patrolAngle = distHome > 180 ? Math.atan2(e.homeY - e.y, e.homeX - e.x) : Math.random() * Math.PI * 2;
+              }
+              if (e.patrolling) {
+                const pSpd = (e.speed || e.spd || 120) * 0.48;
+                e.vx = Math.cos(e.patrolAngle) * pSpd; e.vy = Math.sin(e.patrolAngle) * pSpd;
+                e.facingLeft = e.vx < 0;
+                this.hooks.moveWithWallSlide(e, e.vx * dt, e.vy * dt);
+              } else { e.vx = 0; e.vy = 0; }
+            } else {
+              const distHome = Math.hypot(e.homeX - e.x, e.homeY - e.y);
+              if (distHome > 18) {
+                const ha = Math.atan2(e.homeY - e.y, e.homeX - e.x);
+                e.vx = Math.cos(ha) * (e.speed || 126) * 0.85;
+                this.hooks.moveWithWallSlide(e, e.vx * dt, Math.sin(ha) * (e.speed || 126) * 0.85 * dt);
+                if (e.hp < e.maxHp && distHome < 90) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.08 * dt);
+              } else { e.vx = 0; e.vy = 0; }
+            }
+          }
+          if (e.isBoss) { e.x = Math.max(5090, Math.min(6820, e.x)); e.y = Math.max(175, Math.min(1625, e.y)); }
+          else { e.x = Math.max(2340, Math.min(4880, e.x)); }
+          e.isMoving = Math.hypot(e.vx, e.vy) > 20;
+          if (e.isMoving) {
+            e.dustTimer -= dt;
+            if (e.dustTimer <= 0) { e.dustTimer = 0.24; this.hooks.spawnDust(e.x, e.y + 6, 'rgba(180, 165, 140, 0.35)'); }
+          }
+        }
+      }
+      updateNPCs(interactables, localPlayer) {
+        if (!localPlayer || !interactables) return null;
+        for (const it of interactables) {
+          if (['npc', 'forge', 'healer', 'tavern', 'lore_npc', 'beggar'].includes(it.type)) {
+            const d = Math.hypot(it.x - localPlayer.x, it.y - localPlayer.y);
+            if (d < 260) it.facingLeft = localPlayer.x < it.x;
+            it.isNearPlayer = d < 130;
+          }
+        }
+        return null;
+      }
+    }
+    const livingWorld = new LivingWorldController({
+      moveWithWallSlide: (ent, dx, dy) => moveSlide(ent, dx, dy),
+      hasLineOfSight: (x1, y1, x2, y2) => hasLineOfSight(x1, y1, x2, y2),
+      damagePlayer: (p, dmg, enemy) => damagePlayer(p, dmg, enemy),
+      spawnProjectile: (proj) => state.projectiles.push(proj),
+      spawnDust: (x, y, color) => spawnParticles(x, y, color, 2, 36, 0.3)
+    });
 
     class GothicRenderer {
       constructor(cvs) {
@@ -2358,12 +2503,15 @@
               this.spriteAtlas.drawAnchored(ctx, 'prop_shrine', it.x, it.y + 8, 108, 128);
             }
           } else if (['npc', 'forge', 'healer', 'tavern', 'lore_npc', 'beggar'].includes(it.type)) {
-            const bob = Math.sin(state.time * 2.2) * 1.4;
             const sId = it.spriteId || (it.type === 'forge' ? 'npc_master_kael' : 'npc_elder_veyra');
-            if (!this.sheetAtlas.drawCharacter(ctx, sId, it.x, it.y, { bob })) {
-              this.spriteAtlas.drawAnchored(ctx, it.type === 'forge' ? 'npc_kael' : 'npc_veyra', it.x, it.y, it.type === 'forge' ? 92 : 76, it.type === 'forge' ? 96 : 92, { bob });
+            if (!this.sheetAtlas.drawAnimatedCharacter(ctx, sId, it.x, it.y, { time: state.time + it.x * 0.01, flipX: !!it.facingLeft })) {
+              this.spriteAtlas.drawAnimatedCharacter(ctx, it.type === 'forge' ? 'npc_kael' : 'npc_veyra', it.x, it.y, it.type === 'forge' ? 92 : 76, it.type === 'forge' ? 96 : 92, { time: state.time + it.x * 0.01, flipX: !!it.facingLeft });
             }
-            ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+            if (it.isNearPlayer) {
+              ctx.strokeStyle = 'rgba(207, 169, 94, 0.75)'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.ellipse(it.x, it.y + 6, 36, 14, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = it.isNearPlayer ? '#f2d99d' : '#ffffff'; ctx.textAlign = 'center';
             ctx.fillText(it.name, it.x, it.y - 92);
           } else if (it.type === 'chest' || it.type === 'easter_mimic') {
             const hop = (it.type === 'easter_mimic' && !it.used) ? Math.abs(Math.sin(state.time * 3.5)) * 4 : 0;
@@ -2456,11 +2604,18 @@
         const left = Math.cos(p.angle) < 0;
         if (p.goldenAura > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 38 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2); ctx.stroke(); }
         if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 30, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.shield > 0 || p.parryTimer > 0) { ctx.strokeStyle = p.parryTimer > 0 ? '#ffffff' : '#cfa95e'; ctx.lineWidth = p.parryTimer > 0 ? 4 : 2.5; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 34, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.swingAnim > 0) { ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22); ctx.beginPath(); ctx.arc(p.x, p.y - 20, 56, p.angle - 1.0, p.angle + 1.0); ctx.stroke(); }
+        if (p.parryTimer > 0) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 34, 0, Math.PI * 2); ctx.stroke(); }
+        else if (p.shield > 0) { ctx.strokeStyle = 'rgba(207, 169, 94, 0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 26, 10, 0, 0, Math.PI * 2); ctx.stroke(); }
+        if (p.swingAnim > 0) {
+          ctx.save(); ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22);
+          ctx.beginPath(); ctx.arc(p.x, p.y - 20, 58, p.angle - 1.1, p.angle + 1.1); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * (p.swingAnim / 0.22);
+          ctx.beginPath(); ctx.arc(p.x, p.y - 20, 62, p.angle - 0.8, p.angle + 0.8); ctx.stroke(); ctx.restore();
+        }
 
-        const bob = moving ? Math.sin(p.anim) * 3 : Math.sin(state.time * 3) * 1.2;
-        const drawn = this.spriteAtlas.drawAnchored(ctx, 'hero_' + p.heroId, p.x, p.y, p.heroId === 'bram' ? 84 : 76, p.heroId === 'bram' ? 96 : 90, { flipX: left, bob });
+        const drawn = this.spriteAtlas.drawAnimatedCharacter(ctx, 'hero_' + p.heroId, p.x, p.y, p.heroId === 'bram' ? 84 : 76, p.heroId === 'bram' ? 96 : 90, {
+          flipX: left, isMoving: moving, attackAnim: p.swingAnim ? p.swingAnim / 0.22 : 0, time: state.time
+        });
         if (!drawn) {
           ctx.fillStyle = h.coat; ctx.fillRect(p.x - 10, p.y - 36, 20, 32);
         }
@@ -2479,9 +2634,22 @@
           ctx.beginPath(); ctx.arc(e.x, e.y - 45, r + 26 + Math.sin(state.time * 12) * 4, 0, Math.PI * 2); ctx.stroke();
         }
         const sId = e.spriteId || (e.isBoss ? 'boss_sylvanus' : 'mob_penitent_guard');
-        if (!this.sheetAtlas.drawCharacter(ctx, sId, e.x, e.y, { flipX: (e.vx || 0) < 0, hitFlash: hit })) {
+        const animOpts = {
+          flipX: e.facingLeft !== undefined ? e.facingLeft : (e.vx || 0) < 0,
+          hitFlash: hit,
+          hitShake: e.hitShake || 0,
+          isMoving: !!e.isMoving,
+          telegraph: e.telegraph,
+          attackAnim: e.attackAnim || 0,
+          time: state.time + (e.homeX || 0) * 0.01
+        };
+        if (!this.sheetAtlas.drawAnimatedCharacter(ctx, sId, e.x, e.y, animOpts)) {
           const key = e.isBoss ? 'boss_sylvanus' : 'enemy_mob';
-          this.spriteAtlas.drawAnchored(ctx, key, e.x, e.y, e.isBoss ? 165 : 74, e.isBoss ? 185 : 88, { flipX: (e.vx || 0) < 0, hitFlash: hit });
+          this.spriteAtlas.drawAnimatedCharacter(ctx, key, e.x, e.y, e.isBoss ? 165 : 74, e.isBoss ? 185 : 88, animOpts);
+        }
+        if (e.alertTimer > 0) {
+          ctx.font = '800 20px Cinzel, serif'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
+          ctx.fillText('!', e.x, e.y - (e.isBoss ? 190 : 102));
         }
         if (state.lockTargetId === e.id) {
           ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2.5;

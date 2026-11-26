@@ -2732,10 +2732,14 @@
         this.platesLoaded = { plateA: false, plateB: false, plateC: false };
         this.tileLibrary = {};
         this.cachedTiles = new Map();
-        this.images = { plateA: new Image(), plateB: null, plateC: null };
+        this.images = { plateA: new Image(), plateB: new Image(), plateC: null };
         this.images.plateA.crossOrigin = 'anonymous';
         this.images.plateA.onload = () => { this.platesLoaded.plateA = true; this.registerPlateATiles(); };
         this.images.plateA.src = '/assets/sheets/map_plate_a.png';
+        this.images.plateB.crossOrigin = 'anonymous';
+        this.images.plateB.onload = () => { this.platesLoaded.plateB = true; this.registerPlateBTiles(); };
+        this.images.plateB.onerror = () => {};
+        this.images.plateB.src = '/assets/sheets/map_plate_b.png';
       }
       registerPlateATiles() {
         const img = this.images.plateA, sx = (img.naturalWidth || 1024) / 860, sy = (img.naturalHeight || 764) / 890;
@@ -2759,6 +2763,27 @@
         reg('secret_crumbling_wall', 302, 760, 200, 110, true); reg('climbable_ladder_wood', 516, 760, 48, 110, true);
         reg('scaffolding_wood_braced', 642, 760, 64, 64, true); reg('stone_steps_heavy', 728, 730, 110, 48, true);
         reg('gothic_shrine_ruin', 855, 730, 48, 110, true);
+      }
+      registerPlateBTiles() {
+        const img = this.images.plateB, sx = (img.naturalWidth || 1024) / 1000, sy = (img.naturalHeight || 764) / 890;
+        const reg = (id, x, y, w, h, transparent = false) => {
+          const rx = Math.max(0, Math.round(x * sx) + 2), ry = Math.max(0, Math.round(y * sy) + 2);
+          const rw = Math.max(8, Math.round(w * sx) - 4), rh = Math.max(8, Math.round(h * sy) - 4);
+          this.tileLibrary[id] = { plate: 'plateB', x: rx, y: ry, w: rw, h: rh };
+          this.cachedTiles.set(id, this._bakeTile(img, rx, ry, rw, rh, transparent));
+        };
+        reg('fractured_basalt', 24, 52, 64, 64, false); reg('basalt_magma_seep', 160, 52, 64, 64, false);
+        reg('volcanic_stone', 228, 52, 64, 64, false); reg('lava_falls', 160, 196, 64, 64, false);
+        reg('obsidian_edge_l', 296, 52, 128, 64, true); reg('obsidian_edge_r', 438, 52, 64, 64, true);
+        reg('volcanic_ledge', 580, 52, 64, 64, true); reg('bg_volcano_peaks', 710, 52, 124, 64, false);
+        reg('frost_stone', 24, 400, 64, 64, false); reg('snow_block', 160, 400, 64, 64, false);
+        reg('citadel_masonry', 296, 400, 128, 64, false); reg('stone_bridge_arch', 296, 544, 128, 64, true);
+        reg('gothic_gatehouse_l', 580, 400, 64, 64, true); reg('gothic_gatehouse_r', 644, 400, 64, 64, true);
+        reg('snowy_scaffolding', 710, 400, 64, 64, true); reg('bg_frozen_fortress', 840, 400, 124, 64, false);
+        reg('rusted_cog', 24, 730, 64, 64, true); reg('rusted_cog_small', 88, 730, 64, 64, true);
+        reg('hanging_chain', 296, 730, 32, 64, true); reg('crushed_ice_hazard', 438, 730, 64, 64, true);
+        reg('cavern_icicles', 506, 730, 64, 64, true); reg('ice_ladder', 580, 730, 48, 110, true);
+        reg('heavy_iron_gate', 710, 730, 128, 110, true); reg('frozen_arch_ruin', 852, 730, 124, 110, true);
       }
       _bakeTile(img, sx, sy, sw, sh, removeBg) {
         const off = document.createElement('canvas'); off.width = sw; off.height = sh;
@@ -2912,12 +2937,32 @@
         };
         const rt = realmThemes[state.realmId] || realmThemes.verdant_reach;
 
-        // Horizon gothic backdrop along northern perimeter (culled to camera)
-        if (this.envSlicer.sheetLoaded && camY < 180) {
+        // Horizon gothic backdrop along northern perimeter (culled to camera, supports Plate A/B parallax)
+        if (camY < 180) {
           const startBX = Math.max(0, Math.floor(camX / 240) * 240);
+          const plateBg = (state.realmId === 'cinderfall_wastes' || state.realmId === 'crimson_badlands') ? 'bg_volcano_peaks'
+            : (state.realmId === 'frostpeak_citadel' ? 'bg_frozen_fortress' : 'bg_dark_cathedral');
           for (let bx = startBX; bx < Math.min(state.realm.width, camX + viewW + 240); bx += 240) {
-            this.envSlicer.drawBlock(ctx, rt.bg, bx, 0, 240, 128);
+            if (!this.mapLoader.renderMapTile(ctx, plateBg, bx, 0, 240, 128) && this.envSlicer.sheetLoaded) {
+              this.envSlicer.drawBlock(ctx, rt.bg, bx, 0, 240, 128);
+            }
           }
+        }
+
+        // Animated Plate B Hazards (spinning rusted cogs, swaying chains & icicles)
+        const hazardSpecs = (state.realmId === 'clockwork_gearhart' || state.realmId === 'cinderfall_wastes')
+          ? [{ id: 'rusted_cog', x: 2650, y: 740, spin: 1.3 }, { id: 'rusted_cog_small', x: 3960, y: 1080, spin: -1.8 }]
+          : (state.realmId === 'frostpeak_citadel' || state.realmId === 'sunken_sanctum')
+            ? [{ id: 'cavern_icicles', x: 2780, y: 145, sway: 0.4 }, { id: 'hanging_chain', x: 3550, y: 145, sway: 0.9 }]
+            : [];
+        for (const hz of hazardSpecs) {
+          if (hz.x < camX - 120 || hz.x > camX + viewW + 120) continue;
+          ctx.save();
+          ctx.translate(hz.x, hz.y);
+          if (hz.spin) ctx.rotate(state.time * hz.spin);
+          else if (hz.sway) ctx.rotate(Math.sin(state.time * 2.2) * 0.08 * hz.sway);
+          this.mapLoader.renderMapTile(ctx, hz.id, -32, -32, 64, 64);
+          ctx.restore();
         }
 
         for (const wl of state.realm.walls) {
@@ -2931,7 +2976,11 @@
           } else if (!wl.breakable && (this.mapLoader.platesLoaded.plateA || this.envSlicer.sheetLoaded)) {
             const wallPalette = (state.realmId === 'verdant_reach' || state.realmId === 'whispering_canopy')
               ? ['brick_brown', 'mossy_stone_wall', 'brick_gray_decay', 'arch_window_medium']
-              : [rt.wall, 'cracked_obsidian_wall', rt.wall, 'brick_gray_decay'];
+              : (state.realmId === 'cinderfall_wastes' || state.realmId === 'crimson_badlands') && this.mapLoader.platesLoaded.plateB
+                ? ['fractured_basalt', 'basalt_magma_seep', 'volcanic_stone', 'cracked_obsidian_wall']
+                : (state.realmId === 'frostpeak_citadel' && this.mapLoader.platesLoaded.plateB)
+                  ? ['frost_stone', 'snow_block', 'citadel_masonry', 'gothic_gatehouse_l']
+                  : [rt.wall, 'cracked_obsidian_wall', rt.wall, 'brick_gray_decay'];
             const tileW = Math.min(wl.w, 128), tileH = Math.min(wl.h + 24, 128);
             for (let tx = wl.x; tx < wl.x + wl.w; tx += tileW) {
               const segW = Math.min(tileW, wl.x + wl.w - tx);

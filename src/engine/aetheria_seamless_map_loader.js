@@ -8,14 +8,23 @@ export class AetheriaSeamlessMapLoader {
     this.platesLoaded = { plateA: false, plateB: false, plateC: false };
     this.tileLibrary = {};
     this.cachedTiles = new Map();
-    this.images = { plateA: new Image(), plateB: null, plateC: null };
+    this.images = { plateA: new Image(), plateB: new Image(), plateC: null };
     this.images.plateA.crossOrigin = 'anonymous';
     this.images.plateA.onload = () => {
       this.platesLoaded.plateA = true;
       this.registerPlateATiles();
-      console.log('✦ Aetheria map plates parsed, textured & ready.');
+      console.log('✦ Aetheria map plate A parsed, textured & ready.');
     };
     this.images.plateA.src = '/assets/sheets/map_plate_a.png';
+
+    this.images.plateB.crossOrigin = 'anonymous';
+    this.images.plateB.onload = () => {
+      this.platesLoaded.plateB = true;
+      this.registerPlateBTiles();
+      console.log('✦ Aetheria map plate B parsed, textured & ready.');
+    };
+    this.images.plateB.onerror = () => { /* Plate B optional until uploaded */ };
+    this.images.plateB.src = '/assets/sheets/map_plate_b.png';
   }
 
   registerPlateATiles() {
@@ -62,6 +71,50 @@ export class AetheriaSeamlessMapLoader {
     reg('scaffolding_wood_braced', 642, 760, 64, 64, true);
     reg('stone_steps_heavy', 728, 730, 110, 48, true);
     reg('gothic_shrine_ruin', 855, 730, 48, 110, true);
+  }
+
+  registerPlateBTiles() {
+    const img = this.images.plateB;
+    const sx = (img.naturalWidth || 1024) / 1000;
+    const sy = (img.naturalHeight || 764) / 890;
+    const reg = (id, x, y, w, h, transparent = false) => {
+      const rx = Math.max(0, Math.round(x * sx) + 2);
+      const ry = Math.max(0, Math.round(y * sy) + 2);
+      const rw = Math.max(8, Math.round(w * sx) - 4);
+      const rh = Math.max(8, Math.round(h * sy) - 4);
+      this.addTile(id, 'plateB', rx, ry, rw, rh);
+      this.cachedTiles.set(id, this._bakeTile(img, rx, ry, rw, rh, transparent));
+    };
+
+    // WASTELANDS & NATURAL BOUNDARIES (REALMS 4-6)
+    reg('fractured_basalt', 24, 52, 64, 64, false);
+    reg('basalt_magma_seep', 160, 52, 64, 64, false);
+    reg('volcanic_stone', 228, 52, 64, 64, false);
+    reg('lava_falls', 160, 196, 64, 64, false);
+    reg('obsidian_edge_l', 296, 52, 128, 64, true);
+    reg('obsidian_edge_r', 438, 52, 64, 64, true);
+    reg('volcanic_ledge', 580, 52, 64, 64, true);
+    reg('bg_volcano_peaks', 710, 52, 124, 64, false);
+
+    // CITADELS & FORTRESSES (REALMS 4-6)
+    reg('frost_stone', 24, 400, 64, 64, false);
+    reg('snow_block', 160, 400, 64, 64, false);
+    reg('citadel_masonry', 296, 400, 128, 64, false);
+    reg('stone_bridge_arch', 296, 544, 128, 64, true);
+    reg('gothic_gatehouse_l', 580, 400, 64, 64, true);
+    reg('gothic_gatehouse_r', 644, 400, 64, 64, true);
+    reg('snowy_scaffolding', 710, 400, 64, 64, true);
+    reg('bg_frozen_fortress', 840, 400, 124, 64, false);
+
+    // NATURAL ELEMENTS & INDUSTRIAL DECOR
+    reg('rusted_cog', 24, 730, 64, 64, true);
+    reg('rusted_cog_small', 88, 730, 64, 64, true);
+    reg('hanging_chain', 296, 730, 32, 64, true);
+    reg('crushed_ice_hazard', 438, 730, 64, 64, true);
+    reg('cavern_icicles', 506, 730, 64, 64, true);
+    reg('ice_ladder', 580, 730, 48, 110, true);
+    reg('heavy_iron_gate', 710, 730, 128, 110, true);
+    reg('frozen_arch_ruin', 852, 730, 124, 110, true);
   }
 
   _bakeTile(img, sx, sy, sw, sh, removeBg) {

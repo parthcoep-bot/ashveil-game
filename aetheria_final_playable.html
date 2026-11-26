@@ -2654,6 +2654,46 @@
     const heroAnimator = new OptimizedHeroAnimator({ staticImageUrl: '/assets/sheets/heroes_3x2.png', useVideo: false });
     heroAnimator.init();
 
+    class GothicEnvironmentSlicer {
+      constructor() {
+        this.sheetLoaded = false;
+        this.sheetImage = new Image();
+        this.sheetImage.crossOrigin = 'anonymous';
+        this.sheetImage.src = '/assets/sheets/environment_sections.png';
+        this.tiles = {};
+        this.sheetImage.onload = () => {
+          this.preprocessEnvironmentTiles();
+          this.sheetLoaded = true;
+        };
+        this.tileSize = 64;
+      }
+      preprocessEnvironmentTiles() {
+        const sx = (this.sheetImage.naturalWidth || 1024) / 820, sy = (this.sheetImage.naturalHeight || 768) / 760;
+        const reg = (id, x, y, w, h) => { this.tiles[id] = { x: Math.round(x * sx), y: Math.round(y * sy), w: Math.round(w * sx), h: Math.round(h * sy) }; };
+        reg('verdant_ground_flat', 0, 140, 128, 64); reg('verdant_ground_slope_r', 128, 140, 64, 64);
+        reg('verdant_wall_brick', 0, 0, 128, 128); reg('verdant_pillar', 280, 0, 48, 144);
+        reg('verdant_root_platform', 500, 100, 96, 96); reg('verdant_background_forest', 596, 0, 110, 80);
+        reg('verdant_staircase', 356, 145, 64, 64);
+        reg('cinder_lava_rock', 128, 256, 64, 64); reg('cinder_magma_pit', 192, 256, 64, 64);
+        reg('cinder_wall_dark', 0, 256, 128, 128); reg('sanctum_ruin_arch', 390, 395, 64, 64);
+        reg('sanctum_underground_cavern', 420, 470, 96, 64); reg('sanctum_scaffold_wooden', 360, 290, 48, 64);
+        reg('frost_ice_flat', 0, 580, 64, 64); reg('frost_snow_ledge', 128, 680, 64, 64);
+        reg('frost_metal_gate', 128, 600, 64, 64); reg('spire_golden_trim', 420, 580, 80, 80);
+        reg('spire_interior_arch', 530, 580, 110, 120); reg('spire_background_celestial', 710, 580, 110, 120);
+        reg('spire_runic_barrier', 655, 690, 48, 64);
+      }
+      drawBlock(ctx, id, x, y, targetWidth, targetHeight, flipX = false) {
+        if (!this.sheetLoaded || !this.tiles[id]) return false;
+        const tile = this.tiles[id];
+        ctx.save();
+        if (flipX) { ctx.translate(x + targetWidth, y); ctx.scale(-1, 1); x = 0; y = 0; }
+        ctx.drawImage(this.sheetImage, tile.x, tile.y, tile.w, tile.h, x, y, targetWidth, targetHeight);
+        ctx.restore();
+        return true;
+      }
+    }
+    window.GothicEnvironmentSlicer = GothicEnvironmentSlicer;
+
     class GothicRenderer {
       constructor(cvs) {
         this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
@@ -2661,6 +2701,7 @@
         this.spriteAtlas = new GothicSpriteAtlas();
         this.sheetAtlas = new AetheriaSheetAtlas();
         this.sheetAtlas.loadAll();
+        this.envSlicer = new GothicEnvironmentSlicer();
         this.chunkCache = new Map(); this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -2754,12 +2795,15 @@
           }
         }
 
+        const realmWallMap = { cinderfall: 'cinder_wall_dark', blight_hollow: 'cinder_wall_dark', frostpeak: 'frost_ice_flat', aether_spire: 'spire_interior_arch', sunken_sanctum: 'sanctum_ruin_arch' };
+        const realmWallTile = realmWallMap[state.realmId] || 'verdant_wall_brick';
         for (const wl of state.realm.walls) {
           if (wl.breakable && wl.hp <= 0) continue;
           if (wl.x + wl.w < camX - 160 || wl.x > camX + viewW + 160 || wl.y + wl.h < camY - 160 || wl.y > camY + viewH + 160) continue;
           ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
           const tileId = wl.breakable ? 'wall_breakable' : 'wall_stone_block';
-          if (!this.sheetAtlas.drawMapTile(ctx, tileId, wl.x, wl.y - 24, wl.w, wl.h + 24)) {
+          const drewEnv = !wl.breakable && this.envSlicer.drawBlock(ctx, realmWallTile, wl.x, wl.y - 24, wl.w, wl.h + 24);
+          if (!drewEnv && !this.sheetAtlas.drawMapTile(ctx, tileId, wl.x, wl.y - 24, wl.w, wl.h + 24)) {
             ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
             ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
             ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
@@ -2770,9 +2814,11 @@
           }
         }
 
+        const realmGateTile = state.realmId === 'aether_spire' ? 'spire_runic_barrier' : (state.realmId === 'frostpeak' ? 'frost_metal_gate' : null);
         for (const g of state.realm.gates) {
           if (g.open) continue;
-          if (!this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
+          const drewEnvGate = realmGateTile && this.envSlicer.drawBlock(ctx, realmGateTile, g.x, g.y - 16, g.w, g.h + 16);
+          if (!drewEnvGate && !this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
             ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
             ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
             for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }

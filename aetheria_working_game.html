@@ -2030,12 +2030,85 @@
     }
 
     /* =========================================================================
-       11. 2.5D GOTHIC RENDERER (Virtual Viewport Clamp + Bounded Chunks + Fog)
+       11. ILLUSTRATED 2D GOTHIC SPRITE ATLAS & 2.5D RENDERER
        ========================================================================= */
+    const SVG_SPRITES = {
+      hero_kaelen: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112"><defs><linearGradient id="kCoat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e2d4d"/><stop offset="100%" stop-color="#0d1324"/></linearGradient><linearGradient id="kBlade" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0ffff"/><stop offset="50%" stop-color="#00f0ff"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><path d="M36 48 L16 94 L28 90 L34 98 L48 88 L62 98 L72 90 L58 48 Z" fill="#0d1324" stroke="#070606" stroke-width="2.5"/><path d="M32 62 L6 78 L12 83 L36 68 Z" fill="url(#kBlade)" stroke="#082f49" stroke-width="1.5"/><path d="M38 78 L34 104 L43 104 L46 80 Z" fill="#1e293b" stroke="#070606" stroke-width="2"/><path d="M52 78 L55 104 L64 104 L59 78 Z" fill="#1e293b" stroke="#070606" stroke-width="2"/><rect x="33" y="96" width="11" height="9" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/><rect x="54" y="96" width="11" height="9" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/><path d="M35 44 L61 44 L65 82 L53 78 L48 84 L43 78 L31 82 Z" fill="url(#kCoat)" stroke="#070606" stroke-width="2.5"/><path d="M40 46 L56 46 L54 68 L48 73 L42 68 Z" fill="#475569" stroke="#070606" stroke-width="2"/><path d="M48 47 L48 71" stroke="#00f0ff" stroke-width="2.5"/><path d="M29 44 Q38 36 44 45 L33 53 Z" fill="#64748b" stroke="#070606" stroke-width="2"/><path d="M67 44 Q58 36 52 45 L63 53 Z" fill="#64748b" stroke="#070606" stroke-width="2"/><path d="M39 38 L48 46 L57 38 L55 48 L41 48 Z" fill="#1e293b" stroke="#00f0ff" stroke-width="1.2"/><ellipse cx="48" cy="31" rx="10" ry="11" fill="#edd8c7" stroke="#070606" stroke-width="2"/><rect x="44" y="30" width="3.5" height="2.5" fill="#00f0ff"/><rect x="51" y="30" width="3.5" height="2.5" fill="#00f0ff"/><path d="M36 31 L32 20 L40 22 L42 12 L49 18 L57 11 L57 21 L65 19 L60 31 Q54 24 48 26 Q42 24 36 31 Z" fill="#0f172a" stroke="#070606" stroke-width="2"/><path d="M61 58 L92 32 L86 28 L57 53 Z" fill="url(#kBlade)" stroke="#082f49" stroke-width="1.5"/><circle cx="59" cy="56" r="4" fill="#cbd5e1" stroke="#070606" stroke-width="1.5"/></svg>`,
+      hero_sylphie: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112"><path d="M34 48 L22 86 L42 82 L54 82 L70 86 L58 48 Z" fill="#14532d" stroke="#070606" stroke-width="2.2"/><path d="M40 78 L38 103 L45 103 L47 78 Z" fill="#452c1e" stroke="#070606" stroke-width="2"/><path d="M51 78 L53 103 L60 103 L57 78 Z" fill="#452c1e" stroke="#070606" stroke-width="2"/><path d="M37 45 L59 45 L64 80 L48 84 L32 80 Z" fill="#22704a" stroke="#070606" stroke-width="2.2"/><path d="M42 46 L54 46 L52 72 L44 72 Z" fill="#ecfdf5" stroke="#cfa95e" stroke-width="1.5"/><ellipse cx="48" cy="31" rx="9.5" ry="10.5" fill="#f3dfd0" stroke="#070606" stroke-width="2"/><path d="M36 33 Q34 15 48 15 Q62 15 60 33 L65 44 L58 38 Q52 24 48 25 Q42 24 38 38 L31 44 Z" fill="#e6c886" stroke="#070606" stroke-width="2"/><circle cx="45" cy="31" r="1.6" fill="#065f46"/><circle cx="52" cy="31" r="1.6" fill="#065f46"/><path d="M66 26 Q86 55 66 84" fill="none" stroke="#cfa95e" stroke-width="4" stroke-linecap="round"/><line x1="66" y1="27" x2="66" y2="83" stroke="#e2e8f0" stroke-width="1.4"/><line x1="56" y1="55" x2="86" y2="55" stroke="#67e8f9" stroke-width="2.5"/></svg>`,
+      hero_bram: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 116"><path d="M34 80 L30 108 L45 108 L47 80 Z" fill="#5c381c" stroke="#070606" stroke-width="2.5"/><path d="M55 80 L57 108 L72 108 L68 80 Z" fill="#5c381c" stroke="#070606" stroke-width="2.5"/><path d="M28 42 L74 42 L70 84 L32 84 Z" fill="#784824" stroke="#070606" stroke-width="2.5"/><path d="M38 46 L64 46 L60 76 L42 76 Z" fill="#9c6234" stroke="#cfa95e" stroke-width="2"/><ellipse cx="26" cy="48" rx="13" ry="10" fill="#8c5427" stroke="#070606" stroke-width="2.5"/><ellipse cx="76" cy="48" rx="13" ry="10" fill="#8c5427" stroke="#070606" stroke-width="2.5"/><path d="M39 22 Q51 12 63 22 L62 40 L40 40 Z" fill="#8c5427" stroke="#070606" stroke-width="2.5"/><rect x="44" y="29" width="14" height="4" fill="#14110f"/><rect x="49" y="14" width="4" height="24" fill="#cfa95e"/><path d="M62 36 L88 44 L88 90 L75 104 L62 90 Z" fill="#472c18" stroke="#cfa95e" stroke-width="3.5"/><path d="M75 44 L75 94 M65 66 L85 66" stroke="#cfa95e" stroke-width="2.5"/></svg>`,
+      hero_vespera: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112"><path d="M34 44 L22 104 L74 104 L62 44 Z" fill="#3b155e" stroke="#070606" stroke-width="2.5"/><path d="M42 46 L54 46 L60 102 L36 102 Z" fill="#1e1b4b" stroke="#cfa95e" stroke-width="1.8"/><path d="M33 42 Q32 14 48 12 Q64 14 63 42 L56 46 L40 46 Z" fill="#4c1d75" stroke="#070606" stroke-width="2.5"/><ellipse cx="48" cy="32" rx="8.5" ry="9" fill="#efe2d8"/><circle cx="45" cy="32" r="1.8" fill="#a855f7"/><circle cx="51" cy="32" r="1.8" fill="#a855f7"/><circle cx="20" cy="40" r="10" fill="none" stroke="#f2d99d" stroke-width="2"/><circle cx="20" cy="40" r="4" fill="#f2d99d"/><path d="M68 50 L80 46 L90 50 L80 60 Z" fill="#f4ebd4" stroke="#cfa95e" stroke-width="2"/></svg>`,
+      hero_tinker: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112"><rect x="38" y="80" width="8" height="22" fill="#3b2f26" stroke="#070606" stroke-width="2"/><rect x="50" y="80" width="8" height="22" fill="#3b2f26" stroke="#070606" stroke-width="2"/><path d="M34 46 L62 46 L64 84 L32 84 Z" fill="#8f3d14" stroke="#070606" stroke-width="2.2"/><line x1="36" y1="48" x2="60" y2="80" stroke="#cfa95e" stroke-width="4"/><ellipse cx="48" cy="32" rx="10" ry="10.5" fill="#ead0bc" stroke="#070606" stroke-width="2"/><path d="M36 28 Q48 12 60 28 Z" fill="#7c2d12" stroke="#070606" stroke-width="2"/><circle cx="43" cy="24" r="4.5" fill="#38bdf8" stroke="#cfa95e" stroke-width="2"/><circle cx="53" cy="24" r="4.5" fill="#38bdf8" stroke="#cfa95e" stroke-width="2"/><circle cx="16" cy="38" r="6" fill="#475569" stroke="#84cc16" stroke-width="2"/><circle cx="80" cy="44" r="6" fill="#475569" stroke="#84cc16" stroke-width="2"/></svg>`,
+      hero_nyx: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112"><path d="M40 42 Q16 36 8 54 Q20 50 32 54 L46 48 Z" fill="#b91c1c" stroke="#070606" stroke-width="2"/><path d="M39 76 L32 104 L41 104 L46 78 Z" fill="#111115" stroke="#070606" stroke-width="2"/><path d="M51 76 L58 104 L67 104 L58 78 Z" fill="#111115" stroke="#070606" stroke-width="2"/><path d="M37 44 L59 44 L57 78 L39 78 Z" fill="#18181b" stroke="#070606" stroke-width="2.2"/><path d="M38 42 L58 42 L56 49 L40 49 Z" fill="#dc2626"/><ellipse cx="48" cy="30" rx="9.5" ry="10.5" fill="#ebd8cc" stroke="#070606" stroke-width="2"/><rect x="39" y="31" width="18" height="9" rx="3" fill="#18181b"/><path d="M37 29 Q48 12 60 29 Z" fill="#09090b" stroke="#070606" stroke-width="2"/><rect x="43" y="28" width="3" height="2" fill="#facc15"/><rect x="50" y="28" width="3" height="2" fill="#ef4444"/><path d="M62 56 L86 44 L78 62 Z" fill="#cbd5e1" stroke="#dc2626" stroke-width="1.8"/><path d="M34 58 L12 72 L22 54 Z" fill="#cbd5e1" stroke="#dc2626" stroke-width="1.8"/></svg>`,
+      npc_veyra: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 116"><path d="M32 42 L20 108 L76 108 L64 42 Z" fill="#1d3b28" stroke="#070606" stroke-width="2.5"/><path d="M40 44 L56 44 L60 106 L36 106 Z" fill="#13291b" stroke="#cfa95e" stroke-width="2.2"/><path d="M26 48 Q48 34 70 48 L64 62 Q48 54 32 62 Z" fill="#2c593c" stroke="#cfa95e" stroke-width="1.8"/><ellipse cx="48" cy="28" rx="10" ry="11" fill="#e8d4c0" stroke="#070606" stroke-width="2"/><path d="M38 22 Q48 12 58 22" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/><path d="M39 32 Q48 56 57 32 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/><circle cx="44.5" cy="27" r="1.5" fill="#1e293b"/><circle cx="51.5" cy="27" r="1.5" fill="#1e293b"/><path d="M74 20 L70 108" stroke="#5c3a1e" stroke-width="5" stroke-linecap="round"/><path d="M74 24 Q84 14 82 28 Z" fill="#4ade80" stroke="#14532d" stroke-width="1.2"/><circle cx="74" cy="20" r="5" fill="#f2d99d" opacity="0.85"/></svg>`,
+      npc_kael: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 116"><rect x="34" y="88" width="14" height="20" fill="#29201a" stroke="#070606" stroke-width="2.5"/><rect x="54" y="88" width="14" height="20" fill="#29201a" stroke="#070606" stroke-width="2.5"/><path d="M28 46 L74 46 L72 94 L30 94 Z" fill="#5c2c18" stroke="#070606" stroke-width="2.5"/><path d="M36 46 L66 46 L64 88 L38 88 Z" fill="#3d1e12" stroke="#cfa95e" stroke-width="1.8"/><rect x="68" y="48" width="13" height="28" rx="4" fill="#64748b" stroke="#070606" stroke-width="2"/><ellipse cx="51" cy="30" rx="12" ry="12" fill="#e6bfa6" stroke="#070606" stroke-width="2"/><path d="M38 33 Q51 64 64 33 L60 52 L51 58 L42 52 Z" fill="#b43c14" stroke="#070606" stroke-width="2"/><rect x="45" y="27" width="3" height="2.5" fill="#1e1b18"/><rect x="54" y="27" width="3" height="2.5" fill="#1e1b18"/><line x1="22" y1="68" x2="84" y2="62" stroke="#573a24" stroke-width="5"/><rect x="10" y="54" width="22" height="24" rx="2" fill="#475569" stroke="#cfa95e" stroke-width="2"/><path d="M84 92 L108 92 L104 102 L108 108 L86 108 L90 102 Z" fill="#334155" stroke="#070606" stroke-width="2"/><ellipse cx="96" cy="91" rx="8" ry="2.5" fill="#f97316"/></svg>`,
+      prop_shrine: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 144"><rect x="14" y="122" width="92" height="14" fill="#2c2520" stroke="#070606" stroke-width="2.5"/><rect x="24" y="110" width="72" height="14" fill="#3b322b" stroke="#070606" stroke-width="2.5"/><path d="M26 112 L26 50 Q26 16 60 8 Q94 16 94 50 L94 112 Z" fill="#26201c" stroke="#070606" stroke-width="3"/><path d="M36 112 L36 54 Q36 28 60 20 Q84 28 84 54 L84 112 Z" fill="#120e0c" stroke="#cfa95e" stroke-width="2"/><path d="M46 68 L74 68 L74 112 L60 102 L46 112 Z" fill="#7c1818" stroke="#cfa95e" stroke-width="1.8"/><rect x="30" y="76" width="60" height="14" fill="#473c33" stroke="#cfa95e" stroke-width="2"/><rect x="34" y="62" width="6" height="14" fill="#f4ebd4" stroke="#070606" stroke-width="1.5"/><ellipse cx="37" cy="57" rx="3.5" ry="6" fill="#facc15"/><rect x="80" y="62" width="6" height="14" fill="#f4ebd4" stroke="#070606" stroke-width="1.5"/><ellipse cx="83" cy="57" rx="3.5" ry="6" fill="#facc15"/><circle cx="60" cy="48" r="16" fill="#cfa95e" opacity="0.22"/><path d="M60 28 L69 48 L60 62 L51 48 Z" fill="#fff3cf" stroke="#cfa95e" stroke-width="2"/></svg>`,
+      prop_lantern: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96"><rect x="24" y="84" width="16" height="8" fill="#29221c" stroke="#070606" stroke-width="2"/><path d="M32 84 L32 22 Q32 10 46 14 L48 22" fill="none" stroke="#1c1917" stroke-width="5" stroke-linecap="round"/><path d="M42 22 L54 22 L52 38 L44 38 Z" fill="#facc15" stroke="#1c1917" stroke-width="2.2"/><path d="M40 22 L48 14 L56 22 Z" fill="#1c1917"/><circle cx="48" cy="30" r="14" fill="#f59e0b" opacity="0.28"/></svg>`,
+      prop_chest: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64"><rect x="8" y="24" width="56" height="32" rx="3" fill="#5c3618" stroke="#070606" stroke-width="2.5"/><path d="M8 26 Q36 12 64 26 Z" fill="#784824" stroke="#070606" stroke-width="2.5"/><rect x="8" y="24" width="56" height="6" fill="#cfa95e" stroke="#070606" stroke-width="1.5"/><rect x="18" y="18" width="6" height="38" fill="#cfa95e" stroke="#070606" stroke-width="1.2"/><rect x="48" y="18" width="6" height="38" fill="#cfa95e" stroke="#070606" stroke-width="1.2"/><rect x="31" y="26" width="10" height="12" rx="2" fill="#f2d99d" stroke="#070606" stroke-width="1.8"/></svg>`,
+      enemy_mob: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 104"><path d="M26 44 L18 96 L70 96 L62 44 Z" fill="#2b1b20" stroke="#070606" stroke-width="2.5"/><path d="M36 46 L52 46 L54 94 L34 94 Z" fill="#170f12" stroke="#7c1818" stroke-width="1.8"/><path d="M30 44 L44 6 L58 44 Z" fill="#3a2329" stroke="#070606" stroke-width="2.5"/><rect x="38" y="32" width="4" height="3" fill="#ef4444"/><rect x="46" y="32" width="4" height="3" fill="#ef4444"/><path d="M58 58 L84 26 L78 22 L54 52 Z" fill="#94a3b8" stroke="#070606" stroke-width="2"/></svg>`,
+      boss_sylvanus: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180"><path d="M62 44 L22 10 M42 28 L46 6 M34 22 L12 24" stroke="#9333ea" stroke-width="6" stroke-linecap="round"/><path d="M98 44 L138 10 M118 28 L114 6 M126 22 L148 24" stroke="#9333ea" stroke-width="6" stroke-linecap="round"/><rect x="44" y="122" width="24" height="50" fill="#2d2930" stroke="#070606" stroke-width="3"/><rect x="92" y="122" width="24" height="50" fill="#2d2930" stroke="#070606" stroke-width="3"/><path d="M32 54 L128 54 L112 130 L48 130 Z" fill="#423c47" stroke="#070606" stroke-width="3.5"/><path d="M32 58 L12 126 L30 132 L44 74 Z" fill="#37323b" stroke="#070606" stroke-width="3"/><path d="M128 58 L148 126 L130 132 L116 74 Z" fill="#37323b" stroke="#070606" stroke-width="3"/><path d="M38 66 Q80 96 122 66 M44 106 Q80 82 116 106" fill="none" stroke="#a855f7" stroke-width="4.5"/><path d="M80 68 L94 90 L80 112 L66 90 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="3"/><path d="M60 36 L100 36 L94 64 L66 64 Z" fill="#524b57" stroke="#070606" stroke-width="3"/><rect x="68" y="46" width="7" height="5" fill="#facc15"/><rect x="85" y="46" width="7" height="5" fill="#facc15"/></svg>`
+    };
+
+    class GothicSpriteAtlas {
+      constructor() {
+        this.images = new Map();
+        for (const [key, svg] of Object.entries(SVG_SPRITES)) {
+          const img = new Image();
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+          this.images.set(key, img);
+          const custom = new Image();
+          custom.onload = () => this.images.set(key, custom);
+          custom.src = `/assets/sprites/${key}.webp`;
+        }
+      }
+      get(key) {
+        const img = this.images.get(key);
+        return (img && img.complete && img.naturalWidth > 0) ? img : null;
+      }
+      drawAnchored(ctx, key, x, y, drawW, drawH, { flipX = false, bob = 0, hitFlash = false, shadowScale = 1 } = {}) {
+        const img = this.get(key);
+        if (!img) return false;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 6, drawW * 0.34 * shadowScale, drawW * 0.13 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(x, y + bob);
+        if (flipX) ctx.scale(-1, 1);
+        if (hitFlash) ctx.filter = 'brightness(3.2) contrast(1.4)';
+        ctx.drawImage(img, -drawW / 2, -drawH + 10, drawW, drawH);
+        ctx.restore();
+        return true;
+      }
+    }
+
+    function drawTexturedCobbleRoad(ctx, pts, width, style = 'cobblestone') {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'miter';
+      ctx.strokeStyle = '#14100d';
+      ctx.lineWidth = width + 18;
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+      ctx.strokeStyle = style === 'mossy' ? '#263024' : '#352e27';
+      ctx.lineWidth = width;
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+      ctx.strokeStyle = 'rgba(12, 9, 7, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([28, 12]);
+      for (const offset of [-width * 0.28, 0, width * 0.28]) {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + offset) : ctx.moveTo(x, y + offset)));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     class GothicRenderer {
       constructor(cvs) {
         this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
         this.lightCvs = document.createElement('canvas'); this.lightCtx = this.lightCvs.getContext('2d');
+        this.spriteAtlas = new GothicSpriteAtlas();
         this.chunkCache = new Map(); this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -2118,18 +2191,13 @@
 
         const lanterns = [];
         for (const rd of state.realm.roads) {
-          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-          ctx.strokeStyle = '#14100d'; ctx.lineWidth = rd.w + 16;
-          ctx.beginPath(); rd.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-          ctx.strokeStyle = rd.style === 'mossy' ? '#2c362a' : '#3d352d'; ctx.lineWidth = rd.w;
-          ctx.beginPath(); rd.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+          drawTexturedCobbleRoad(ctx, rd.pts, rd.w, rd.style);
           for (let i = 0; i < rd.pts.length - 1; i++) {
             const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], steps = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 360));
             for (let s = 1; s < steps; s++) {
               const t = s / steps, lx = x1 + (x2 - x1) * t, ly = y1 + (y2 - y1) * t - rd.w * 0.62;
-              lanterns.push({ x: lx, y: ly });
-              ctx.fillStyle = '#29221c'; ctx.fillRect(lx - 4, ly - 24, 8, 26);
-              ctx.fillStyle = '#f2d99d'; ctx.fillRect(lx - 4, ly - 32, 8, 9);
+              lanterns.push({ x: lx, y: ly - 24 });
+              this.spriteAtlas.drawAnchored(ctx, 'prop_lantern', lx, ly + 8, 46, 68);
             }
           }
         }
@@ -2155,19 +2223,17 @@
 
         for (const it of state.realm.interactables) {
           if (it.type === 'shrine') {
-            lanterns.push({ x: it.x, y: it.y });
-            ctx.fillStyle = '#2d251e'; ctx.fillRect(it.x - 16, it.y - 34, 32, 36);
-            ctx.strokeStyle = '#cfa95e'; ctx.strokeRect(it.x - 16, it.y - 34, 32, 36);
-            ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(it.x, it.y - 44 + Math.sin(state.time * 4) * 3, 7, 0, Math.PI * 2); ctx.fill();
+            lanterns.push({ x: it.x, y: it.y - 24 });
+            this.spriteAtlas.drawAnchored(ctx, 'prop_shrine', it.x, it.y + 8, 108, 128);
           } else if (it.type === 'npc' || it.type === 'forge') {
-            ctx.fillStyle = it.type === 'forge' ? '#6b2814' : '#2d1c3d'; ctx.fillRect(it.x - 11, it.y - 28, 22, 30);
-            ctx.fillStyle = '#e8d5c4'; ctx.fillRect(it.x - 6, it.y - 40, 12, 12);
+            const key = it.type === 'forge' ? 'npc_kael' : 'npc_veyra';
+            const bob = it.type === 'forge' ? Math.sin(state.time * 2.5) * 1.2 : Math.sin(state.time * 2) * 1.5;
+            this.spriteAtlas.drawAnchored(ctx, key, it.x, it.y, it.type === 'forge' ? 92 : 76, it.type === 'forge' ? 96 : 92, { bob });
             ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-            ctx.fillText(it.name, it.x, it.y - 48);
+            ctx.fillText(it.name, it.x, it.y - 86);
           } else if (it.type === 'chest' || it.type === 'easter_mimic') {
             const hop = (it.type === 'easter_mimic' && !it.used) ? Math.abs(Math.sin(state.time * 3.5)) * 4 : 0;
-            ctx.fillStyle = (it.opened || it.used) ? '#26201b' : '#7d5324'; ctx.fillRect(it.x - 18, it.y - 12 - hop, 36, 22);
-            ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 2; ctx.strokeRect(it.x - 18, it.y - 12 - hop, 36, 22);
+            this.spriteAtlas.drawAnchored(ctx, 'prop_chest', it.x, it.y - hop + 6, 58, 52);
           } else if (it.type === 'easter_bonfire') {
             lanterns.push({ x: it.x, y: it.y });
             ctx.fillStyle = '#3b3532'; ctx.beginPath(); ctx.ellipse(it.x, it.y + 4, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
@@ -2251,62 +2317,43 @@
       }
       drawHero(ctx, p) {
         const h = HEROES[p.heroId] || HEROES.kaelen, moving = Math.hypot(p.vx || 0, p.vy || 0) > 8;
-        const stride = moving ? Math.sin(p.anim) * 6 : 0, left = Math.cos(p.angle) < 0;
-        ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 14, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
-        if (p.goldenAura > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 36 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 8, 28, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.shield > 0 || p.parryTimer > 0) { ctx.strokeStyle = p.parryTimer > 0 ? '#ffffff' : '#cfa95e'; ctx.lineWidth = p.parryTimer > 0 ? 4 : 2.5; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 30, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.swingAnim > 0) { ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22); ctx.beginPath(); ctx.arc(p.x, p.y - 14, 54, p.angle - 1.0, p.angle + 1.0); ctx.stroke(); }
+        const left = Math.cos(p.angle) < 0;
+        if (p.goldenAura > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 38 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2); ctx.stroke(); }
+        if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 30, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
+        if (p.shield > 0 || p.parryTimer > 0) { ctx.strokeStyle = p.parryTimer > 0 ? '#ffffff' : '#cfa95e'; ctx.lineWidth = p.parryTimer > 0 ? 4 : 2.5; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 34, 0, Math.PI * 2); ctx.stroke(); }
+        if (p.swingAnim > 0) { ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22); ctx.beginPath(); ctx.arc(p.x, p.y - 20, 56, p.angle - 1.0, p.angle + 1.0); ctx.stroke(); }
 
-        ctx.save(); ctx.translate(p.x, p.y + Math.sin(state.time * 3.5) * 1.4);
-        if (left) ctx.scale(-1, 1); if (p.heroId === 'bram') ctx.scale(1.16, 1.16);
-        ctx.fillStyle = p.heroId === 'nyx' ? '#991b1b' : h.coat;
-        ctx.beginPath(); ctx.moveTo(-7, -28); ctx.lineTo(-17 - Math.sin(state.time * 7) * 3, 5); ctx.lineTo(-4, 6); ctx.lineTo(4, -26); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#1c1917'; ctx.fillRect(-7 + stride * 0.5, -8, 5, 16); ctx.fillRect(2 - stride * 0.5, -8, 5, 16);
-        ctx.fillStyle = h.coat; ctx.fillRect(-9, -28, 18, 22);
-        ctx.fillStyle = h.armor; ctx.fillRect(-7, -26, 14, 11);
-        ctx.fillStyle = h.trim; ctx.fillRect(-2, -26, 4, 18);
-        ctx.fillStyle = '#ead8c8'; ctx.fillRect(-5.5, -40, 11, 11);
-        ctx.fillStyle = h.hair; ctx.fillRect(-7, -45, 14, 7);
-        ctx.strokeStyle = h.trim; ctx.lineWidth = 3;
-        if (p.heroId === 'bram') { ctx.fillStyle = '#5c3419'; ctx.fillRect(7, -30, 13, 32); ctx.strokeRect(7, -30, 13, 32); }
-        else { ctx.beginPath(); ctx.moveTo(8, -18); ctx.lineTo(28, -28); ctx.stroke(); }
-        ctx.restore();
+        const bob = moving ? Math.sin(p.anim) * 3 : Math.sin(state.time * 3) * 1.2;
+        const drawn = this.spriteAtlas.drawAnchored(ctx, 'hero_' + p.heroId, p.x, p.y, p.heroId === 'bram' ? 84 : 76, p.heroId === 'bram' ? 96 : 90, { flipX: left, bob });
+        if (!drawn) {
+          ctx.fillStyle = h.coat; ctx.fillRect(p.x - 10, p.y - 36, 20, 32);
+        }
 
         ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-        ctx.fillText(p.name, p.x, p.y - 54);
+        ctx.fillText(p.name, p.x, p.y - 84);
       }
       drawEnemy(ctx, e) {
         const r = e.radius, hit = e.hitFlash > 0, me = state.players[state.localId];
-        ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + r * 0.6, r * 1.1, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
         if (e.telegraph) {
           ctx.strokeStyle = e.telegraph === 'amber_parryable' ? '#facc15' : '#ef4444'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.3, r + 14 + Math.sin(state.time * 24) * 3, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.6, r + 20 + Math.sin(state.time * 24) * 3, 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.save(); ctx.translate(e.x, e.y);
-        if (e.isBoss) {
-          ctx.fillStyle = hit ? '#fff' : '#3a343b'; ctx.fillRect(-r * 0.65, -r * 1.1, r * 1.3, r * 1.1);
-          ctx.fillRect(-r * 0.34, -r * 1.55, r * 0.68, r * 0.45);
-          ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(-r * 0.25, -r * 1.55); ctx.lineTo(-r * 0.9, -r * 2.15);
-          ctx.moveTo(r * 0.25, -r * 1.55); ctx.lineTo(r * 0.9, -r * 2.15); ctx.stroke();
-          ctx.fillStyle = '#facc15'; ctx.fillRect(-10, -r * 1.38, 6, 4); ctx.fillRect(4, -r * 1.38, 6, 4);
-        } else {
-          ctx.fillStyle = hit ? '#fff' : '#2a2024'; ctx.fillRect(-10, -26, 20, 28);
-          ctx.beginPath(); ctx.moveTo(-9, -26); ctx.lineTo(0, -42); ctx.lineTo(9, -26); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#cf2a2a'; ctx.fillRect(-4, -31, 3, 3); ctx.fillRect(1, -31, 3, 3);
+        if (e.phase2) {
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(e.x, e.y - 45, r + 26 + Math.sin(state.time * 12) * 4, 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.restore();
+        const key = e.isBoss ? 'boss_sylvanus' : 'enemy_mob';
+        this.spriteAtlas.drawAnchored(ctx, key, e.x, e.y, e.isBoss ? 165 : 74, e.isBoss ? 185 : 88, { flipX: (e.vx || 0) < 0, hitFlash: hit });
         if (state.lockTargetId === e.id) {
           ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.4, r + 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(e.x, e.y - r * 0.6, r + 24, 0, Math.PI * 2); ctx.stroke();
           ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#f2d99d'; ctx.textAlign = 'center';
           const dist = me ? Math.round(Math.hypot(e.x - me.x, e.y - me.y)) : 0;
-          ctx.fillText(`${e.name.toUpperCase()} (${dist}px)`, e.x, e.y - r * 1.8);
+          ctx.fillText(`${e.name.toUpperCase()} (${dist}px)`, e.x, e.y - (e.isBoss ? 175 : 96));
         }
         if (!e.isBoss) {
-          ctx.fillStyle = '#080605'; ctx.fillRect(e.x - 24, e.y - 49, 48, 7);
-          ctx.fillStyle = '#dc2626'; ctx.fillRect(e.x - 23, e.y - 48, 46 * Math.max(0, e.hp / e.maxHp), 5);
+          ctx.fillStyle = '#080605'; ctx.fillRect(e.x - 24, e.y - 84, 48, 7);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(e.x - 23, e.y - 83, 46 * Math.max(0, e.hp / e.maxHp), 5);
         }
       }
       renderLighting(camX, camY, pal, lanterns, viewW, viewH) {

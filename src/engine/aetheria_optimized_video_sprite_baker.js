@@ -1,10 +1,10 @@
 export const HERO_GRID_3X2 = {
-  hero_kaelen:  { x0: 0.02, y0: 0.06, x1: 0.34, y1: 0.45, drawW: 110, drawH: 112 },
-  hero_sylphie: { x0: 0.35, y0: 0.06, x1: 0.66, y1: 0.45, drawW: 108, drawH: 112 },
-  hero_bram:    { x0: 0.67, y0: 0.06, x1: 0.98, y1: 0.45, drawW: 122, drawH: 120 },
-  hero_vespera: { x0: 0.02, y0: 0.56, x1: 0.34, y1: 0.93, drawW: 106, drawH: 112 },
-  hero_tinker:  { x0: 0.35, y0: 0.56, x1: 0.66, y1: 0.93, drawW: 106, drawH: 110 },
-  hero_nyx:     { x0: 0.67, y0: 0.56, x1: 0.98, y1: 0.93, drawW: 108, drawH: 112 }
+  hero_kaelen:  { x0: 0.035, y0: 0.075, x1: 0.335, y1: 0.445, drawW: 112, drawH: 114 },
+  hero_sylphie: { x0: 0.365, y0: 0.075, x1: 0.655, y1: 0.445, drawW: 110, drawH: 114 },
+  hero_bram:    { x0: 0.680, y0: 0.075, x1: 0.965, y1: 0.445, drawW: 124, drawH: 122 },
+  hero_vespera: { x0: 0.035, y0: 0.565, x1: 0.335, y1: 0.925, drawW: 108, drawH: 114 },
+  hero_tinker:  { x0: 0.365, y0: 0.565, x1: 0.655, y1: 0.925, drawW: 108, drawH: 112 },
+  hero_nyx:     { x0: 0.680, y0: 0.565, x1: 0.965, y1: 0.925, drawW: 110, drawH: 114 }
 };
 
 export class OptimizedHeroAnimator {
@@ -37,8 +37,8 @@ export class OptimizedHeroAnimator {
       });
       const W = img.naturalWidth, H = img.naturalHeight;
       for (const [heroId, box] of Object.entries(HERO_GRID_3X2)) {
-        const frame = this.sliceAndCleanCell(img, W, H, box);
-        this.cache.set(heroId, { frames: [frame], drawW: box.drawW, drawH: box.drawH, isAnimated: false });
+        const res = this.sliceAndCleanCell(img, W, H, box);
+        this.cache.set(heroId, { frames: [res.canvas], drawW: box.drawW, drawH: box.drawH, isAnimated: false });
       }
       return true;
     } catch (e) {
@@ -67,22 +67,24 @@ export class OptimizedHeroAnimator {
       if (W < 64 || H < 64) throw new Error('Invalid video dimensions');
       const baked = {};
       for (const heroId of Object.keys(HERO_GRID_3X2)) baked[heroId] = [];
-      const usableDur = Math.max(0.4, duration - 0.08);
+      const startSec = Math.min(0.15, duration * 0.05);
+      const endSec = Math.max(startSec + 0.3, duration - 0.15);
       for (let f = 0; f < this.frameCount; f++) {
-        const targetTime = (usableDur * f) / Math.max(1, this.frameCount - 1);
+        const targetTime = startSec + ((endSec - startSec) * f) / Math.max(1, this.frameCount - 1);
         await this.seekVideo(video, targetTime);
         for (const [heroId, box] of Object.entries(HERO_GRID_3X2)) {
-          const cleanCanvas = this.sliceAndCleanCell(video, W, H, box);
+          const res = this.sliceAndCleanCell(video, W, H, box);
+          if (!res || res.coverage < 0.08) continue;
           const gpuFrame = (typeof createImageBitmap === 'function')
-            ? await createImageBitmap(cleanCanvas)
-            : cleanCanvas;
+            ? await createImageBitmap(res.canvas)
+            : res.canvas;
           baked[heroId].push(gpuFrame);
         }
         if (typeof onProgress === 'function') onProgress(Math.round(((f + 1) / this.frameCount) * 100));
         await new Promise((r) => setTimeout(r, 0));
       }
       for (const [heroId, box] of Object.entries(HERO_GRID_3X2)) {
-        if (baked[heroId].length > 0) {
+        if (baked[heroId].length >= 3) {
           this.cache.set(heroId, { frames: baked[heroId], drawW: box.drawW, drawH: box.drawH, isAnimated: true });
         }
       }
@@ -112,12 +114,27 @@ export class OptimizedHeroAnimator {
     const ctx = off.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
     const imgData = ctx.getImageData(0, 0, dw, dh), d = imgData.data;
-    const corners = [0, (dw - 1) * 4, ((dh - 1) * dw) * 4, ((dh - 1) * dw + (dw - 1)) * 4];
+    const samples = [
+      (Math.floor(dw * 0.25)) * 4,
+      (Math.floor(dw * 0.75)) * 4,
+      ((dh - 1) * dw + Math.floor(dw * 0.25)) * 4,
+      ((dh - 1) * dw + Math.floor(dw * 0.75)) * 4,
+      (Math.floor(dh * 0.25) * dw) * 4,
+      (Math.floor(dh * 0.75) * dw) * 4,
+      (Math.floor(dh * 0.25) * dw + (dw - 1)) * 4,
+      (Math.floor(dh * 0.75) * dw + (dw - 1)) * 4
+    ];
     let bgR = 0, bgG = 0, bgB = 0;
-    for (const c of corners) { bgR += d[c]; bgG += d[c + 1]; bgB += d[c + 2]; }
-    bgR /= 4; bgG /= 4; bgB /= 4;
-    const threshold = 104;
-    const isBg = (i) => Math.abs(d[i] - bgR) + Math.abs(d[i + 1] - bgG) + Math.abs(d[i + 2] - bgB) < threshold;
+    for (const s of samples) { bgR += d[s]; bgG += d[s + 1]; bgB += d[s + 2]; }
+    bgR /= samples.length; bgG /= samples.length; bgB /= samples.length;
+    const maxDistSq = 40 * 40;
+    const isBg = (i) => {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (luma < 56) return false;
+      const dr = r - bgR, dg = g - bgG, db = b - bgB;
+      return (dr * dr + dg * dg + db * db) < maxDistSq;
+    };
     const visited = new Uint8Array(dw * dh), queue = new Int32Array(dw * dh);
     let head = 0, tail = 0;
     const push = (x, y) => { const p = y * dw + x; if (visited[p] || !isBg(p * 4)) return; visited[p] = 1; queue[tail++] = p; };
@@ -129,17 +146,10 @@ export class OptimizedHeroAnimator {
       if (x > 0) push(x - 1, y); if (x < dw - 1) push(x + 1, y);
       if (y > 0) push(x, y - 1); if (y < dh - 1) push(x, y + 1);
     }
-    for (let y = 1; y < dh - 1; y++) {
-      for (let x = 1; x < dw - 1; x++) {
-        const idx = (y * dw + x) * 4;
-        if (d[idx + 3] > 0) {
-          const adjClear = d[idx - 1] === 0 || d[idx + 7] === 0 || d[idx - dw * 4 + 3] === 0 || d[idx + dw * 4 + 3] === 0;
-          if (adjClear && isBg(idx)) d[idx + 3] = 90;
-        }
-      }
-    }
+    let opaqueCount = 0;
+    for (let i = 3; i < d.length; i += 4) { if (d[i] > 20) opaqueCount++; }
     ctx.putImageData(imgData, 0, 0);
-    return off;
+    return { canvas: off, coverage: opaqueCount / (dw * dh) };
   }
 
   has(heroId) {

@@ -2553,6 +2553,7 @@
           }
           p.mp = Math.min(p.maxMp, p.mp + 11 * dt);
           p.stamina = Math.min(p.maxStamina, p.stamina + 30 * dt);
+          heroRig.update(p, dt, state.time, (x, y, col) => spawnParticles(x, y, col, 2, 36, 0.3));
 
           if (p.heroId === 'tinker' && p.cdDrone <= 0) {
             const ne = findNearestEnemy(p.x, p.y, 330);
@@ -3756,6 +3757,230 @@
     const dungeonMgr = new DungeonManager();
     window.registerCustomDungeonDesign = (id, cfg) => dungeonMgr.registerCustomDungeonDesign(id, cfg);
 
+    const COHESIVE_REALM_STYLES = {
+      verdant_reach: { name: 'Verdant Reach', groundBase: '#182118', stoneLight: '#243022', stoneDark: '#141c14', mortar: '#0b100b', moss: '#2e4529', puddle: 'rgba(28, 46, 44, 0.45)', wallTop: '#333b32', wallFace: '#1e241e', wallTrim: '#4b5748', roadBase: '#332c25', roadStone: '#40382f', roadCurb: '#14110e', ambient: 'rgba(6, 10, 8, 0.36)' },
+      whispering_canopy: { name: 'Whispering Canopy', groundBase: '#121121', stoneLight: '#1c1a30', stoneDark: '#0e0d1a', mortar: '#07060f', moss: '#2f244f', puddle: 'rgba(42, 32, 74, 0.48)', wallTop: '#2a2640', wallFace: '#171426', wallTrim: '#483f6e', roadBase: '#231e33', roadStone: '#2e2742', roadCurb: '#0d0a17', ambient: 'rgba(7, 5, 18, 0.48)' },
+      cinderfall_wastes: { name: 'Cinderfall Wastes', groundBase: '#1c110e', stoneLight: '#291914', stoneDark: '#140c09', mortar: '#0a0504', moss: '#6e2810', puddle: 'rgba(215, 72, 22, 0.32)', wallTop: '#3b241d', wallFace: '#21130f', wallTrim: '#5c3629', roadBase: '#2b1e19', roadStone: '#382721', roadCurb: '#120a08', ambient: 'rgba(14, 5, 3, 0.40)' },
+      sunken_sanctum: { name: 'Sunken Sanctum', groundBase: '#0e1b22', stoneLight: '#162933', stoneDark: '#0a141a', mortar: '#050b0e', moss: '#214852', puddle: 'rgba(45, 128, 152, 0.38)', wallTop: '#243c47', wallFace: '#132229', wallTrim: '#3b5d6b', roadBase: '#1c2c33', roadStone: '#253942', roadCurb: '#081014', ambient: 'rgba(4, 12, 18, 0.44)' },
+      frostpeak_citadel: { name: 'Frostpeak Citadel', groundBase: '#151f2b', stoneLight: '#202e3e', stoneDark: '#101821', mortar: '#080c12', moss: '#4e6880', puddle: 'rgba(140, 195, 235, 0.32)', wallTop: '#36485c', wallFace: '#1d2936', wallTrim: '#637d99', roadBase: '#273340', roadStone: '#324152', roadCurb: '#0d141c', ambient: 'rgba(7, 13, 22, 0.38)' },
+      clockwork_gearhart: { name: 'Clockwork Gearhart', groundBase: '#1f1810', stoneLight: '#2e2418', stoneDark: '#16110b', mortar: '#0b0805', moss: '#694e26', puddle: 'rgba(185, 135, 55, 0.24)', wallTop: '#453523', wallFace: '#261d13', wallTrim: '#785c38', roadBase: '#33281c', roadStone: '#403223', roadCurb: '#140f0a', ambient: 'rgba(14, 9, 5, 0.40)' },
+      aether_spire: { name: 'The Aether Spire', groundBase: '#15101f', stoneLight: '#211930', stoneDark: '#0f0b17', mortar: '#07050b', moss: '#5c4b2c', puddle: 'rgba(215, 180, 95, 0.22)', wallTop: '#382c4d', wallFace: '#1e172b', wallTrim: '#cfa95e', roadBase: '#281f38', roadStone: '#342847', roadCurb: '#0e0a14', ambient: 'rgba(8, 5, 16, 0.34)' }
+    };
+    class CohesiveGothicWorldRenderer {
+      constructor() { this.chunkSize = 512; this.chunkCache = new Map(); this.maxChunks = 24; }
+      clearCache() { this.chunkCache.clear(); }
+      hash(x, y, seed = 1337) {
+        let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+        n = (n ^ (n >>> 13)) * 1274126177;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      }
+      getGroundChunk(realmId, cx, cy) {
+        const key = `${realmId}_${cx}_${cy}`;
+        if (this.chunkCache.has(key)) return this.chunkCache.get(key);
+        const pal = COHESIVE_REALM_STYLES[realmId] || COHESIVE_REALM_STYLES.verdant_reach;
+        const off = document.createElement('canvas'); off.width = this.chunkSize; off.height = this.chunkSize;
+        const g = off.getContext('2d');
+        g.fillStyle = pal.mortar; g.fillRect(0, 0, this.chunkSize, this.chunkSize);
+        const tileH = 64, rows = this.chunkSize / tileH;
+        for (let r = 0; r < rows; r++) {
+          const worldRow = cy * rows + r, stagger = (worldRow & 1) ? 32 : 0, py = r * tileH;
+          for (let c = -1; c <= this.chunkSize / 64; c++) {
+            const worldCol = cx * 8 + c, h1 = this.hash(worldCol, worldRow, 11), h2 = this.hash(worldCol, worldRow, 29), h3 = this.hash(worldCol, worldRow, 53);
+            const px = c * 64 + stagger, w = 62, h = 62;
+            g.fillStyle = h1 > 0.55 ? pal.stoneLight : (h1 < 0.25 ? pal.stoneDark : pal.groundBase);
+            g.fillRect(px + 1, py + 1, w, h);
+            g.fillStyle = 'rgba(255, 248, 232, 0.045)'; g.fillRect(px + 1, py + 1, w, 2); g.fillRect(px + 1, py + 1, 2, h);
+            g.fillStyle = 'rgba(0, 0, 0, 0.34)'; g.fillRect(px + 1, py + h - 1, w, 2); g.fillRect(px + w - 1, py + 1, 2, h);
+            g.fillStyle = 'rgba(0, 0, 0, 0.16)';
+            for (let s = 0; s < 3; s++) { g.fillRect(px + 6 + this.hash(worldCol * 7 + s, worldRow, 71) * 48, py + 6 + this.hash(worldCol, worldRow * 7 + s, 97) * 48, 3, 2); }
+            if (h2 < 0.22) {
+              g.strokeStyle = pal.mortar; g.lineWidth = 1.2; g.beginPath();
+              g.moveTo(px + 10 + h1 * 18, py + 4); g.lineTo(px + 22 + h3 * 22, py + 31); g.lineTo(px + 14 + h2 * 30, py + 58); g.stroke();
+            }
+            if (h3 > 0.78) { g.fillStyle = pal.moss; g.globalAlpha = 0.42; g.fillRect(px + 2, py + 2, 16 + h1 * 18, 4); g.fillRect(px + 2, py + 2, 4, 12 + h2 * 14); g.globalAlpha = 1; }
+            if (h2 > 0.93) { g.fillStyle = pal.puddle; g.beginPath(); g.ellipse(px + 32, py + 34, 18, 9, 0.2, 0, Math.PI * 2); g.fill(); }
+          }
+        }
+        if (this.chunkCache.size >= this.maxChunks) this.chunkCache.delete(this.chunkCache.keys().next().value);
+        this.chunkCache.set(key, off); return off;
+      }
+      drawWalls(ctx, walls, realmId, camX, camY, viewW, viewH) {
+        const pal = COHESIVE_REALM_STYLES[realmId] || COHESIVE_REALM_STYLES.verdant_reach, wallLift = 28;
+        for (const wl of walls) {
+          if (wl.breakable && wl.hp <= 0) continue;
+          if (wl.x + wl.w < camX - 60 || wl.x > camX + viewW + 60 || wl.y + wl.h < camY - 60 || wl.y > camY + viewH + 60) continue;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.52)'; ctx.fillRect(wl.x + 10, wl.y + 12, wl.w, wl.h);
+          ctx.fillStyle = wl.breakable ? '#36261d' : pal.wallFace; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)'; ctx.lineWidth = 1.5;
+          for (let by = wl.y + 16; by < wl.y + wl.h; by += 18) { ctx.beginPath(); ctx.moveTo(wl.x, by); ctx.lineTo(wl.x + wl.w, by); ctx.stroke(); }
+          ctx.fillStyle = wl.breakable ? '#4f3829' : pal.wallTop; ctx.fillRect(wl.x, wl.y - wallLift, wl.w, wl.h);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = 1.5;
+          for (let bx = wl.x + 48; bx < wl.x + wl.w; bx += 48) { ctx.beginPath(); ctx.moveTo(bx, wl.y - wallLift); ctx.lineTo(bx, wl.y - wallLift + wl.h); ctx.stroke(); }
+          ctx.fillStyle = 'rgba(255, 245, 225, 0.08)'; ctx.fillRect(wl.x, wl.y - wallLift, wl.w, 3);
+          ctx.strokeStyle = '#070605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - wallLift, wl.w, wl.h);
+          if (wl.breakable) {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.beginPath();
+            ctx.moveTo(wl.x + wl.w * 0.28, wl.y - wallLift + 8); ctx.lineTo(wl.x + wl.w * 0.52, wl.y - wallLift + wl.h * 0.48); ctx.lineTo(wl.x + wl.w * 0.38, wl.y - wallLift + wl.h * 0.92); ctx.stroke();
+          }
+        }
+      }
+      drawRoadsAndLanterns(ctx, roads, realmId, time) {
+        const pal = COHESIVE_REALM_STYLES[realmId] || COHESIVE_REALM_STYLES.verdant_reach, lanterns = [];
+        for (const rd of roads) {
+          if (!rd.pts || rd.pts.length < 2) continue;
+          ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+          ctx.strokeStyle = pal.roadCurb; ctx.lineWidth = rd.w + 18;
+          ctx.beginPath(); rd.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+          ctx.strokeStyle = pal.roadBase; ctx.lineWidth = rd.w;
+          ctx.beginPath(); rd.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)'; ctx.lineWidth = 2; ctx.setLineDash([26, 14]);
+          ctx.beginPath(); rd.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+          ctx.setLineDash([]); ctx.restore();
+          for (let i = 0; i < rd.pts.length - 1; i++) {
+            const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], len = Math.hypot(x2 - x1, y2 - y1), count = Math.max(1, Math.floor(len / 420));
+            for (let s = 1; s < count; s++) {
+              const t = s / count, lx = x1 + (x2 - x1) * t, ly = y1 + (y2 - y1) * t - rd.w * 0.56;
+              lanterns.push({ x: lx, y: ly });
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; ctx.beginPath(); ctx.ellipse(lx, ly + 4, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#1c1815'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(lx, ly + 2); ctx.lineTo(lx, ly - 32); ctx.quadraticCurveTo(lx, ly - 40, lx + 10, ly - 36); ctx.stroke();
+              const flick = 0.85 + Math.sin(time * 9 + lx) * 0.15;
+              ctx.fillStyle = `rgba(250, 204, 105, ${flick})`; ctx.fillRect(lx + 6, ly - 34, 7, 10);
+            }
+          }
+        }
+        return lanterns;
+      }
+    }
+    const HERO_RIG_SPECS = {
+      kaelen:  { coat: '#16213b', armor: '#64748b', cape: '#1c2b4d', accent: '#00f0ff', hair: '#0f172a', skin: '#e8d4c2', scale: 1.0,  weapon: 'twin_cyan' },
+      sylphie: { coat: '#1b4732', armor: '#d6e3d8', cape: '#133826', accent: '#cfa95e', hair: '#e6c886', skin: '#f0dfd0', scale: 0.96, weapon: 'bow' },
+      bram:    { coat: '#3d2415', armor: '#804c26', cape: '#521b14', accent: '#cfa95e', hair: '#2e1d12', skin: '#d8b498', scale: 1.15, weapon: 'shield_sword' },
+      vespera: { coat: '#3a155e', armor: '#1e1b4b', cape: '#2a0f45', accent: '#f2d99d', hair: '#a78bfa', skin: '#efe2d8', scale: 0.98, weapon: 'grimoire' },
+      tinker:  { coat: '#8a3a14', armor: '#473d35', cape: '#57240d', accent: '#84cc16', hair: '#7c2d12', skin: '#ead0bc', scale: 0.94, weapon: 'crossbow' },
+      nyx:     { coat: '#121216', armor: '#202028', cape: '#991b1b', accent: '#ef4444', hair: '#09090b', skin: '#ebd8cc', scale: 0.96, weapon: 'twin_kunai' }
+    };
+    class ArticulatedHeroRig {
+      constructor() { this.rigStates = new Map(); }
+      getState(p) {
+        const id = p.id || 'local';
+        if (!this.rigStates.has(id)) {
+          const nodes = []; for (let i = 0; i < 5; i++) nodes.push({ x: p.x, y: p.y - 28 + i * 7 });
+          this.rigStates.set(id, { walkCycle: 0, capeNodes: nodes, dustTimer: 0 });
+        }
+        return this.rigStates.get(id);
+      }
+      update(p, dt, time, spawnDustFn = null) {
+        const st = this.getState(p), speed = Math.hypot(p.vx || 0, p.vy || 0), isMoving = speed > 12;
+        if (isMoving) {
+          st.walkCycle += dt * Math.min(18, 7 + speed * 0.032);
+          st.dustTimer -= dt;
+          if (st.dustTimer <= 0 && typeof spawnDustFn === 'function') { st.dustTimer = 0.18; spawnDustFn(p.x, p.y + 8, 'rgba(185, 175, 155, 0.35)'); }
+        } else st.walkCycle *= Math.pow(0.08, dt);
+        const facingDir = Math.cos(p.angle || 0) < 0 ? -1 : 1, anchorX = p.x - facingDir * 4, anchorY = p.y - 34, nodes = st.capeNodes;
+        nodes[0].x = anchorX; nodes[0].y = anchorY;
+        const windX = -facingDir * (isMoving ? 28 : 8) + Math.sin(time * 4.5 + p.x * 0.01) * 10, gravityY = 38, segLen = 7.5;
+        for (let i = 1; i < nodes.length; i++) {
+          if (Math.hypot(nodes[i].x - anchorX, nodes[i].y - anchorY) > 120) { nodes[i].x = anchorX - facingDir * i * 4; nodes[i].y = anchorY + i * segLen; }
+          nodes[i].x += (windX - (p.vx || 0) * 0.14) * dt; nodes[i].y += gravityY * dt;
+          const prev = nodes[i - 1], dx = nodes[i].x - prev.x, dy = nodes[i].y - prev.y, d = Math.hypot(dx, dy) || 1;
+          nodes[i].x = prev.x + (dx / d) * segLen; nodes[i].y = prev.y + (dy / d) * segLen;
+        }
+      }
+      draw(ctx, p, time) {
+        if (!p || p.dead) return;
+        const heroId = (p.heroId || 'kaelen').toLowerCase(), sp = HERO_RIG_SPECS[heroId] || HERO_RIG_SPECS.kaelen, st = this.getState(p);
+        const speed = Math.hypot(p.vx || 0, p.vy || 0), isMoving = speed > 12, dir = Math.cos(p.angle || 0) < 0 ? -1 : 1, cycle = st.walkCycle;
+        const strideA = isMoving ? Math.sin(cycle) : 0, strideB = isMoving ? Math.sin(cycle + Math.PI) : 0;
+        const liftA = isMoving ? Math.max(0, -Math.cos(cycle)) * 6 : 0, liftB = isMoving ? Math.max(0, -Math.cos(cycle + Math.PI)) * 6 : 0;
+        const bodyBob = isMoving ? Math.abs(Math.sin(cycle)) * -3.5 : Math.sin(time * 3.0) * 1.2, bodyLean = isMoving ? 0.11 : 0;
+        const swing = p.swingAnim || 0, swingProg = swing > 0 ? (1 - swing / 0.22) : 0;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.56)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 8, 18 * sp.scale, 7 * sp.scale, 0, 0, Math.PI * 2); ctx.fill();
+        if (p.parryTimer > 0 || p.shield > 0) {
+          ctx.strokeStyle = p.parryTimer > 0 ? '#ffffff' : 'rgba(207, 169, 94, 0.7)'; ctx.lineWidth = p.parryTimer > 0 ? 3.5 : 2;
+          ctx.beginPath(); ctx.arc(p.x, p.y - 24, 30, 0, Math.PI * 2); ctx.stroke();
+        }
+        const nodes = st.capeNodes;
+        ctx.save(); ctx.fillStyle = sp.cape; ctx.strokeStyle = '#070605'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(nodes[0].x - 5, nodes[0].y);
+        for (let i = 1; i < nodes.length; i++) ctx.lineTo(nodes[i].x - (5 + i * 2.2), nodes[i].y);
+        for (let i = nodes.length - 1; i >= 1; i--) ctx.lineTo(nodes[i].x + (5 + i * 2.2), nodes[i].y);
+        ctx.lineTo(nodes[0].x + 5, nodes[0].y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(p.x, p.y + bodyBob); ctx.scale(dir * sp.scale, sp.scale);
+        this.drawLeg(ctx, -3, -16, strideB * 10, liftB, '#11141c', '#090a0f');
+        this.drawBackWeapon(ctx, sp, strideA, swingProg, time);
+        this.drawLeg(ctx, 3, -16, strideA * 10, liftA, '#1e2433', '#0f121a');
+        ctx.save(); ctx.translate(0, -16); ctx.rotate(bodyLean + (swing > 0 ? Math.sin(swingProg * Math.PI) * 0.22 : 0));
+        ctx.fillStyle = sp.coat; ctx.strokeStyle = '#070605'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-9, -24); ctx.lineTo(9, -24); ctx.lineTo(11, 2); ctx.lineTo(-11, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = sp.armor; ctx.fillRect(-7, -22, 14, 13); ctx.fillStyle = sp.accent; ctx.fillRect(-1.5, -22, 3, 20);
+        ctx.fillStyle = sp.armor; ctx.beginPath(); ctx.ellipse(-6, -22, 6, 4.5, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = sp.skin; ctx.beginPath(); ctx.ellipse(1, -33, 6.8, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = sp.accent; ctx.fillRect(3.5, -34, 2.8, 2);
+        ctx.fillStyle = sp.hair;
+        if (heroId === 'vespera') {
+          ctx.fillStyle = '#3a155e'; ctx.beginPath(); ctx.moveTo(-7, -26); ctx.lineTo(-7, -42); ctx.lineTo(8, -42); ctx.lineTo(7, -29); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (heroId === 'bram') {
+          ctx.fillStyle = '#804c26'; ctx.fillRect(-7, -42, 15, 9); ctx.strokeRect(-7, -42, 15, 9); ctx.fillStyle = '#cfa95e'; ctx.fillRect(-1, -44, 4, 11);
+        } else {
+          ctx.beginPath(); ctx.moveTo(-7, -33); ctx.lineTo(-9, -41); ctx.lineTo(-1, -43); ctx.lineTo(6, -42); ctx.lineTo(9, -36); ctx.lineTo(5, -35); ctx.closePath(); ctx.fill(); ctx.stroke();
+          if (heroId === 'nyx') { ctx.fillStyle = '#18181b'; ctx.fillRect(-4, -31, 11, 4.5); }
+        }
+        this.drawFrontWeapon(ctx, sp, strideB, swing, swingProg, time);
+        ctx.restore(); ctx.restore();
+        if (swing > 0) {
+          const alpha = Math.min(1, swing / 0.22);
+          ctx.save(); ctx.translate(p.x, p.y - 24); ctx.lineCap = 'round';
+          ctx.strokeStyle = sp.accent; ctx.globalAlpha = alpha * 0.85; ctx.lineWidth = 12 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 56, p.angle - 1.05, p.angle + 1.05); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 60, p.angle - 0.85, p.angle + 0.95); ctx.stroke(); ctx.restore();
+        }
+        ctx.font = '700 12px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText(p.name || 'Hero', p.x, p.y - 64 * sp.scale);
+      }
+      drawLeg(ctx, hipX, hipY, stepX, liftY, thighCol, bootCol) {
+        const kneeX = hipX + stepX * 0.55 + 2, kneeY = hipY + 9 - liftY * 0.4, footX = hipX + stepX, footY = hipY + 18 - liftY;
+        ctx.lineCap = 'round'; ctx.strokeStyle = '#070605'; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, footY); ctx.stroke();
+        ctx.strokeStyle = thighCol; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, kneeY); ctx.stroke();
+        ctx.strokeStyle = bootCol; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(kneeX, kneeY); ctx.lineTo(footX, footY); ctx.stroke();
+        ctx.fillStyle = bootCol; ctx.fillRect(footX - 2, footY - 2, 7, 4);
+      }
+      drawBackWeapon(ctx, sp, stride, swingProg, time) {
+        ctx.save(); ctx.translate(-8, -32); ctx.rotate(-0.4 + stride * 0.25);
+        if (sp.weapon === 'twin_cyan') { ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-22, 16); ctx.stroke(); }
+        else if (sp.weapon === 'twin_kunai') { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-16, 12); ctx.stroke(); }
+        else if (sp.weapon === 'crossbow') { ctx.fillStyle = '#84cc16'; ctx.beginPath(); ctx.arc(-14, -12 + Math.sin(time * 4) * 4, 4.5, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      drawFrontWeapon(ctx, sp, stride, swing, swingProg, time) {
+        ctx.save(); ctx.translate(6, -16);
+        const armRot = swing > 0 ? (-1.2 + swingProg * 2.5) : (0.15 + stride * 0.25);
+        ctx.rotate(armRot);
+        ctx.strokeStyle = sp.coat; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(10, 4); ctx.stroke();
+        if (sp.weapon === 'twin_cyan') {
+          ctx.fillStyle = '#cfa95e'; ctx.fillRect(9, -1, 3, 10);
+          ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(12, 4); ctx.lineTo(44, -6); ctx.stroke();
+          ctx.strokeStyle = '#e0ffff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(13, 4); ctx.lineTo(42, -5); ctx.stroke();
+        } else if (sp.weapon === 'shield_sword') {
+          ctx.fillStyle = '#472c18'; ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(6, -16); ctx.lineTo(18, -12); ctx.lineTo(18, 16); ctx.lineTo(12, 22); ctx.lineTo(6, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (sp.weapon === 'bow') {
+          ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(10, 2, 16, -1.1, 1.1); ctx.stroke();
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(18, -12); ctx.lineTo(18, 16); ctx.stroke();
+        } else if (sp.weapon === 'grimoire') {
+          ctx.fillStyle = '#f4ebd4'; ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 1.8;
+          ctx.fillRect(14, -4 + Math.sin(time * 5) * 3, 10, 12); ctx.strokeRect(14, -4 + Math.sin(time * 5) * 3, 10, 12);
+        } else if (sp.weapon === 'crossbow') {
+          ctx.fillStyle = '#78350f'; ctx.fillRect(8, 1, 16, 4);
+          ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(20, -8); ctx.lineTo(20, 12); ctx.stroke();
+        } else if (sp.weapon === 'twin_kunai') {
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(30, -2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    const worldRenderer = new CohesiveGothicWorldRenderer();
+    const heroRig = new ArticulatedHeroRig();
+
       class GothicRenderer {
         constructor(cvs) {
           this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
@@ -3788,34 +4013,14 @@
         }
         hash(x, y) { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); return (((n ^ (n >>> 13)) * 1274126177) >>> 0) / 4294967295; }
         getChunk(realmId, cx, cy) {
-          const key = `${state.realm?.id || realmId}_${cx}_${cy}`;
-          if (this.chunkCache.has(key)) return this.chunkCache.get(key);
-          const pal = REALMS[realmId] || REALMS.verdant_reach;
-          const theme = state.realm?.theme || REALM_THEMES[realmId] || REALM_THEMES.verdant_reach;
-          const off = document.createElement('canvas'); off.width = 512; off.height = 512;
-          const g = off.getContext('2d');
-          g.imageSmoothingEnabled = false;
-          g.fillStyle = pal.base; g.fillRect(0, 0, 512, 512);
-          const gTile = mapAtlas.get(theme.groundTile), altTile = mapAtlas.get(theme.altGroundTile);
-          for (let ty = 0; ty < 8; ty++) for (let tx = 0; tx < 8; tx++) {
-            const h = this.hash(cx * 8 + tx, cy * 8 + ty), px = tx * 64, py = ty * 64;
-            if (gTile) {
-              g.drawImage(h > 0.72 && altTile ? altTile : gTile, px, py, 64, 64);
-            } else {
-              g.fillStyle = h > 0.5 ? pal.stoneA : pal.stoneB; g.fillRect(px + 2, py + 2, 60, 60);
-              g.strokeStyle = 'rgba(255,255,255,0.04)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px + 3, py + 61); g.lineTo(px + 3, py + 3); g.lineTo(px + 61, py + 3); g.stroke();
-              g.strokeStyle = '#080a08'; g.lineWidth = 1.5; g.strokeRect(px + 1, py + 1, 62, 62);
-            }
-          }
-          if (this.chunkCache.size > 128) this.chunkCache.delete(this.chunkCache.keys().next().value);
-          this.chunkCache.set(key, off); return off;
+          return worldRenderer.getGroundChunk(state.realm?.id || realmId, cx, cy);
         }
         render() {
           const ctx = this.ctx, w = this.width, h = this.height;
           const pal = REALMS[state.realmId] || REALMS.verdant_reach;
           ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-          ctx.imageSmoothingEnabled = false;
-          if (!state.realm) { ctx.fillStyle = '#080605'; ctx.fillRect(0, 0, w, h); return; }
+          ctx.fillStyle = '#080605'; ctx.fillRect(0, 0, w, h);
+          if (!state.realm) return;
 
           // VIRTUAL VIEWPORT CLAMP + MICRO-ZOOM: Restricts visible world so zooming out NEVER reveals the whole map!
           const MAX_VIEW_W = 1380, MAX_VIEW_H = 780;
@@ -3830,10 +4035,6 @@
           const camX = Math.floor(state.camera.x - viewW / 2 + sx);
           const camY = Math.floor(state.camera.y - viewH / 2 + sy);
 
-          // Real theme-matching parallax game screen background rendered BEFORE world chunks!
-          const activeTheme = state.realm.theme || REALM_THEMES[state.realmId] || REALM_THEMES.verdant_reach;
-          mapAtlas.drawParallaxBackdrop(ctx, w, h, camX, camY, activeTheme);
-
           ctx.save();
           ctx.scale(gameZoom, gameZoom);
           ctx.translate(-camX, -camY);
@@ -3846,205 +4047,24 @@
             for (let cx = minCX; cx <= maxCX; cx++)
               ctx.drawImage(this.getChunk(state.realmId, cx, cy), cx * 512, cy * 512);
 
-          // Environmental Hazards (Lava Pits & Abyssal Water)
+          // Environmental Hazards (Clean glowing Lava Pits & Abyssal Water)
           for (const hz of (state.realm.hazards || [])) {
             if (hz.x + hz.w < camX - 100 || hz.x > camX + viewW + 100 || hz.y + hz.h < camY - 100 || hz.y > camY + viewH + 100) continue;
-            const hzTile = mapAtlas.get(hz.tile);
-            if (hzTile) {
-              for (let x = hz.x; x < hz.x + hz.w; x += 64)
-                for (let y = hz.y; y < hz.y + hz.h; y += 64)
-                  ctx.drawImage(hzTile, x, y, Math.min(64, hz.x + hz.w - x), Math.min(64, hz.y + hz.h - y));
-            } else {
-              ctx.fillStyle = hz.type === 'lava' ? 'rgba(234, 88, 12, 0.72)' : 'rgba(14, 116, 144, 0.65)';
-              ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
-            }
+            ctx.fillStyle = hz.type === 'lava' ? 'rgba(180, 48, 12, 0.85)' : 'rgba(12, 58, 78, 0.78)';
+            ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+            ctx.strokeStyle = hz.type === 'lava' ? '#f97316' : '#38bdf8';
+            ctx.lineWidth = 2; ctx.strokeRect(hz.x, hz.y, hz.w, hz.h);
           }
 
-          const lanterns = [];
-          for (const rd of state.realm.roads) {
-            drawTexturedCobbleRoad(ctx, rd.pts, rd.w, rd.style);
-            if (this.worldLoader.loaded) {
-              for (let i = 0; i < rd.pts.length - 1; i++) {
-                const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], dist = Math.hypot(x2 - x1, y2 - y1);
-                const tileStep = 76, count = Math.floor(dist / tileStep);
-                for (let s = 0; s < count; s++) {
-                  const t = (s + 0.5) / Math.max(1, count), rx = x1 + (x2 - x1) * t, ry = y1 + (y2 - y1) * t;
-                  if (rx < camX - 120 || rx > camX + viewW + 120 || ry < camY - 120 || ry > camY + viewH + 120) continue;
-                  const roadTile = rd.style === 'mossy'
-                    ? (this.hash(s, i) > 0.45 ? 'stone_paved_overgrown' : 'moss_rock_flat')
-                    : (this.hash(s, i) > 0.35 ? 'stone_paved' : 'dirt_flat');
-                  this.worldLoader.drawTile(ctx, roadTile, rx - 38, ry - 38, 76, 76);
-                }
-              }
-            }
-            for (let i = 0; i < rd.pts.length - 1; i++) {
-              const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], steps = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 360));
-              for (let s = 1; s < steps; s++) {
-                const t = s / steps, lx = x1 + (x2 - x1) * t, ly = y1 + (y2 - y1) * t - rd.w * 0.62;
-                lanterns.push({ x: lx, y: ly - 24 });
-                this.spriteAtlas.drawAnchored(ctx, 'prop_lantern', lx, ly + 8, 46, 68);
-              }
-            }
-          }
+          const lanterns = worldRenderer.drawRoadsAndLanterns(ctx, state.realm.roads, state.realmId, state.time);
+          worldRenderer.drawWalls(ctx, state.realm.walls, state.realmId, camX, camY, viewW, viewH);
 
-          // Naturalistic Plate C environmental micro-details along play-space margins
-          if (this.worldLoader.loaded) {
-            const floraSets = {
-              verdant_reach: ['leafy_tree_gnarled', 'giant_forest_tree', 'glowing_shroom_patch', 'bramble_thorn_thicket', 'shattered_shrine_statue_priest'],
-              whispering_canopy: ['giant_forest_tree', 'draping_vine_heavy', 'glowing_shroom_patch', 'overgrown_shelf_mushrooms'],
-              cinderfall_wastes: ['dead_tree_a', 'dead_tree_b', 'boulder_cluster_rugged', 'ancient_bone_heap'],
-              sunken_sanctum: ['crumbling_grave_marker_stone', 'weathered_gothic_sarcophagus', 'glowing_shroom_patch', 'ancient_bone_heap'],
-              frostpeak_citadel: ['tiered_slate_rocks', 'dead_tree_b', 'ancient_rune_stone_glow_blue', 'shattered_shrine_statue_priest'],
-              clockwork_gearhart: ['tiered_slate_rocks', 'decayed_monolith_glowing', 'boulder_cluster_rugged', 'ancient_bone_heap'],
-              aether_spire: ['ancient_rune_stone_glow_blue', 'decayed_monolith_glowing', 'shattered_shrine_statue_priest', 'floating_island_sm'],
-              hollow_catacombs: ['crumbling_grave_marker_stone', 'weathered_gothic_sarcophagus', 'interred_bones_rubble', 'dead_tree_a'],
-              crimson_badlands: ['dead_tree_a', 'wild_bloodshed_shrubbery', 'ancient_bone_heap', 'boulder_cluster_rugged'],
-              origin_core: ['ancient_rune_stone_glow_blue', 'decayed_monolith_glowing', 'floating_island_lg', 'tiered_slate_rocks']
-            };
-            const flora = floraSets[state.realmId] || floraSets.verdant_reach;
-            const startFX = Math.max(220, Math.floor(camX / 260) * 260);
-            for (let fx = startFX; fx < Math.min(state.realm.width - 220, camX + viewW + 260); fx += 260) {
-              if (Math.abs(fx - 2240) < 160 || Math.abs(fx - 4980) < 160) continue;
-              const h1 = this.hash(fx, 11), h2 = this.hash(fx, 29);
-              if (camY < 340) this.worldLoader.drawTile(ctx, flora[Math.floor(h1 * flora.length)], fx - 32, 152, 68, 86, h1 > 0.5);
-              if (camY + viewH > 1440) this.worldLoader.drawTile(ctx, flora[Math.floor(h2 * flora.length)], fx - 32, 1545, 68, 86, h2 > 0.5);
-            }
-          }
-
-          const realmThemes = {
-            verdant_reach: { wall: 'verdant_wall_brick', bg: 'verdant_background_forest', pillar: 'verdant_pillar', gate: null, prop: 'verdant_root_platform' },
-            whispering_canopy: { wall: 'verdant_wall_brick', bg: 'verdant_background_forest', pillar: 'verdant_pillar', gate: null, prop: 'verdant_staircase' },
-            cinderfall_wastes: { wall: 'cinder_wall_dark', bg: 'sanctum_underground_cavern', pillar: 'sanctum_scaffold_wooden', gate: null, prop: 'cinder_lava_rock' },
-            sunken_sanctum: { wall: 'sanctum_ruin_arch', bg: 'sanctum_underground_cavern', pillar: 'verdant_pillar', gate: null, prop: 'sanctum_scaffold_wooden' },
-            frostpeak_citadel: { wall: 'frost_ice_flat', bg: 'spire_background_celestial', pillar: 'verdant_pillar', gate: 'frost_metal_gate', prop: 'frost_snow_ledge' },
-            clockwork_gearhart: { wall: 'spire_golden_trim', bg: 'sanctum_underground_cavern', pillar: 'spire_golden_trim', gate: 'spire_runic_barrier', prop: 'sanctum_scaffold_wooden' },
-            aether_spire: { wall: 'spire_interior_arch', bg: 'spire_background_celestial', pillar: 'spire_golden_trim', gate: 'spire_runic_barrier', prop: 'spire_golden_trim' },
-            hollow_catacombs: { wall: 'cinder_wall_dark', bg: 'sanctum_underground_cavern', pillar: 'sanctum_scaffold_wooden', gate: null, prop: 'sanctum_ruin_arch' },
-            crimson_badlands: { wall: 'cinder_wall_dark', bg: 'verdant_background_forest', pillar: 'sanctum_scaffold_wooden', gate: null, prop: 'cinder_magma_pit' },
-            origin_core: { wall: 'spire_interior_arch', bg: 'spire_background_celestial', pillar: 'spire_golden_trim', gate: 'spire_runic_barrier', prop: 'spire_runic_barrier' }
-          };
-          const rt = realmThemes[state.realmId] || realmThemes.verdant_reach;
-
-          // Tiered Parallax Horizon Backdrop along northern perimeter (Plate C -> Plate A/B -> EnvSlicer)
-          if (camY < 180) {
-            const startBX = Math.max(0, Math.floor(camX / 240) * 240);
-            const worldBgMap = {
-              verdant_reach: ['bg_deep_woodlands', 'bg_dark_forest_trees'],
-              whispering_canopy: ['bg_dark_forest_trees', 'bg_smoky_rolling_mist'],
-              cinderfall_wastes: ['bg_volcano_peaks_distant', 'bg_smoky_rolling_mist'],
-              sunken_sanctum: ['bg_ruined_fortress_distant', 'bg_smoky_rolling_mist'],
-              frostpeak_citadel: ['bg_jagged_mountains_jagged', 'bg_heavy_storm_clouds'],
-              clockwork_gearhart: ['bg_shattered_cathedral_hills', 'bg_skyline_gothic_citadels'],
-              aether_spire: ['bg_starry_night_deep', 'bg_skyline_gothic_citadels'],
-              hollow_catacombs: ['bg_distant_cathedral_ruins', 'bg_smoky_rolling_mist'],
-              crimson_badlands: ['bg_volcano_peaks_distant', 'bg_heavy_storm_clouds'],
-              origin_core: ['bg_cosmic_aether_portal', 'bg_celestial_dust_void']
-            };
-            const [farBg, nearBg] = worldBgMap[state.realmId] || worldBgMap.verdant_reach;
-            const plateBg = (state.realmId === 'cinderfall_wastes' || state.realmId === 'crimson_badlands') ? 'bg_volcano_peaks'
-              : (state.realmId === 'frostpeak_citadel' ? 'bg_frozen_fortress' : 'bg_dark_cathedral');
-            for (let bx = startBX; bx < Math.min(state.realm.width, camX + viewW + 240); bx += 240) {
-              if (this.worldLoader.loaded) {
-                this.worldLoader.drawTile(ctx, farBg, bx, 0, 240, 128);
-                ctx.save(); ctx.globalAlpha = 0.55;
-                this.worldLoader.drawTile(ctx, nearBg, bx, 12, 240, 116);
-                ctx.restore();
-              } else if (!this.mapLoader.renderMapTile(ctx, plateBg, bx, 0, 240, 128) && this.envSlicer.sheetLoaded) {
-                this.envSlicer.drawBlock(ctx, rt.bg, bx, 0, 240, 128);
-              }
-            }
-          }
-
-          // Animated Plate B Hazards (spinning rusted cogs, swaying chains & icicles)
-          const hazardSpecs = (state.realmId === 'clockwork_gearhart' || state.realmId === 'cinderfall_wastes')
-            ? [{ id: 'rusted_cog', x: 2650, y: 740, spin: 1.3 }, { id: 'rusted_cog_small', x: 3960, y: 1080, spin: -1.8 }]
-            : (state.realmId === 'frostpeak_citadel' || state.realmId === 'sunken_sanctum')
-              ? [{ id: 'cavern_icicles', x: 2780, y: 145, sway: 0.4 }, { id: 'hanging_chain', x: 3550, y: 145, sway: 0.9 }]
-              : [];
-          for (const hz of hazardSpecs) {
-            if (hz.x < camX - 120 || hz.x > camX + viewW + 120) continue;
-            ctx.save();
-            ctx.translate(hz.x, hz.y);
-            if (hz.spin) ctx.rotate(state.time * hz.spin);
-            else if (hz.sway) ctx.rotate(Math.sin(state.time * 2.2) * 0.08 * hz.sway);
-            this.mapLoader.renderMapTile(ctx, hz.id, -32, -32, 64, 64);
-            ctx.restore();
-          }
-
-          for (const wl of state.realm.walls) {
-            if (wl.breakable && wl.hp <= 0) continue;
-            if (wl.x + wl.w < camX - 160 || wl.x > camX + viewW + 160 || wl.y + wl.h < camY - 160 || wl.y > camY + viewH + 160) continue;
-            ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
-            const tileId = wl.breakable ? 'wall_breakable' : 'wall_stone_block';
-            let drewEnv = false;
-            const atlasWall = wl.tile ? mapAtlas.get(wl.tile) : null;
-            if (atlasWall && wl.breakable) {
-              ctx.drawImage(atlasWall, wl.x, wl.y - 24, wl.w, wl.h + 24); drewEnv = true;
-            } else if (atlasWall && !wl.breakable) {
-              const tileW = Math.min(wl.w, 128), tileH = Math.min(wl.h + 24, 128);
-              for (let tx = wl.x; tx < wl.x + wl.w; tx += tileW) {
-                const segW = Math.min(tileW, wl.x + wl.w - tx);
-                for (let ty = wl.y - 24; ty < wl.y + wl.h; ty += tileH) {
-                  const segH = Math.min(tileH, wl.y + wl.h - ty);
-                  ctx.drawImage(atlasWall, tx, ty, segW, segH);
-                }
-              }
-              drewEnv = true;
-            } else if (wl.breakable && this.mapLoader.platesLoaded.plateA) {
-              drewEnv = this.mapLoader.renderMapTile(ctx, 'secret_crumbling_wall', wl.x, wl.y - 24, wl.w, wl.h + 24);
-            } else if (!wl.breakable && (this.mapLoader.platesLoaded.plateA || this.envSlicer.sheetLoaded)) {
-              const wallPalette = (state.realmId === 'verdant_reach' || state.realmId === 'whispering_canopy')
-                ? ['brick_brown', 'mossy_stone_wall', 'brick_gray_decay', 'arch_window_medium']
-                : (state.realmId === 'cinderfall_wastes' || state.realmId === 'crimson_badlands') && this.mapLoader.platesLoaded.plateB
-                  ? ['fractured_basalt', 'basalt_magma_seep', 'volcanic_stone', 'cracked_obsidian_wall']
-                  : (state.realmId === 'frostpeak_citadel' && this.mapLoader.platesLoaded.plateB)
-                    ? ['frost_stone', 'snow_block', 'citadel_masonry', 'gothic_gatehouse_l']
-                    : [rt.wall, 'cracked_obsidian_wall', rt.wall, 'brick_gray_decay'];
-              const tileW = Math.min(wl.w, 128), tileH = Math.min(wl.h + 24, 128);
-              for (let tx = wl.x; tx < wl.x + wl.w; tx += tileW) {
-                const segW = Math.min(tileW, wl.x + wl.w - tx);
-                for (let ty = wl.y - 24; ty < wl.y + wl.h; ty += tileH) {
-                  const segH = Math.min(tileH, wl.y + wl.h - ty);
-                  const pick = wallPalette[Math.floor(this.hash(tx, ty) * wallPalette.length)];
-                  if (this.mapLoader.renderMapTile(ctx, pick, tx, ty, segW, segH) || this.envSlicer.drawBlock(ctx, rt.wall, tx, ty, segW, segH)) drewEnv = true;
-                }
-              }
-            }
-            if (!drewEnv && !this.sheetAtlas.drawMapTile(ctx, tileId, wl.x, wl.y - 24, wl.w, wl.h + 24)) {
-              ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
-              ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
-              ctx.strokeStyle = '#080605'; ctx.lineWidth = 2; ctx.strokeRect(wl.x, wl.y - 24, wl.w, wl.h);
-            }
-            if (wl.breakable) {
-              ctx.strokeStyle = `rgba(249, 115, 22, ${0.55 + Math.sin(state.time * 4) * 0.3})`; ctx.lineWidth = 2.5;
-              ctx.beginPath(); ctx.moveTo(wl.x + wl.w * 0.25, wl.y - 14); ctx.lineTo(wl.x + wl.w * 0.55, wl.y + wl.h * 0.4); ctx.lineTo(wl.x + wl.w * 0.4, wl.y + wl.h * 0.8); ctx.stroke();
-            }
-          }
-
-          // Decorative gothic pillars flanking the Sanctum & Pilgrimage gates (non-blocking 2.5D depth)
-          if (this.envSlicer.sheetLoaded) {
-            for (const px of [2150, 2290, 4890, 5030]) {
-              if (px < camX - 160 || px > camX + viewW + 160) continue;
-              this.envSlicer.drawBlock(ctx, rt.pillar, px - 24, 610, 48, 128);
-              this.envSlicer.drawBlock(ctx, rt.pillar, px - 24, 1055, 48, 128, true);
-            }
-          }
-
-          const realmGateTile = rt.gate;
           for (const g of state.realm.gates) {
             if (g.open) continue;
-            const atlasGate = g.tile ? mapAtlas.get(g.tile) : null;
-            if (atlasGate) {
-              ctx.drawImage(atlasGate, g.x, g.y - 16, g.w, g.h + 16);
-            } else {
-              const plateGateId = g.id === 'gate_east' ? 'wrought_iron_gate' : 'portcullis_iron_bars';
-              const drewEnvGate = (realmGateTile && this.envSlicer.drawBlock(ctx, realmGateTile, g.x, g.y - 16, g.w, g.h + 16))
-                || this.mapLoader.renderMapTile(ctx, plateGateId, g.x, g.y - 16, g.w, g.h + 16);
-              if (!drewEnvGate && !this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
-                ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
-                ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
-                for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }
-              }
+            if (!this.sheetAtlas.drawMapTile(ctx, 'gate_portcullis', g.x, g.y - 16, g.w, g.h + 16)) {
+              ctx.fillStyle = '#14110f'; ctx.fillRect(g.x, g.y, g.w, g.h);
+              ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.strokeRect(g.x, g.y, g.w, g.h);
+              for (let by = g.y + 24; by < g.y + g.h; by += 28) { ctx.beginPath(); ctx.moveTo(g.x, by); ctx.lineTo(g.x + g.w, by); ctx.stroke(); }
             }
           }
 
@@ -4136,22 +4156,12 @@
           ctx.globalAlpha = 1;
 
           const ents = [];
-          (state.realm.decorProps || []).forEach(dp => {
-            if (dp.x > camX - 140 && dp.x < camX + viewW + 140 && dp.y > camY - 140 && dp.y < camY + viewH + 140) ents.push({ y: dp.y, t: 'prop', d: dp });
-          });
           state.enemies.forEach(e => {
             if (!e.dead && e.x > camX - 240 && e.x < camX + viewW + 240 && e.y > camY - 240 && e.y < camY + viewH + 240) ents.push({ y: e.y, t: 'e', d: e });
           });
           Object.values(state.players).forEach(p => { if (!p.dead) ents.push({ y: p.y, t: 'p', d: p }); });
           ents.sort((a, b) => a.y - b.y);
-          for (const item of ents) {
-            if (item.t === 'p') this.drawHero(ctx, item.d);
-            else if (item.t === 'e') this.drawEnemy(ctx, item.d);
-            else {
-              const img = mapAtlas.get(item.d.tileId);
-              if (img) { const pw = Math.round(img.width * (item.d.scale || 1)), ph = Math.round(img.height * (item.d.scale || 1)); ctx.drawImage(img, item.d.x - pw / 2, item.d.y - ph + 8, pw, ph); }
-            }
-          }
+          for (const item of ents) item.t === 'p' ? this.drawHero(ctx, item.d) : this.drawEnemy(ctx, item.d);
 
           state.projectiles.forEach(pr => { ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill(); });
           state.particles.forEach(pt => { ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size); });
@@ -4184,24 +4194,7 @@
           drawMinimap();
         }
         drawHero(ctx, p) {
-          const h = HEROES[p.heroId] || HEROES.kaelen, moving = Math.hypot(p.vx || 0, p.vy || 0) > 8;
-          const left = Math.cos(p.angle) < 0;
-          if (p.goldenAura > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 38 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2); ctx.stroke(); }
-          if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 30, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
-          if (p.parryTimer > 0) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 34, 0, Math.PI * 2); ctx.stroke(); }
-          else if (p.shield > 0) { ctx.strokeStyle = 'rgba(207, 169, 94, 0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 26, 10, 0, 0, Math.PI * 2); ctx.stroke(); }
-
-          const drawn = heroAnimator.drawHero(ctx, p.heroId, p.x, p.y, {
-            time: state.time, isMoving: moving, flipX: left,
-            attackProg: p.swingAnim > 0 ? (1 - p.swingAnim / 0.22) : 0,
-            parryActive: p.parryTimer > 0, hitFlash: (p.hitFlash || 0) > 0
-          }) || this.spriteAtlas.drawAnimatedCharacter(ctx, 'hero_' + p.heroId, p.x, p.y, p.heroId === 'bram' ? 84 : 76, p.heroId === 'bram' ? 96 : 90, {
-            flipX: left, isMoving: moving, attackAnim: p.swingAnim ? p.swingAnim / 0.22 : 0, time: state.time
-          });
-          if (p.swingAnim > 0) drawUniqueHeroWeaponFX(ctx, p, state.time);
-
-          ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-          ctx.fillText(p.name, p.x, p.y - 84);
+          heroRig.draw(ctx, p, state.time);
         }
         drawEnemy(ctx, e) {
           const r = e.radius, hit = e.hitFlash > 0, me = state.players[state.localId];

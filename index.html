@@ -2821,6 +2821,97 @@
     }
     window.AetheriaSeamlessMapLoader = AetheriaSeamlessMapLoader;
 
+    class AetheriaSeamlessWorldLoader {
+      constructor() {
+        this.loaded = false;
+        this.sheet = new Image();
+        this.sheet.crossOrigin = 'anonymous';
+        this.tileLib = {};
+        this.cachedTiles = new Map();
+        this.sheet.onload = () => { this.registerPlateCTiles(); this.loaded = true; };
+        this.sheet.src = '/assets/sheets/map_plate_c.png';
+        this.parallaxScales = { mist: 0.1, mountains: 0.2, ruins: 0.35, forest: 0.5, hills: 0.65 };
+      }
+      registerPlateCTiles() {
+        const sx = (this.sheet.naturalWidth || 1024) / 1000, sy = (this.sheet.naturalHeight || 571) / 980;
+        const reg = (id, x, y, w, h, type = 'block', transparent = false) => {
+          const rx = Math.max(0, Math.round(x * sx) + 2), ry = Math.max(0, Math.round(y * sy) + 2);
+          const rw = Math.max(8, Math.round(w * sx) - 4), rh = Math.max(8, Math.round(h * sy) - 4);
+          this.tileLib[id] = { x: rx, y: ry, w: rw, h: rh, type };
+          this.cachedTiles.set(id, this._bakeTile(rx, ry, rw, rh, transparent));
+        };
+        reg('dirt_flat', 24, 52, 64, 64, 'block', false); reg('dirt_dark', 24, 196, 64, 64, 'block', false);
+        reg('moss_rock_flat', 88, 52, 64, 64, 'block', false); reg('moss_soil_rough', 88, 196, 64, 64, 'block', false);
+        reg('stone_paved', 152, 52, 64, 64, 'block', false); reg('stone_paved_overgrown', 152, 196, 64, 64, 'block', false);
+        reg('deep_masonry_dark', 222, 52, 64, 64, 'block', false); reg('shrub_clump_dense', 222, 196, 64, 64, 'block', true);
+        reg('slope_stone_r', 290, 52, 64, 64, 'block', true); reg('slope_moss_r', 290, 196, 64, 64, 'block', true);
+        reg('slope_overgrown_l', 354, 128, 64, 64, 'block', true); reg('slope_stone_l', 428, 52, 64, 64, 'block', true);
+        reg('slope_moss_l', 428, 196, 64, 64, 'block', true);
+        reg('hanging_foliage_cliff', 506, 52, 56, 110, 'block', true); reg('floating_island_sm', 570, 52, 56, 48, 'block', true);
+        reg('floating_island_lg', 634, 52, 56, 48, 'block', true); reg('cliff_face_left', 700, 52, 56, 110, 'block', true);
+        reg('stone_stairs_elevated', 772, 52, 56, 110, 'block', true); reg('overgrown_plateau_cap_l', 840, 52, 64, 110, 'block', true);
+        reg('overgrown_plateau_cap_r', 912, 52, 64, 110, 'block', true);
+        reg('dead_tree_a', 24, 396, 56, 110, 'block', true); reg('dead_tree_b', 86, 396, 56, 110, 'block', true);
+        reg('leafy_tree_gnarled', 152, 396, 64, 110, 'block', true); reg('giant_forest_tree', 222, 396, 64, 110, 'block', true);
+        reg('cavern_tunnel_entrance', 290, 396, 56, 110, 'block', true); reg('draping_vine_heavy', 354, 396, 56, 110, 'block', true);
+        reg('draping_ivy_lacing', 428, 396, 56, 110, 'block', true); reg('hanging_forest_canopy_dark', 502, 396, 56, 110, 'block', true);
+        reg('tiered_slate_rocks', 570, 396, 56, 48, 'block', true); reg('boulder_cluster_rugged', 634, 396, 56, 48, 'block', true);
+        reg('bramble_thorn_thicket', 700, 396, 56, 110, 'block', true); reg('wild_bloodshed_shrubbery', 772, 396, 56, 110, 'block', true);
+        reg('weathered_gothic_sarcophagus', 840, 396, 48, 110, 'block', true); reg('ancient_bone_heap', 904, 396, 56, 48, 'block', true);
+        reg('gnarled_undergrowth_stump', 24, 544, 56, 48, 'block', true); reg('creeping_tangled_vines', 86, 544, 56, 48, 'block', true);
+        reg('ancient_rotting_stump_moss', 152, 544, 56, 48, 'block', true); reg('shroom_growth_shelves', 222, 544, 56, 48, 'block', true);
+        reg('glowing_shroom_patch', 290, 544, 56, 48, 'block', true); reg('overgrown_shelf_mushrooms', 354, 544, 56, 48, 'block', true);
+        reg('mossy_earth_ledge_overhang', 428, 544, 56, 48, 'block', true); reg('clambering_vines_thick', 502, 544, 56, 48, 'block', true);
+        reg('dangling_ivy_creeper', 570, 544, 56, 48, 'block', true); reg('crumbling_grave_marker_stone', 634, 544, 48, 48, 'block', true);
+        reg('shattered_shrine_statue_priest', 700, 544, 48, 110, 'block', true); reg('ancient_rune_stone_glow_blue', 762, 544, 48, 48, 'block', true);
+        reg('decayed_monolith_glowing', 824, 544, 48, 48, 'block', true); reg('interred_bones_rubble', 884, 544, 56, 48, 'block', true);
+        reg('bg_deep_woodlands', 24, 756, 128, 64, 'background', false); reg('bg_dark_forest_trees', 24, 888, 128, 64, 'background', false);
+        reg('bg_volcano_peaks_distant', 160, 756, 128, 64, 'background', false); reg('bg_jagged_mountains_jagged', 160, 888, 128, 64, 'background', false);
+        reg('bg_ruined_fortress_distant', 296, 756, 128, 64, 'background', false); reg('bg_starry_night_deep', 296, 888, 128, 64, 'background', false);
+        reg('bg_cosmic_aether_portal', 432, 756, 128, 64, 'background', false); reg('bg_celestial_dust_void', 432, 888, 128, 64, 'background', false);
+        reg('bg_heavy_storm_clouds', 568, 756, 128, 64, 'background', false); reg('bg_smoky_rolling_mist', 568, 888, 128, 64, 'background', false);
+        reg('bg_shattered_cathedral_hills', 704, 756, 128, 64, 'background', false); reg('bg_distant_cathedral_ruins', 704, 888, 128, 64, 'background', false);
+        reg('bg_skyline_gothic_citadels', 840, 756, 128, 64, 'background', false); reg('bg_creeper_city_silhouette', 840, 888, 128, 64, 'background', false);
+      }
+      _bakeTile(sx, sy, sw, sh, removeBg) {
+        const off = document.createElement('canvas'); off.width = sw; off.height = sh;
+        const c = off.getContext('2d', { willReadFrequently: removeBg });
+        c.drawImage(this.sheet, sx, sy, sw, sh, 0, 0, sw, sh);
+        if (!removeBg) return off;
+        const imgData = c.getImageData(0, 0, sw, sh), d = imgData.data;
+        const bgR = d[0], bgG = d[1], bgB = d[2], maxDistSq = 44 * 44;
+        const isBg = (i) => {
+          const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (luma < 52) return false;
+          const dr = d[i] - bgR, dg = d[i + 1] - bgG, db = d[i + 2] - bgB;
+          return (dr * dr + dg * dg + db * db) < maxDistSq;
+        };
+        const visited = new Uint8Array(sw * sh), queue = new Int32Array(sw * sh);
+        let head = 0, tail = 0;
+        const push = (x, y) => { const p = y * sw + x; if (visited[p] || !isBg(p * 4)) return; visited[p] = 1; queue[tail++] = p; };
+        for (let x = 0; x < sw; x++) { push(x, 0); push(x, sh - 1); }
+        for (let y = 0; y < sh; y++) { push(0, y); push(sw - 1, y); }
+        while (head < tail) {
+          const p = queue[head++], x = p % sw, y = (p - x) / sw;
+          d[p * 4 + 3] = 0;
+          if (x > 0) push(x - 1, y); if (x < sw - 1) push(x + 1, y);
+          if (y > 0) push(x, y - 1); if (y < sh - 1) push(x, y + 1);
+        }
+        c.putImageData(imgData, 0, 0);
+        return off;
+      }
+      drawTile(ctx, id, dx, dy, dw, dh, flipX = false) {
+        const cached = this.cachedTiles.get(id);
+        if (!this.loaded || !cached) return false;
+        ctx.save();
+        if (flipX) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(cached, 0, 0, dw, dh); }
+        else { ctx.drawImage(cached, dx, dy, dw, dh); }
+        ctx.restore();
+        return true;
+      }
+    }
+    window.AetheriaSeamlessWorldLoader = AetheriaSeamlessWorldLoader;
+
     class GothicRenderer {
       constructor(cvs) {
         this.canvas = cvs; this.ctx = cvs.getContext('2d', { alpha: false });
@@ -2830,6 +2921,7 @@
         this.sheetAtlas.loadAll();
         this.envSlicer = new GothicEnvironmentSlicer();
         this.mapLoader = new AetheriaSeamlessMapLoader();
+        this.worldLoader = new AetheriaSeamlessWorldLoader();
         this.chunkCache = new Map(); this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -2913,6 +3005,20 @@
         const lanterns = [];
         for (const rd of state.realm.roads) {
           drawTexturedCobbleRoad(ctx, rd.pts, rd.w, rd.style);
+          if (this.worldLoader.loaded) {
+            for (let i = 0; i < rd.pts.length - 1; i++) {
+              const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], dist = Math.hypot(x2 - x1, y2 - y1);
+              const tileStep = 76, count = Math.floor(dist / tileStep);
+              for (let s = 0; s < count; s++) {
+                const t = (s + 0.5) / Math.max(1, count), rx = x1 + (x2 - x1) * t, ry = y1 + (y2 - y1) * t;
+                if (rx < camX - 120 || rx > camX + viewW + 120 || ry < camY - 120 || ry > camY + viewH + 120) continue;
+                const roadTile = rd.style === 'mossy'
+                  ? (this.hash(s, i) > 0.45 ? 'stone_paved_overgrown' : 'moss_rock_flat')
+                  : (this.hash(s, i) > 0.35 ? 'stone_paved' : 'dirt_flat');
+                this.worldLoader.drawTile(ctx, roadTile, rx - 38, ry - 38, 76, 76);
+              }
+            }
+          }
           for (let i = 0; i < rd.pts.length - 1; i++) {
             const [x1, y1] = rd.pts[i], [x2, y2] = rd.pts[i + 1], steps = Math.max(1, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 360));
             for (let s = 1; s < steps; s++) {
@@ -2920,6 +3026,30 @@
               lanterns.push({ x: lx, y: ly - 24 });
               this.spriteAtlas.drawAnchored(ctx, 'prop_lantern', lx, ly + 8, 46, 68);
             }
+          }
+        }
+
+        // Naturalistic Plate C environmental micro-details along play-space margins
+        if (this.worldLoader.loaded) {
+          const floraSets = {
+            verdant_reach:      ['leafy_tree_gnarled', 'giant_forest_tree', 'glowing_shroom_patch', 'bramble_thorn_thicket', 'shattered_shrine_statue_priest'],
+            whispering_canopy:  ['giant_forest_tree', 'draping_vine_heavy', 'glowing_shroom_patch', 'overgrown_shelf_mushrooms'],
+            cinderfall_wastes:  ['dead_tree_a', 'dead_tree_b', 'boulder_cluster_rugged', 'ancient_bone_heap'],
+            sunken_sanctum:     ['crumbling_grave_marker_stone', 'weathered_gothic_sarcophagus', 'glowing_shroom_patch', 'ancient_bone_heap'],
+            frostpeak_citadel:  ['tiered_slate_rocks', 'dead_tree_b', 'ancient_rune_stone_glow_blue', 'shattered_shrine_statue_priest'],
+            clockwork_gearhart: ['tiered_slate_rocks', 'decayed_monolith_glowing', 'boulder_cluster_rugged', 'ancient_bone_heap'],
+            aether_spire:       ['ancient_rune_stone_glow_blue', 'decayed_monolith_glowing', 'shattered_shrine_statue_priest', 'floating_island_sm'],
+            hollow_catacombs:   ['crumbling_grave_marker_stone', 'weathered_gothic_sarcophagus', 'interred_bones_rubble', 'dead_tree_a'],
+            crimson_badlands:   ['dead_tree_a', 'wild_bloodshed_shrubbery', 'ancient_bone_heap', 'boulder_cluster_rugged'],
+            origin_core:        ['ancient_rune_stone_glow_blue', 'decayed_monolith_glowing', 'floating_island_lg', 'tiered_slate_rocks']
+          };
+          const flora = floraSets[state.realmId] || floraSets.verdant_reach;
+          const startFX = Math.max(220, Math.floor(camX / 260) * 260);
+          for (let fx = startFX; fx < Math.min(state.realm.width - 220, camX + viewW + 260); fx += 260) {
+            if (Math.abs(fx - 2240) < 160 || Math.abs(fx - 4980) < 160) continue;
+            const h1 = this.hash(fx, 11), h2 = this.hash(fx, 29);
+            if (camY < 340) this.worldLoader.drawTile(ctx, flora[Math.floor(h1 * flora.length)], fx - 32, 152, 68, 86, h1 > 0.5);
+            if (camY + viewH > 1440) this.worldLoader.drawTile(ctx, flora[Math.floor(h2 * flora.length)], fx - 32, 1545, 68, 86, h2 > 0.5);
           }
         }
 
@@ -2937,13 +3067,31 @@
         };
         const rt = realmThemes[state.realmId] || realmThemes.verdant_reach;
 
-        // Horizon gothic backdrop along northern perimeter (culled to camera, supports Plate A/B parallax)
+        // Tiered Parallax Horizon Backdrop along northern perimeter (Plate C -> Plate A/B -> EnvSlicer)
         if (camY < 180) {
           const startBX = Math.max(0, Math.floor(camX / 240) * 240);
+          const worldBgMap = {
+            verdant_reach:      ['bg_deep_woodlands', 'bg_dark_forest_trees'],
+            whispering_canopy:  ['bg_dark_forest_trees', 'bg_smoky_rolling_mist'],
+            cinderfall_wastes:  ['bg_volcano_peaks_distant', 'bg_smoky_rolling_mist'],
+            sunken_sanctum:     ['bg_ruined_fortress_distant', 'bg_smoky_rolling_mist'],
+            frostpeak_citadel:  ['bg_jagged_mountains_jagged', 'bg_heavy_storm_clouds'],
+            clockwork_gearhart: ['bg_shattered_cathedral_hills', 'bg_skyline_gothic_citadels'],
+            aether_spire:       ['bg_starry_night_deep', 'bg_skyline_gothic_citadels'],
+            hollow_catacombs:   ['bg_distant_cathedral_ruins', 'bg_smoky_rolling_mist'],
+            crimson_badlands:   ['bg_volcano_peaks_distant', 'bg_heavy_storm_clouds'],
+            origin_core:        ['bg_cosmic_aether_portal', 'bg_celestial_dust_void']
+          };
+          const [farBg, nearBg] = worldBgMap[state.realmId] || worldBgMap.verdant_reach;
           const plateBg = (state.realmId === 'cinderfall_wastes' || state.realmId === 'crimson_badlands') ? 'bg_volcano_peaks'
             : (state.realmId === 'frostpeak_citadel' ? 'bg_frozen_fortress' : 'bg_dark_cathedral');
           for (let bx = startBX; bx < Math.min(state.realm.width, camX + viewW + 240); bx += 240) {
-            if (!this.mapLoader.renderMapTile(ctx, plateBg, bx, 0, 240, 128) && this.envSlicer.sheetLoaded) {
+            if (this.worldLoader.loaded) {
+              this.worldLoader.drawTile(ctx, farBg, bx, 0, 240, 128);
+              ctx.save(); ctx.globalAlpha = 0.55;
+              this.worldLoader.drawTile(ctx, nearBg, bx, 12, 240, 116);
+              ctx.restore();
+            } else if (!this.mapLoader.renderMapTile(ctx, plateBg, bx, 0, 240, 128) && this.envSlicer.sheetLoaded) {
               this.envSlicer.drawBlock(ctx, rt.bg, bx, 0, 240, 128);
             }
           }

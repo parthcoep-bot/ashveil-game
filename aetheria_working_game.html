@@ -2661,6 +2661,7 @@
         this.sheetImage.crossOrigin = 'anonymous';
         this.sheetImage.src = '/assets/sheets/environment_sections.png';
         this.tiles = {};
+        this.cachedCanvases = new Map();
         this.sheetImage.onload = () => {
           this.preprocessEnvironmentTiles();
           this.sheetLoaded = true;
@@ -2668,26 +2669,58 @@
         this.tileSize = 64;
       }
       preprocessEnvironmentTiles() {
-        const sx = (this.sheetImage.naturalWidth || 1024) / 820, sy = (this.sheetImage.naturalHeight || 768) / 760;
-        const reg = (id, x, y, w, h) => { this.tiles[id] = { x: Math.round(x * sx), y: Math.round(y * sy), w: Math.round(w * sx), h: Math.round(h * sy) }; };
-        reg('verdant_ground_flat', 0, 140, 128, 64); reg('verdant_ground_slope_r', 128, 140, 64, 64);
-        reg('verdant_wall_brick', 0, 0, 128, 128); reg('verdant_pillar', 280, 0, 48, 144);
-        reg('verdant_root_platform', 500, 100, 96, 96); reg('verdant_background_forest', 596, 0, 110, 80);
-        reg('verdant_staircase', 356, 145, 64, 64);
-        reg('cinder_lava_rock', 128, 256, 64, 64); reg('cinder_magma_pit', 192, 256, 64, 64);
-        reg('cinder_wall_dark', 0, 256, 128, 128); reg('sanctum_ruin_arch', 390, 395, 64, 64);
-        reg('sanctum_underground_cavern', 420, 470, 96, 64); reg('sanctum_scaffold_wooden', 360, 290, 48, 64);
-        reg('frost_ice_flat', 0, 580, 64, 64); reg('frost_snow_ledge', 128, 680, 64, 64);
-        reg('frost_metal_gate', 128, 600, 64, 64); reg('spire_golden_trim', 420, 580, 80, 80);
-        reg('spire_interior_arch', 530, 580, 110, 120); reg('spire_background_celestial', 710, 580, 110, 120);
-        reg('spire_runic_barrier', 655, 690, 48, 64);
+        const sx = (this.sheetImage.naturalWidth || 1024) / 820, sy = (this.sheetImage.naturalHeight || 764) / 760;
+        const reg = (id, x, y, w, h, transparent = false) => {
+          const rx = Math.max(0, Math.round(x * sx) + 3), ry = Math.max(0, Math.round(y * sy) + 3);
+          const rw = Math.max(8, Math.round(w * sx) - 6), rh = Math.max(8, Math.round(h * sy) - 6);
+          this.tiles[id] = { x: rx, y: ry, w: rw, h: rh, transparent };
+          this.cachedCanvases.set(id, this._bakeTileCanvas(rx, ry, rw, rh, transparent));
+        };
+        reg('verdant_ground_flat', 0, 140, 128, 64, false); reg('verdant_ground_slope_r', 128, 140, 64, 64, true);
+        reg('verdant_wall_brick', 0, 0, 128, 128, false); reg('verdant_pillar', 280, 0, 48, 144, true);
+        reg('verdant_root_platform', 500, 100, 96, 96, true); reg('verdant_background_forest', 596, 0, 110, 80, false);
+        reg('verdant_staircase', 356, 145, 64, 64, true);
+        reg('cinder_lava_rock', 128, 256, 64, 64, false); reg('cinder_magma_pit', 192, 256, 64, 64, false);
+        reg('cinder_wall_dark', 0, 256, 128, 128, false); reg('sanctum_ruin_arch', 390, 395, 64, 64, true);
+        reg('sanctum_underground_cavern', 420, 470, 96, 64, false); reg('sanctum_scaffold_wooden', 360, 290, 48, 64, true);
+        reg('frost_ice_flat', 0, 580, 64, 64, false); reg('frost_snow_ledge', 128, 680, 64, 64, true);
+        reg('frost_metal_gate', 128, 600, 64, 64, true); reg('spire_golden_trim', 420, 580, 80, 80, true);
+        reg('spire_interior_arch', 530, 580, 110, 120, false); reg('spire_background_celestial', 710, 580, 110, 120, false);
+        reg('spire_runic_barrier', 655, 690, 48, 64, true);
+      }
+      _bakeTileCanvas(sx, sy, sw, sh, removeBg) {
+        const off = document.createElement('canvas'); off.width = sw; off.height = sh;
+        const c = off.getContext('2d', { willReadFrequently: removeBg });
+        c.drawImage(this.sheetImage, sx, sy, sw, sh, 0, 0, sw, sh);
+        if (!removeBg) return off;
+        const imgData = c.getImageData(0, 0, sw, sh), d = imgData.data;
+        const bgR = d[0], bgG = d[1], bgB = d[2], maxDistSq = 44 * 44;
+        const isBg = (i) => {
+          const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (luma < 52) return false;
+          const dr = d[i] - bgR, dg = d[i + 1] - bgG, db = d[i + 2] - bgB;
+          return (dr * dr + dg * dg + db * db) < maxDistSq;
+        };
+        const visited = new Uint8Array(sw * sh), queue = new Int32Array(sw * sh);
+        let head = 0, tail = 0;
+        const push = (x, y) => { const p = y * sw + x; if (visited[p] || !isBg(p * 4)) return; visited[p] = 1; queue[tail++] = p; };
+        for (let x = 0; x < sw; x++) { push(x, 0); push(x, sh - 1); }
+        for (let y = 0; y < sh; y++) { push(0, y); push(sw - 1, y); }
+        while (head < tail) {
+          const p = queue[head++], x = p % sw, y = (p - x) / sw;
+          d[p * 4 + 3] = 0;
+          if (x > 0) push(x - 1, y); if (x < sw - 1) push(x + 1, y);
+          if (y > 0) push(x, y - 1); if (y < sh - 1) push(x, y + 1);
+        }
+        c.putImageData(imgData, 0, 0);
+        return off;
       }
       drawBlock(ctx, id, x, y, targetWidth, targetHeight, flipX = false) {
-        if (!this.sheetLoaded || !this.tiles[id]) return false;
-        const tile = this.tiles[id];
+        const cached = this.cachedCanvases.get(id);
+        if (!this.sheetLoaded || !cached) return false;
         ctx.save();
-        if (flipX) { ctx.translate(x + targetWidth, y); ctx.scale(-1, 1); x = 0; y = 0; }
-        ctx.drawImage(this.sheetImage, tile.x, tile.y, tile.w, tile.h, x, y, targetWidth, targetHeight);
+        if (flipX) { ctx.translate(x + targetWidth, y); ctx.scale(-1, 1); ctx.drawImage(cached, 0, 0, targetWidth, targetHeight); }
+        else { ctx.drawImage(cached, x, y, targetWidth, targetHeight); }
         ctx.restore();
         return true;
       }
@@ -2795,14 +2828,44 @@
           }
         }
 
-        const realmWallMap = { cinderfall: 'cinder_wall_dark', blight_hollow: 'cinder_wall_dark', frostpeak: 'frost_ice_flat', aether_spire: 'spire_interior_arch', sunken_sanctum: 'sanctum_ruin_arch' };
-        const realmWallTile = realmWallMap[state.realmId] || 'verdant_wall_brick';
+        const realmThemes = {
+          verdant_reach:      { wall: 'verdant_wall_brick',  bg: 'verdant_background_forest',  pillar: 'verdant_pillar',          gate: null,                  prop: 'verdant_root_platform' },
+          whispering_canopy:  { wall: 'verdant_wall_brick',  bg: 'verdant_background_forest',  pillar: 'verdant_pillar',          gate: null,                  prop: 'verdant_staircase' },
+          cinderfall_wastes:  { wall: 'cinder_wall_dark',    bg: 'sanctum_underground_cavern', pillar: 'sanctum_scaffold_wooden', gate: null,                  prop: 'cinder_lava_rock' },
+          sunken_sanctum:     { wall: 'sanctum_ruin_arch',   bg: 'sanctum_underground_cavern', pillar: 'verdant_pillar',          gate: null,                  prop: 'sanctum_scaffold_wooden' },
+          frostpeak_citadel:  { wall: 'frost_ice_flat',      bg: 'spire_background_celestial', pillar: 'verdant_pillar',          gate: 'frost_metal_gate',    prop: 'frost_snow_ledge' },
+          clockwork_gearhart: { wall: 'spire_golden_trim',   bg: 'sanctum_underground_cavern', pillar: 'spire_golden_trim',       gate: 'spire_runic_barrier', prop: 'sanctum_scaffold_wooden' },
+          aether_spire:       { wall: 'spire_interior_arch', bg: 'spire_background_celestial', pillar: 'spire_golden_trim',       gate: 'spire_runic_barrier', prop: 'spire_golden_trim' },
+          hollow_catacombs:   { wall: 'cinder_wall_dark',    bg: 'sanctum_underground_cavern', pillar: 'sanctum_scaffold_wooden', gate: null,                  prop: 'sanctum_ruin_arch' },
+          crimson_badlands:   { wall: 'cinder_wall_dark',    bg: 'verdant_background_forest',  pillar: 'sanctum_scaffold_wooden', gate: null,                  prop: 'cinder_magma_pit' },
+          origin_core:        { wall: 'spire_interior_arch', bg: 'spire_background_celestial', pillar: 'spire_golden_trim',       gate: 'spire_runic_barrier', prop: 'spire_runic_barrier' }
+        };
+        const rt = realmThemes[state.realmId] || realmThemes.verdant_reach;
+
+        // Horizon gothic backdrop along northern perimeter (culled to camera)
+        if (this.envSlicer.sheetLoaded && camY < 180) {
+          const startBX = Math.max(0, Math.floor(camX / 240) * 240);
+          for (let bx = startBX; bx < Math.min(state.realm.width, camX + viewW + 240); bx += 240) {
+            this.envSlicer.drawBlock(ctx, rt.bg, bx, 0, 240, 128);
+          }
+        }
+
         for (const wl of state.realm.walls) {
           if (wl.breakable && wl.hp <= 0) continue;
           if (wl.x + wl.w < camX - 160 || wl.x > camX + viewW + 160 || wl.y + wl.h < camY - 160 || wl.y > camY + viewH + 160) continue;
           ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(wl.x + 8, wl.y + 12, wl.w, wl.h);
           const tileId = wl.breakable ? 'wall_breakable' : 'wall_stone_block';
-          const drewEnv = !wl.breakable && this.envSlicer.drawBlock(ctx, realmWallTile, wl.x, wl.y - 24, wl.w, wl.h + 24);
+          let drewEnv = false;
+          if (!wl.breakable && this.envSlicer.sheetLoaded) {
+            const tileW = Math.min(wl.w, 160), tileH = Math.min(wl.h + 24, 160);
+            for (let tx = wl.x; tx < wl.x + wl.w; tx += tileW) {
+              const segW = Math.min(tileW, wl.x + wl.w - tx);
+              for (let ty = wl.y - 24; ty < wl.y + wl.h; ty += tileH) {
+                const segH = Math.min(tileH, wl.y + wl.h - ty);
+                if (this.envSlicer.drawBlock(ctx, rt.wall, tx, ty, segW, segH)) drewEnv = true;
+              }
+            }
+          }
           if (!drewEnv && !this.sheetAtlas.drawMapTile(ctx, tileId, wl.x, wl.y - 24, wl.w, wl.h + 24)) {
             ctx.fillStyle = wl.breakable ? '#36271d' : '#1f1b18'; ctx.fillRect(wl.x, wl.y, wl.w, wl.h);
             ctx.fillStyle = wl.breakable ? '#543c2c' : '#3a332c'; ctx.fillRect(wl.x, wl.y - 24, wl.w, wl.h);
@@ -2814,7 +2877,16 @@
           }
         }
 
-        const realmGateTile = state.realmId === 'aether_spire' ? 'spire_runic_barrier' : (state.realmId === 'frostpeak' ? 'frost_metal_gate' : null);
+        // Decorative gothic pillars flanking the Sanctum & Pilgrimage gates (non-blocking 2.5D depth)
+        if (this.envSlicer.sheetLoaded) {
+          for (const px of [2150, 2290, 4890, 5030]) {
+            if (px < camX - 160 || px > camX + viewW + 160) continue;
+            this.envSlicer.drawBlock(ctx, rt.pillar, px - 24, 610, 48, 128);
+            this.envSlicer.drawBlock(ctx, rt.pillar, px - 24, 1055, 48, 128, true);
+          }
+        }
+
+        const realmGateTile = rt.gate;
         for (const g of state.realm.gates) {
           if (g.open) continue;
           const drewEnvGate = realmGateTile && this.envSlicer.drawBlock(ctx, realmGateTile, g.x, g.y - 16, g.w, g.h + 16);

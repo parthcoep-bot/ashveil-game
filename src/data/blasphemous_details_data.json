@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "pack": "Aetheria: Shattered Spire — Blasphemous Detailing Pack",
+    "version": "1.0.0"
+  },
+  "altarTitheTiers": [
+    { "tier": 1, "costShards": 5,  "title": "Offering of Fervour", "effect": "full_aether_on_rest", "desc": "Resting at any Shrine completely refills Aether/MP." },
+    { "tier": 2, "costShards": 12, "title": "Pilgrim's Covenant",  "effect": "shrine_fast_travel",  "desc": "Unlocks direct Fast-Travel between all discovered Shrines." },
+    { "tier": 3, "costShards": 25, "title": "Absolution of Gold",  "effect": "auto_cleanse_guilt",  "desc": "Resting at a Shrine automatically cleanses Guilt & 1 Soul Fracture." }
+  ],
+  "bladeHearts": [
+    {
+      "id": "heart_unforgiving_bell",
+      "name": "Heart of the Unforgiving Bell",
+      "upside": "+45% Perfect Parry Riposte Damage & Wider Spark Burst",
+      "downside": "Aether Flasks restore 25% less HP.",
+      "stats": { "riposteMult": 1.45, "flaskHealMult": 0.75 },
+      "lore": "Cast from the clapper of Oakhaven's fallen bell. It rewards only those who meet iron with iron."
+    },
+    {
+      "id": "heart_crimson_incense",
+      "name": "Heart of Crimson Incense",
+      "upside": "Every 3rd melee strike launches a piercing crimson crescent wave.",
+      "downside": "Dodge Roll costs +30% more Stamina.",
+      "stats": { "thirdHitWave": true, "dodgeStaminaMult": 1.30 },
+      "lore": "Burned in the Sanctum censers until the smoke turned sharp as glass."
+    },
+    {
+      "id": "heart_weeping_iron",
+      "name": "Heart of Weeping Iron",
+      "upside": "+35% Poise Stagger Damage & Executions grant a 60 HP Shield.",
+      "downside": "Movement speed reduced by 8%.",
+      "stats": { "poiseMult": 1.35, "execShield": 60, "speedMult": 0.92 },
+      "lore": "Heavy as an unbroken vow, forged for pilgrims who refuse to yield a single step."
+    },
+    {
+      "id": "heart_shattered_glass",
+      "name": "Heart of Shattered Sky-Glass",
+      "upside": "All Elemental Link Arts & Ultimates deal +40% Damage.",
+      "downside": "You take +20% more damage from unparried hits.",
+      "stats": { "ultAndLinkMult": 1.40, "damageTakenMult": 1.20 },
+      "lore": "A sliver of Aurelia's fractured mirror. Brilliant, lethal, and unforgiving."
+    }
+  ],
+  "whisperingCorpses": [
+    {
+      "id": "corpse_01_oakhaven",
+      "realm": "verdant_reach",
+      "x": 790,
+      "y": 1240,
+      "name": "Fallen Mason",
+      "whisper": "\"My chisel broke on the southern stones... strike the glowing cracks thrice, and claim the bead I hid behind them.\""
+    },
+    {
+      "id": "corpse_02_causeway",
+      "realm": "verdant_reach",
+      "x": 3340,
+      "y": 1020,
+      "name": "Lost Pilgrim",
+      "whisper": "\"The great iron portcullis would not budge. Its chain leads down the southern stairs, where the Crimson raiders make camp.\""
+    },
+    {
+      "id": "corpse_03_sanctum",
+      "realm": "verdant_reach",
+      "x": 4760,
+      "y": 820,
+      "name": "Charred Pyromancer",
+      "whisper": "\"Sylvanus laughs at cold steel... swap your Core to Pyre, burn its vine armor, and meet its golden antler sweep with a Parry.\""
+    },
+    {
+      "id": "corpse_04_north_wall",
+      "realm": "verdant_reach",
+      "x": 3650,
+      "y": 430,
+      "name": "Silent Bell-Ringer",
+      "whisper": "\"Behind the cracked northern stone stands a gilded idol from before the Spire fell. Ring it, and your feet shall grow swift.\""
+    }
+  ],
+  "environmentalProps": [
+    { "type": "candle_cluster", "lightRadius": 120, "flickerSpeed": 9.5, "smokeParticles": true },
+    { "type": "weeping_statue", "castsShadow": true, "ambientSound": "soft_wind_chime" },
+    { "type": "hanging_censer", "swayAmplitude": 0.14, "reactsToExplosions": true, "lightRadius": 150 },
+    { "type": "rain_puddle",    "ripplesOnStep": true, "surfaceFoley": "puddle", "reflectsTorchlight": true },
+    { "type": "tattered_banner","windSway": true, "colors": ["#6b1414", "#cfa95e"] },
+    { "type": "confessor_statue","interactable": true, "absolutionCostPerGuilt": 3 }
+  ],
+  "executionStyles": {
+    "wolf_or_beast":  { "hitstopMs": 100, "zoom": 1.07, "fx": "crimson_arc_flurry", "healPct": 0.18 },
+    "armored_knight": { "hitstopMs": 125, "zoom": 1.09, "fx": "golden_helm_shatter", "healPct": 0.22 },
+    "cultist_raider": { "hitstopMs": 110, "zoom": 1.08, "fx": "cross_slash_burst",  "healPct": 0.20 },
+    "boss_finisher":  { "hitstopMs": 180, "zoom": 1.12, "fx": "cathedral_bell_shatter", "healPct": 0.50 }
+  }
+}

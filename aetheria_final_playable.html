@@ -657,6 +657,8 @@
         <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
       </div>
       <div id="invStatsBar" class="font-mono" style="font-size:14px; color:#f2d99d; margin-bottom:14px;"></div>
+      <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">BLADE HEARTS (1 EQUIPPED — RISK &amp; REWARD)</div>
+      <div id="heartList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:8px; margin-bottom:14px;"></div>
       <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">RECOVERED RELICS</div>
       <div id="relicList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:8px; margin-bottom:14px;"></div>
       <div class="font-engraved" style="font-size:12px; color:#cfa95e; margin-bottom:6px;">FORGING &amp; ALCHEMY</div>
@@ -677,13 +679,31 @@
         <h2 class="font-blackletter" style="margin:0; font-size:32px; color:#ffffff;">Settings, Gamepad &amp; Voices</h2>
         <button class="gothic-btn" onclick="window.__closeModals()">Close</button>
       </div>
-      <div style="padding:12px 14px; background:#0d0a08; border:1px solid #473b30; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:18px; align-items:center;">
-        <label style="font-size:16px; display:flex; align-items:center; gap:10px; color:#ffffff;">
+      <div style="padding:12px 14px; background:#0d0a08; border:1px solid #473b30; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+        <label style="font-size:15px; display:flex; align-items:center; gap:8px; color:#ffffff;">
+          <b>Graphics Quality:</b>
+          <select id="gfxQualitySelect" class="gothic-input" style="width:auto; padding:5px 10px;">
+            <option value="ultra">Ultra HD</option>
+            <option value="high" selected>High</option>
+            <option value="balanced">Balanced</option>
+            <option value="performance">Performance</option>
+          </select>
+        </label>
+        <label style="font-size:15px; display:flex; align-items:center; gap:8px; color:#ffffff;">
+          <b>Resolution:</b>
+          <select id="resScaleSelect" class="gothic-input" style="width:auto; padding:5px 10px;">
+            <option value="1">100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="ultra">Native Ultra</option>
+          </select>
+        </label>
+        <label style="font-size:15px; display:flex; align-items:center; gap:8px; color:#ffffff;">
           <b>Text Scale:</b>
           <input id="textScaleSlider" type="range" min="0.9" max="1.35" step="0.05" value="1.0" />
           <span id="textScaleVal" class="font-mono" style="color:#f2d99d;">100%</span>
         </label>
-        <label style="font-size:16px; display:flex; align-items:center; gap:10px; color:#ffffff;">
+        <label style="font-size:15px; display:flex; align-items:center; gap:8px; color:#ffffff;">
           <b>Volume:</b>
           <input id="volSlider" type="range" min="0" max="1" step="0.05" value="0.85" />
         </label>
@@ -847,6 +867,24 @@
     /* =========================================================================
        3. WALLED REALM LAYOUT (Safe Sanctuary, Courtyard, Boss Sanctum + Secrets)
        ========================================================================= */
+    const BLADE_HEARTS = [
+      { id: 'heart_unforgiving_bell', name: 'Heart of the Unforgiving Bell', upside: '+45% Riposte Damage', downside: 'Flasks heal 25% less HP', stats: { riposteMult: 1.45, flaskHealMult: 0.75 } },
+      { id: 'heart_crimson_incense',  name: 'Heart of Crimson Incense',      upside: '3rd melee hit fires Crimson Wave', downside: 'Dodge costs +30% Stamina', stats: { thirdHitWave: true, dodgeStaminaMult: 1.30 } },
+      { id: 'heart_weeping_iron',     name: 'Heart of Weeping Iron',         upside: '+35% Poise Dmg & +60 Exec Shield', downside: '-8% Movement Speed', stats: { poiseMult: 1.35, execShield: 60, speedMult: 0.92 } },
+      { id: 'heart_shattered_glass',  name: 'Heart of Shattered Sky-Glass',  upside: '+40% Ultimate & Link Art Dmg', downside: '+20% Damage Taken', stats: { ultAndLinkMult: 1.40, damageTakenMult: 1.20 } }
+    ];
+
+    const WHISPERING_CORPSES = [
+      { id: 'corpse_01', x: 790,  y: 1240, name: 'Fallen Mason',       whisper: '"My chisel broke on the southern stones... strike the glowing cracks thrice, and claim the bead I hid behind them."' },
+      { id: 'corpse_02', x: 3340, y: 1020, name: 'Lost Pilgrim',       whisper: '"The great iron portcullis would not budge. Its chain leads down the southern stairs, where the Crimson raiders make camp."' },
+      { id: 'corpse_03', x: 4760, y: 820,  name: 'Charred Pyromancer', whisper: '"Sylvanus laughs at cold steel... swap your Core to Pyre, burn its vine armor, and meet its golden sweep with a Parry."' },
+      { id: 'corpse_04', x: 3650, y: 430,  name: 'Silent Bell-Ringer', whisper: '"Behind the cracked northern stone stands a gilded idol from before the Spire fell. Ring it, and your feet shall grow swift."' }
+    ];
+
+    function getHeartStats() {
+      return BLADE_HEARTS.find(h => h.id === state.equippedHeart)?.stats || {};
+    }
+
     function buildRealmLayout(realmId) {
       const idx = REALM_ORDER.indexOf(realmId);
       const nextId = REALM_ORDER[idx + 1] || null;
@@ -879,11 +917,13 @@
           { id: 'gate_boss', x: 4920, y: 730, w: 120, h: 340, open: false, label: 'Sanctum Portcullis' }
         ],
         interactables: [
-          { id: 'shrine_1', type: 'shrine', x: 1120, y: 350, label: 'Rest & Save at Aether Shrine' },
+          { id: 'shrine_1', type: 'shrine', x: 1120, y: 350, label: 'Rest, Save & Tithe at Shrine' },
+          { id: 'confessor_1', type: 'confessor', x: 1560, y: 770, label: 'Confessor Statue (Absolve Guilt)' },
           ...(realmId === 'verdant_reach' ? [
             { id: 'npc_veyra', type: 'npc', x: 960, y: 770, name: 'Elder Veyra', label: 'Speak to Elder Veyra' },
             { id: 'npc_kael',  type: 'forge', x: 1340, y: 770, name: 'Master Kael', label: 'Temper Weapon (+15% ATK)' }
           ] : []),
+          ...(realmId === 'verdant_reach' ? WHISPERING_CORPSES.map(c => ({ id: c.id, type: 'corpse', x: c.x, y: c.y, name: c.name, whisper: c.whisper, label: `Listen to ${c.name}` })) : []),
           { id: 'chest_sec', type: 'chest', x: 750, y: 1540, opened: false, relic: { id: 'rel_' + realmId, name: rm.name + ' Relic', desc: '+15% ATK & Wider Parry' }, label: 'Open Hidden Relic Chest' },
           { id: 'lever_1',   type: 'lever', x: 4280, y: 1460, pulled: false, unlocks: 'gate_boss', label: 'Pull Sanctum Portcullis Lever' },
           { id: 'egg_bonfire', type: 'easter_bonfire', x: 320, y: 320, used: false, label: 'Inspect Coiled Sword in Ash' },
@@ -919,7 +959,10 @@
       achievements: new Set(), easterEggs: new Set(),
       combo: { count: 0, timer: 0 },
       hpTrailPct: 100, bossTrailPct: 100, lockTargetId: null,
-      camera: { x: 420, y: 900, shake: 0 }, time: 0, hitstop: 0,
+      gfxQuality: 'high', resScale: '1', decals: [], sparks: [],
+      guiltStacks: 0, guiltEffigy: null, equippedHeart: null, comboStep: 0,
+      altarTier: 0, maxFlasks: 3,
+      camera: { x: 420, y: 900, shake: 0, zoom: 1.0 }, time: 0, hitstop: 0,
       fps: 60, fpsFrames: 0, fpsLast: performance.now(),
       konamiBuf: []
     };
@@ -1429,10 +1472,24 @@
     }
 
     function spawnParticles(x, y, color, count = 10, spd = 140, life = 0.45) {
-      for (let i = 0; i < count; i++) {
+      const cap = state.gfxQuality === 'performance' ? 0.5 : (state.gfxQuality === 'ultra' ? 1.4 : 1.0);
+      const n = Math.max(2, Math.round(count * cap));
+      for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.8) * spd;
         state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size: 2.5 + Math.random() * 3.5, life, maxLife: life });
       }
+    }
+    function spawnBouncingSparks(x, y, count = 18) {
+      if (state.gfxQuality === 'performance') return;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, s = 120 + Math.random() * 240;
+        state.sparks.push({ x, y: y - 14, z: 14, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.55, vz: 140 + Math.random() * 180, life: 0.55 + Math.random() * 0.35, color: i % 2 === 0 ? '#fff3cf' : '#facc15' });
+      }
+    }
+    function addDecal(x, y, kind, color, angle = 0) {
+      if (state.gfxQuality === 'performance') return;
+      if (state.decals.length >= 60) state.decals.shift();
+      state.decals.push({ x, y, kind, color, angle, alpha: 0.72, size: kind === 'scorch' ? 24 : 14 });
     }
     function addFloat(x, y, text, color = '#fff', size = 15) {
       state.floatTexts.push({ x, y, text, color, size, life: 0.95, vy: -46 });
@@ -1477,7 +1534,9 @@
 
     function applyDamage(enemy, rawDmg, attacker, el = null, poiseDmg = 22, fromLink = false) {
       if (enemy.dead) return;
+      const hs = getHeartStats();
       let dmg = rawDmg * (1 + state.forgeLevel * 0.15 + state.relics.length * 0.12);
+      if (fromLink && hs.ultAndLinkMult) dmg *= hs.ultAndLinkMult;
       if (enemy.vineArmor > 0) {
         const isPyre = el === 'pyre';
         const burn = dmg * (isPyre ? 3.5 : 0.75);
@@ -1491,18 +1550,26 @@
       }
       if (enemy.markedTimer > 0) dmg *= 1.35;
       let crit = false;
-      if (attacker?.riposteTimer > 0) { dmg *= 2.8; crit = true; attacker.riposteTimer = 0; addFloat(enemy.x, enemy.y - 62, 'RIPOSTE', '#f2d99d', 18); }
+      if (attacker?.riposteTimer > 0) { dmg *= 2.8 * (hs.riposteMult || 1); crit = true; attacker.riposteTimer = 0; addFloat(enemy.x, enemy.y - 62, 'RIPOSTE', '#f2d99d', 18); }
       else if (attacker?.shadowCrit) { dmg *= 2.1; crit = true; attacker.shadowCrit = false; }
       else if (Math.random() < 0.16) { dmg *= 1.5; crit = true; }
 
-      dmg = Math.round(dmg); enemy.hp -= dmg; enemy.hitFlash = 0.08; enemy.poise -= poiseDmg;
+      dmg = Math.round(dmg); enemy.hp -= dmg; enemy.hitFlash = 0.08;
+      enemy.poise -= poiseDmg * (hs.poiseMult || 1);
       if (attacker?.id === state.localId) { registerComboHit(); AudioEngine.sfx('hit'); }
+      if (enemy.isBoss && !enemy.phase2 && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.5) {
+        enemy.phase2 = true; enemy.speed *= 1.18; enemy.atk = Math.round(enemy.atk * 1.2);
+        AudioEngine.sfx('shrine'); AudioEngine.sfx('roar'); state.camera.shake = 16;
+        spawnParticles(enemy.x, enemy.y, '#ef4444', 45, 250, 0.9);
+        showArcCard('CATHEDRAL BELL TOLLS', `${enemy.name} — PHASE II`, 'Armor fractured! Wrath awakened.');
+      }
       if (enemy.poise <= 0 && enemy.staggerTimer <= 0) {
         enemy.poise = enemy.maxPoise; enemy.staggerTimer = 2.8;
         addFloat(enemy.x, enemy.y - 54, 'STAGGERED [F]', '#f2d99d', 15);
       }
       addFloat(enemy.x + (Math.random() - 0.5) * 20, enemy.y - enemy.radius - 12, fromLink ? `${dmg}!` : (crit ? `${dmg}!` : `${dmg}`), fromLink ? '#fff3cf' : (crit ? '#f2d99d' : '#ffffff'), fromLink ? 21 : (crit ? 18 : 14));
       spawnParticles(enemy.x, enemy.y, el ? ELEMENTS[el].color : '#cf2a2a', 6, 120, 0.3);
+      addDecal(enemy.x + (Math.random() - 0.5) * 18, enemy.y + 8, el === 'pyre' ? 'scorch' : 'blood', el === 'pyre' ? '#1c1008' : '#5e0f0f', Math.random() * Math.PI);
 
       if (el && !fromLink && enemy.hp > 0) {
         if (enemy.primedEl && enemy.primedEl !== el) {
@@ -1540,14 +1607,16 @@
         p.parryTimer = 0; p.invuln = 0.55; p.riposteTimer = 1.6;
         state.overdrive = Math.min(100, state.overdrive + 22);
         enemy.staggerTimer = 2.6; enemy.telegraph = null;
-        state.hitstop = 0.1; state.camera.shake = 12;
+        state.hitstop = 0.09; state.camera.shake = 12; state.camera.zoom = 1.07;
         AudioEngine.sfx('parry'); AudioEngine.playVoice(p.heroId, 'parry');
-        spawnParticles(p.x, p.y, '#fff3cf', 28, 220, 0.55);
+        spawnParticles(p.x, p.y, '#fff3cf', 24, 220, 0.55);
+        spawnBouncingSparks(p.x, p.y, 20);
         addFloat(p.x, p.y - 46, 'PERFECT PARRY', '#ffffff', 19);
         if (p.id === state.localId) unlockAchievement('first_parry');
         return;
       }
-      let rem = Math.round(dmg * (p.heroId === 'bram' ? 0.78 : 1));
+      const hs = getHeartStats();
+      let rem = Math.round(dmg * (p.heroId === 'bram' ? 0.78 : 1) * (hs.damageTakenMult || 1));
       if (p.shield > 0) { const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs; }
       if (rem > 0) {
         p.hp -= rem; addFloat(p.x, p.y - 30, `-${rem}`, '#ef4444', 15);
@@ -1555,9 +1624,13 @@
       }
       if (p.hp <= 0) {
         p.hp = 0; p.dead = true; p.respawnTimer = 3.2;
+        if (p.id === state.localId) {
+          state.guiltEffigy = { x: p.x, y: p.y };
+          state.guiltStacks = Math.min(3, state.guiltStacks + 1);
+        }
         if (p.soulIntegrity > 1) p.soulIntegrity--;
         recalcHP(p);
-        if (p.id === state.localId) showArcCard('SOUL FRACTURED', `Integrity ${p.soulIntegrity} / 6`, 'Returning to the Realm threshold.');
+        if (p.id === state.localId) showArcCard('GUILT LEFT BEHIND', `Integrity ${p.soulIntegrity} / 6`, 'Touch your Guilt Effigy or visit the Confessor Statue.');
       }
     }
 
@@ -1584,14 +1657,17 @@
       if (act === 'mount') { p.mounted = !p.mounted; addFloat(p.x, p.y - 46, p.mounted ? 'AETHER STEED' : 'DISMOUNTED', '#ffffff', 14); return; }
       if (act === 'heal') {
         if (state.flasks <= 0) { showToast('No Aether Flasks left. Rest at a Shrine or brew in [I] Relics.'); return; }
-        state.flasks--; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.55));
+        const hs = getHeartStats();
+        state.flasks--; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.55 * (hs.flaskHealMult || 1)));
         AudioEngine.sfx('shrine'); spawnParticles(p.x, p.y, '#4ade80', 20, 140, 0.5);
         addFloat(p.x, p.y - 42, '+FLASK', '#4ade80', 15);
         return;
       }
       if (act === 'parry' && p.cdParry <= 0) { p.mounted = false; p.parryTimer = 0.28; p.cdParry = 0.68; spawnParticles(p.x, p.y - 12, '#ffffff', 8, 90, 0.25); return; }
-      if (act === 'dodge' && p.cdDodge <= 0 && p.stamina >= 18) {
-        p.mounted = false; p.stamina -= 18; p.cdDodge = 0.78; p.dashTimer = 0.18; p.invuln = 0.34;
+      if (act === 'dodge' && p.cdDodge <= 0) {
+        const cost = Math.round(18 * (getHeartStats().dodgeStaminaMult || 1));
+        if (p.stamina < cost) return;
+        p.mounted = false; p.stamina -= cost; p.cdDodge = 0.78; p.dashTimer = 0.18; p.invuln = 0.34;
         p.vx = Math.cos(angle) * 660; p.vy = Math.sin(angle) * 660;
         if (p.heroId === 'nyx') p.shadowCrit = true;
         AudioEngine.sfx('dodge'); spawnParticles(p.x, p.y, h.trim, 10, 100, 0.3);
@@ -1608,6 +1684,12 @@
               if (diff < 1.25) applyDamage(e, p.atk, p, p.activeCore, 24);
             }
           });
+          if (p.id === state.localId && getHeartStats().thirdHitWave) {
+            state.comboStep = (state.comboStep + 1) % 3;
+            if (state.comboStep === 0) {
+              state.projectiles.push({ x: p.x + Math.cos(angle) * 24, y: p.y + Math.sin(angle) * 24, vx: Math.cos(angle) * 480, vy: Math.sin(angle) * 480, r: 12, dmg: p.atk * 1.4, color: '#dc2626', el: 'pyre', life: 0.75, ownerId: p.id, fromEnemy: false });
+            }
+          }
         } else {
           state.projectiles.push({ x: p.x + Math.cos(angle) * 20, y: p.y + Math.sin(angle) * 20, vx: Math.cos(angle) * 520, vy: Math.sin(angle) * 520, r: 7, dmg: p.atk, color: ELEMENTS[p.activeCore].color, el: p.activeCore, life: h.range / 520, ownerId: p.id, fromEnemy: false });
         }
@@ -1637,15 +1719,17 @@
         p.mounted = false; p.cdUlt = 12; p.mp -= 45; state.camera.shake = 14; AudioEngine.sfx('linkArt');
         addFloat(p.x, p.y - 54, h.ult.toUpperCase(), '#ffffff', 17);
         spawnParticles(p.x, p.y, h.trim, 45, 260, 0.75);
-        state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 280 && hasLineOfSight(p.x, p.y, e.x, e.y)) applyDamage(e, p.atk * 4.5, p, p.activeCore, 110); });
+        const ultMult = getHeartStats().ultAndLinkMult || 1.0;
+        state.enemies.forEach(e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 280 && hasLineOfSight(p.x, p.y, e.x, e.y)) applyDamage(e, p.atk * 4.5 * ultMult, p, p.activeCore, 110); });
         return;
       }
       if (act === 'interact') {
         for (const e of state.enemies) {
           if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < e.radius + 80 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.22)) {
             p.invuln = 0.6; state.overdrive = Math.min(100, state.overdrive + 20);
-            AudioEngine.sfx('execute'); state.hitstop = 0.1; state.camera.shake = 14;
+            AudioEngine.sfx('execute'); state.hitstop = 0.11; state.camera.shake = 14; state.camera.zoom = 1.09;
             p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.2));
+            if (getHeartStats().execShield) p.shield += getHeartStats().execShield;
             applyDamage(e, p.atk * 4.2, p, p.activeCore, 0, true);
             return;
           }
@@ -1653,8 +1737,23 @@
         for (const it of state.realm.interactables) {
           if (Math.hypot(it.x - p.x, it.y - p.y) > 95) continue;
           if (it.type === 'shrine') {
-            p.hp = p.maxHp; p.mp = p.maxMp; state.flasks = Math.max(state.flasks, 3);
+            p.hp = p.maxHp; p.mp = p.maxMp; state.flasks = Math.max(state.flasks, state.maxFlasks);
+            if (state.altarTier >= 3 && state.guiltStacks > 0) { state.guiltStacks = 0; state.guiltEffigy = null; }
+            const costs = [5, 12, 25];
+            if (state.altarTier < 3 && state.shards >= costs[state.altarTier]) {
+              state.shards -= costs[state.altarTier]; state.altarTier++;
+              showArcCard('ALTAR CONSECRATED', `Prie-Dieu Tier ${state.altarTier}`, state.altarTier === 1 ? 'Full Aether Rest!' : (state.altarTier === 2 ? 'Shrine Fast-Travel Unlocked!' : 'Auto-Cleanse Guilt Active!'));
+            } else {
+              showToast(`Rested at Shrine (Tier ${state.altarTier}). Next Tithe: ${state.altarTier < 3 ? costs[state.altarTier] + ' Shards' : 'MAX'}`);
+            }
             AudioEngine.sfx('shrine'); saveGame(false);
+          } else if (it.type === 'confessor') {
+            if (state.guiltStacks <= 0) showToast('Confessor Statue: Your soul bears no Guilt.');
+            else if (state.shards < state.guiltStacks * 3) showToast(`Confessor Statue: Requires ${state.guiltStacks * 3} Shards to absolve ${state.guiltStacks} Guilt.`);
+            else { state.shards -= state.guiltStacks * 3; state.guiltStacks = 0; state.guiltEffigy = null; AudioEngine.sfx('shrine'); showToast('All Guilt absolved.'); }
+          } else if (it.type === 'corpse') {
+            AudioEngine.sfx('secret');
+            openDialogue([{ speaker: it.name, role: 'Whispering Corpse', text: it.whisper }]);
           } else if (it.type === 'npc') {
             const g = state.realm.gates.find(x => x.id === 'gate_east');
             if (g && !g.open) { g.open = true; AudioEngine.sfx('gate'); }
@@ -1741,8 +1840,22 @@
 
       if (state.hitstop > 0) { state.hitstop -= dt; return; }
       if (state.camera.shake > 0) state.camera.shake = Math.max(0, state.camera.shake - dt * 32);
+      state.camera.zoom += (1.0 - (state.camera.zoom || 1.0)) * Math.min(1, dt * 7);
       if (state.visionBoost > 0) state.visionBoost = Math.max(0, state.visionBoost - dt);
       if (state.combo.timer > 0) { state.combo.timer -= dt; if (state.combo.timer <= 0) state.combo.count = 0; }
+
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const sp = state.sparks[i];
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        sp.vz -= 680 * dt; sp.z += sp.vz * dt;
+        if (sp.z <= 0) { sp.z = 0; sp.vz = Math.abs(sp.vz) * 0.45; sp.vx *= 0.72; sp.vy *= 0.72; }
+        sp.life -= dt;
+        if (sp.life <= 0) state.sparks.splice(i, 1);
+      }
+      for (let i = state.decals.length - 1; i >= 0; i--) {
+        state.decals[i].alpha -= dt * 0.025;
+        if (state.decals[i].alpha <= 0) state.decals.splice(i, 1);
+      }
 
       const me = state.players[state.localId];
       if (!me) return;
@@ -1759,9 +1872,14 @@
         }
         const mag = Math.hypot(mx, my);
         if (mag > 0.05) { mx /= Math.max(1, mag); my /= Math.max(1, mag); me.anim += dt * 11; }
-        const spd = me.speed * (me.mounted ? 2.1 : 1);
+        const spd = me.speed * (me.mounted ? 2.1 : 1) * (getHeartStats().speedMult || 1);
         if (me.dashTimer > 0) { moveSlide(me, me.vx * dt, me.vy * dt); me.dashTimer -= dt; }
         else { me.vx = mx * spd; me.vy = my * spd; moveSlide(me, me.vx * dt, me.vy * dt); }
+        if (state.guiltEffigy && Math.hypot(me.x - state.guiltEffigy.x, me.y - state.guiltEffigy.y) < 42) {
+          spawnParticles(state.guiltEffigy.x, state.guiltEffigy.y, '#f2d99d', 36, 200, 0.75);
+          state.guiltEffigy = null; state.guiltStacks = 0;
+          AudioEngine.sfx('shrine'); addFloat(me.x, me.y - 48, 'GUILT RECLAIMED', '#f2d99d', 17);
+        }
 
         if (state.lockTargetId) {
           const lk = state.enemies.find(e => e.id === state.lockTargetId && !e.dead);
@@ -1923,10 +2041,13 @@
         window.addEventListener('resize', () => this.resize());
       }
       resize() {
-        this.dpr = Math.min(window.devicePixelRatio || 1, touchMode ? 1.5 : 2);
+        const mult = state.resScale === 'ultra' ? 1.5 : parseFloat(state.resScale || '1');
+        const maxDpr = state.gfxQuality === 'ultra' ? 2.5 : (touchMode ? 1.5 : 2.0);
+        this.dpr = Math.min((window.devicePixelRatio || 1) * mult, maxDpr);
         this.width = window.innerWidth; this.height = window.innerHeight;
         this.canvas.width = Math.floor(this.width * this.dpr); this.canvas.height = Math.floor(this.height * this.dpr);
-        this.lightCvs.width = Math.max(1, Math.floor(this.width * 0.5)); this.lightCvs.height = Math.max(1, Math.floor(this.height * 0.5));
+        const lScale = state.gfxQuality === 'performance' ? 0.35 : 0.55;
+        this.lightCvs.width = Math.max(1, Math.floor(this.width * lScale)); this.lightCvs.height = Math.max(1, Math.floor(this.height * lScale));
         const rawDpr = window.devicePixelRatio || 1;
         if (rawDpr < 0.95) {
           const uiScale = Math.min(2.5, 1 / rawDpr);
@@ -1946,8 +2067,19 @@
         for (let ty = 0; ty < 8; ty++) for (let tx = 0; tx < 8; tx++) {
           const h = this.hash(cx * 8 + tx, cy * 8 + ty), px = tx * 64, py = ty * 64;
           g.fillStyle = h > 0.5 ? pal.stoneA : pal.stoneB; g.fillRect(px + 2, py + 2, 60, 60);
-          g.strokeStyle = '#0b0f0b'; g.lineWidth = 1.5; g.strokeRect(px + 1, py + 1, 62, 62);
-          if (h > 0.72) { g.fillStyle = pal.moss; g.globalAlpha = 0.36; g.beginPath(); g.ellipse(px + 32, py + 32, 16, 9, h * 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+          // Beveled stone edge highlight + mortar seam
+          g.strokeStyle = 'rgba(255,255,255,0.04)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px + 3, py + 61); g.lineTo(px + 3, py + 3); g.lineTo(px + 61, py + 3); g.stroke();
+          g.strokeStyle = '#080a08'; g.lineWidth = 1.5; g.strokeRect(px + 1, py + 1, 62, 62);
+          // Micro-cracks & pebbles
+          if (h > 0.42 && h < 0.68) {
+            g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(px + 14, py + 18); g.lineTo(px + 28, py + 30 + h * 10); g.lineTo(px + 42, py + 24); g.stroke();
+          }
+          if (h > 0.72) {
+            g.fillStyle = pal.moss; g.globalAlpha = 0.42; g.beginPath(); g.ellipse(px + 32, py + 32, 16, 9, h * 3, 0, Math.PI * 2); g.fill();
+            g.globalAlpha = 0.25; g.fillStyle = '#0a0908'; g.fillRect(px + 10, py + 48, 4, 3); g.fillRect(px + 46, py + 14, 3, 3);
+            g.globalAlpha = 1;
+          }
         }
         if (this.chunkCache.size > 128) this.chunkCache.delete(this.chunkCache.keys().next().value);
         this.chunkCache.set(key, off); return off;
@@ -1959,9 +2091,10 @@
         ctx.fillStyle = '#080605'; ctx.fillRect(0, 0, w, h);
         if (!state.realm) return;
 
-        // VIRTUAL VIEWPORT CLAMP: Restricts visible world so zooming out NEVER reveals the whole map!
+        // VIRTUAL VIEWPORT CLAMP + MICRO-ZOOM: Restricts visible world so zooming out NEVER reveals the whole map!
         const MAX_VIEW_W = 1380, MAX_VIEW_H = 780;
-        const gameZoom = Math.max(0.75, Math.max(w / MAX_VIEW_W, h / MAX_VIEW_H));
+        const microZoom = state.camera.zoom || 1.0;
+        const gameZoom = Math.max(0.75, Math.max(w / MAX_VIEW_W, h / MAX_VIEW_H)) * microZoom;
         const viewW = w / gameZoom, viewH = h / gameZoom;
 
         const sx = state.camera.shake > 0 ? (Math.random() - 0.5) * state.camera.shake : 0;
@@ -2053,8 +2186,32 @@
             lanterns.push({ x: it.x, y: it.y });
             ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 4;
             ctx.beginPath(); ctx.ellipse(it.x, it.y - 16, 24, 38, 0, 0, Math.PI * 2); ctx.stroke();
+          } else if (it.type === 'confessor') {
+            lanterns.push({ x: it.x, y: it.y });
+            ctx.fillStyle = '#3a332c'; ctx.fillRect(it.x - 14, it.y - 42, 28, 44);
+            ctx.fillStyle = '#cfa95e'; ctx.beginPath(); ctx.arc(it.x, it.y - 48, 8, 0, Math.PI * 2); ctx.fill();
+          } else if (it.type === 'corpse') {
+            ctx.fillStyle = '#29221c'; ctx.fillRect(it.x - 16, it.y - 6, 32, 12);
+            ctx.fillStyle = '#b8aa90'; ctx.fillRect(it.x - 14, it.y - 10, 9, 9);
+            ctx.fillStyle = 'rgba(207, 169, 94, 0.55)'; ctx.beginPath(); ctx.arc(it.x, it.y - 18 + Math.sin(state.time * 5) * 3, 4, 0, Math.PI * 2); ctx.fill();
           }
         }
+        if (state.guiltEffigy) {
+          const ge = state.guiltEffigy; lanterns.push({ x: ge.x, y: ge.y });
+          ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(ge.x, ge.y + 4); ctx.lineTo(ge.x - 8, ge.y - 30); ctx.lineTo(ge.x + 8, ge.y - 30); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ge.x, ge.y - 38 + Math.sin(state.time * 6) * 3, 6, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Pooled persistent battle decals (blood droplets, scorch marks)
+        for (const dc of state.decals) {
+          ctx.save(); ctx.translate(dc.x, dc.y); ctx.rotate(dc.angle);
+          ctx.globalAlpha = Math.max(0, dc.alpha);
+          ctx.fillStyle = dc.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, dc.size, dc.size * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
 
         const ents = [];
         state.enemies.forEach(e => { if (!e.dead) ents.push({ y: e.y, t: 'e', d: e }); });
@@ -2064,12 +2221,32 @@
 
         state.projectiles.forEach(pr => { ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill(); });
         state.particles.forEach(pt => { ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size); });
+        // Physics-simulated bouncing metal parry sparks
+        state.sparks.forEach(sp => {
+          ctx.globalAlpha = Math.max(0, sp.life);
+          ctx.fillStyle = sp.color;
+          ctx.fillRect(sp.x - 2, sp.y - sp.z - 2, 4, 4);
+        });
         ctx.globalAlpha = 1; ctx.textAlign = 'center';
         state.floatTexts.forEach(ft => { ctx.globalAlpha = Math.max(0, ft.life); ctx.font = `800 ${ft.size}px "JetBrains Mono", monospace`; ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); });
         ctx.globalAlpha = 1;
         ctx.restore();
 
         this.renderLighting(camX, camY, pal, lanterns, viewW, viewH);
+        // Drifting volumetric light shafts (god rays) on High / Ultra
+        if (state.gfxQuality === 'high' || state.gfxQuality === 'ultra') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          for (let r = 0; r < 3; r++) {
+            const rx = ((r * 460 + state.time * 18) % (w + 300)) - 150;
+            const gr = ctx.createLinearGradient(rx, 0, rx + 220, h * 0.85);
+            gr.addColorStop(0, 'rgba(242, 217, 157, 0.07)');
+            gr.addColorStop(1, 'rgba(242, 217, 157, 0)');
+            ctx.fillStyle = gr;
+            ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 140, 0); ctx.lineTo(rx + 360, h); ctx.lineTo(rx + 180, h); ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
         drawMinimap();
       }
       drawHero(ctx, p) {
@@ -2285,7 +2462,19 @@
           return `<button class="gothic-btn" ${u ? '' : 'disabled'} onclick="window.__warp('${rid}')" style="text-align:left;padding:11px 13px;">${r.name} <span class="font-mono" style="float:right;color:#cfa95e;">${u ? r.lvl : 'SEALED'}</span></button>`;
         }).join('');
       } else if (id === 'invModal') {
-        document.getElementById('invStatsBar').textContent = `SHARDS: ${state.shards}   |   WEAPON: +${state.forgeLevel}   |   FLASKS: ${state.flasks}`;
+        document.getElementById('invStatsBar').textContent = `SHARDS: ${state.shards}   |   WEAPON: +${state.forgeLevel}   |   FLASKS: ${state.flasks}/${state.maxFlasks}   |   ALTAR TIER: ${state.altarTier}/3`;
+        const hl = document.getElementById('heartList');
+        if (hl) {
+          hl.innerHTML = BLADE_HEARTS.map(h => {
+            const eq = state.equippedHeart === h.id;
+            return `<div style="padding:10px;background:#0d0a08;border:1.5px solid ${eq ? '#f2d99d' : '#473b30'};">
+              <b style="color:#ffffff;">${h.name}</b>
+              <div style="font-size:13.5px;color:#86efac;">▲ ${h.upside}</div>
+              <div style="font-size:13.5px;color:#ef4444;margin-bottom:6px;">▼ ${h.downside}</div>
+              <button class="gothic-btn ${eq ? 'gothic-btn-crimson' : ''}" onclick="window.__equipHeart('${h.id}')" style="padding:5px 10px;font-size:11px;">${eq ? 'Unequip' : 'Equip Heart'}</button>
+            </div>`;
+          }).join('');
+        }
         document.getElementById('relicList').innerHTML = state.relics.length
           ? state.relics.map(r => `<div style="padding:10px;background:#0d0a08;border:1px solid #785f32;"><b style="color:#ffffff;">${r.name}</b><div style="font-size:14.5px;color:#f2d99d;">${r.desc}</div></div>`).join('')
           : '<div class="font-story" style="color:#b8aa90;font-style:italic;">Shatter glowing cracked walls to discover hidden Relics.</div>';
@@ -2294,6 +2483,11 @@
           return `<div style="padding:8px 10px;background:#0d0a08;border:1px solid ${got ? '#cfa95e' : '#302720'};opacity:${got ? 1 : 0.45};"><b style="color:${got ? '#f2d99d' : '#b8aa90'};">${a.name}</b><div style="font-size:13.5px;color:#e5dcc5;">${a.desc}</div></div>`;
         }).join('');
       }
+    };
+    window.__equipHeart = (id) => {
+      state.equippedHeart = state.equippedHeart === id ? null : id;
+      AudioEngine.sfx('parry');
+      window.__toggleModal('invModal'); window.__toggleModal('invModal');
     };
     window.__warp = (rid) => { loadRealm(rid); window.__closeModals(); showToast(`Traveled to ${REALMS[rid].name}.`); };
     window.__toggleTouch = () => { touchMode = !touchMode; document.getElementById('touchControls').classList.toggle('hidden', !touchMode); };
@@ -2404,6 +2598,8 @@
     document.getElementById('btnCraftFlask').onclick = () => { if (state.shards >= 2) { state.shards -= 2; state.flasks++; AudioEngine.sfx('shrine'); window.__toggleModal('invModal'); window.__toggleModal('invModal'); } else showToast('Need 2 Shards.'); };
     document.getElementById('btnCraftTear').onclick = () => { const me = state.players[state.localId]; if (me && me.soulIntegrity < 6 && state.shards >= 3) { state.shards -= 3; me.soulIntegrity++; recalcHP(me); AudioEngine.sfx('shrine'); showToast('Soul Integrity restored.'); } else showToast('Need 3 Shards (or Soul already full).'); };
     document.getElementById('btnForgeWpn').onclick = () => { if (state.shards >= 3) { state.shards -= 3; state.forgeLevel++; AudioEngine.sfx('parry'); window.__toggleModal('invModal'); window.__toggleModal('invModal'); } else showToast('Need 3 Shards.'); };
+    document.getElementById('gfxQualitySelect').onchange = e => { state.gfxQuality = e.target.value; renderer.resize(); renderer.chunkCache.clear(); showToast(`Graphics Quality: ${e.target.value.toUpperCase()}`); };
+    document.getElementById('resScaleSelect').onchange = e => { state.resScale = e.target.value; renderer.resize(); showToast('Resolution Scale updated.'); };
     document.getElementById('textScaleSlider').oninput = e => { document.documentElement.style.setProperty('--ui-scale', e.target.value); document.getElementById('textScaleVal').textContent = Math.round(e.target.value * 100) + '%'; };
     document.getElementById('volSlider').oninput = e => { AudioEngine.volume = parseFloat(e.target.value); };
     document.getElementById('btnLoadVoiceFiles').onclick = () => document.getElementById('voiceFileInput').click();

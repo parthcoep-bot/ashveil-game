@@ -1793,25 +1793,24 @@
                 showArcCard('ALMS REWARDED', 'Ring of Sightless Parry', 'The Blind Beggar placed an ancient iron ring upon your finger.');
               } else showToast(`Gave 1 Shard to The Blind Beggar (${it.alms}/3).`);
             }
-          } else if (it.type === 'chest' && !it.opened) {
-            it.opened = true; state.relics.push(it.relic); AudioEngine.sfx('shrine');
-            showToast(`Relic recovered: ${it.relic.name} (${it.relic.desc})`); saveGame(true);
+          } else if (it.type === 'chest' && !it.opened && !it.collected) {
+            livingWorld.collectInteractable(it, state, p); saveGame(true);
           } else if (it.type === 'lever' && !it.pulled) {
             it.pulled = true; const g = state.realm.gates.find(x => x.id === it.unlocks); if (g) g.open = true;
             AudioEngine.sfx('gate'); showToast('Iron chains groan! The Sanctum Portcullis is now open.');
-          } else if (it.type === 'easter_bonfire' && !it.used) {
-            it.used = true; state.easterEggs.add('bonfire'); p.hp = p.maxHp; state.shards += 2;
-            spawnParticles(it.x, it.y, '#f97316', 36, 190, 0.8); unlockAchievement('bonfire_egg');
-            showArcCard('BONFIRE LIT', 'A Familiar Coiled Sword', '"Don\'t you dare go Hollow, Pilgrim." (+2 Shards & Full Heal)');
-          } else if (it.type === 'easter_statue' && !it.used) {
-            it.used = true; state.easterEggs.add('statue');
+          } else if (it.type === 'easter_bonfire' && !it.used && !it.collected) {
+            state.easterEggs.add('bonfire'); spawnParticles(it.x, it.y, '#f97316', 36, 190, 0.8); unlockAchievement('bonfire_egg');
+            livingWorld.collectInteractable(it, state, p);
+            showArcCard('BONFIRE LIT', 'A Familiar Coiled Sword', '"Don\'t you dare go Hollow, Pilgrim." (+4 Shards & Full Heal)');
+          } else if (it.type === 'easter_statue' && !it.used && !it.collected) {
+            state.easterEggs.add('statue');
             state.relics.push({ id: 'rel_dev_bell', name: 'Golden Bell of the 7th Dev', desc: '+15% Movement Speed & Secret Blessing' });
             p.speed = Math.round(p.speed * 1.15); unlockAchievement('dev_statue');
+            livingWorld.collectInteractable(it, state, p);
             openDialogue([{ speaker: 'Golden Bell Statue', role: 'Hidden Easter Egg', text: '"To the Pilgrim who broke the northern masonry: may your parries stay crisp and your frame rate stay locked at 60 FPS."' }]);
-          } else if (it.type === 'easter_mimic' && !it.used) {
-            it.used = true; state.easterEggs.add('mimic'); state.shards += 5;
-            spawnParticles(it.x, it.y, '#facc15', 45, 230, 0.85); unlockAchievement('mimic_egg');
-            showToast('The chest giggled, hopped once, and burst into +5 Aether Shards!');
+          } else if (it.type === 'easter_mimic' && !it.used && !it.collected) {
+            state.easterEggs.add('mimic'); spawnParticles(it.x, it.y, '#facc15', 45, 230, 0.85); unlockAchievement('mimic_egg');
+            livingWorld.collectInteractable(it, state, p);
           } else if (it.type === 'portal') {
             const bossAlive = state.enemies.some(e => e.isBoss && !e.dead);
             if (it.requiresBoss && bossAlive) showToast('Defeat this Realm\'s Warden to unseal the Portal.');
@@ -1986,6 +1985,7 @@
       }
       livingWorld.updateVillains(state.enemies, state.players, dt, state.time);
       livingWorld.updateNPCs(state.realm.interactables, state.players[state.localId]);
+      livingWorld.updateCollectibles(state.realm.interactables, state.pickups, state.players[state.localId], state, dt);
 
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const pr = state.projectiles[i];
@@ -2363,13 +2363,117 @@
         }
         return null;
       }
+      collectInteractable(it, state, localPlayer) {
+        if (!it || it.collected || it.opened || it.used) return false;
+        it.collected = true; it.opened = true; it.used = true; it.despawnTimer = 0.55;
+        if (this.hooks.playSfx) this.hooks.playSfx('shrine');
+        if (this.hooks.spawnDust) {
+          for (let i = 0; i < 14; i++) this.hooks.spawnDust(it.x + (Math.random() - 0.5) * 24, it.y - 8, '#facc15');
+        }
+        if (it.type === 'chest') {
+          state.shards = (state.shards || 0) + (it.shards || 3);
+          if (it.relic) { state.relics = state.relics || []; state.relics.push(it.relic); this.hooks.showToast(`Collected ${it.relic.name} (+${it.shards || 3} Shards)!`); }
+          else this.hooks.showToast(`Chest opened! +${it.shards || 3} Aether Shards.`);
+          return true;
+        }
+        if (it.type === 'easter_bonfire' || it.type === 'easter_statue' || it.type === 'easter_mimic') {
+          state.shards = (state.shards || 0) + 4;
+          localPlayer.hp = localPlayer.maxHp;
+          this.hooks.showToast('Secret Collected! +4 Aether Shards & Full Vitality.');
+          return true;
+        }
+        return true;
+      }
+      updateCollectibles(interactables, pickups, localPlayer, state, dt) {
+        if (Array.isArray(interactables)) {
+          for (let i = interactables.length - 1; i >= 0; i--) {
+            const it = interactables[i];
+            if (it.collected && it.despawnTimer !== undefined) {
+              it.despawnTimer -= dt;
+              if (it.despawnTimer <= 0) interactables.splice(i, 1);
+            }
+          }
+        }
+        if (Array.isArray(pickups) && localPlayer && !localPlayer.dead) {
+          for (let i = pickups.length - 1; i >= 0; i--) {
+            const pk = pickups[i], dx = localPlayer.x - pk.x, dy = localPlayer.y - pk.y, dist = Math.hypot(dx, dy);
+            if (dist < 120 && dist > 1) { pk.x += (dx / dist) * 280 * dt; pk.y += (dy / dist) * 280 * dt; }
+            if (dist < 28) {
+              if (pk.type === 'heal') { localPlayer.hp = Math.min(localPlayer.maxHp, localPlayer.hp + Math.round(localPlayer.maxHp * 0.3)); this.hooks.showToast('+30% HP Restored'); }
+              else { state.shards = (state.shards || 0) + (pk.amount || 1); this.hooks.showToast(`+${pk.amount || 1} Aether Shard`); }
+              if (this.hooks.playSfx) this.hooks.playSfx('shrine');
+              pickups.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+    function drawUniqueHeroWeaponFX(ctx, p, time) {
+      if (!p || p.dead) return;
+      const heroId = (p.heroId || 'kaelen').toLowerCase(), ang = p.angle || 0, swing = p.swingAnim || 0;
+      const swingProg = swing > 0 ? (1 - swing / 0.22) : 0;
+      ctx.save(); ctx.translate(p.x, p.y - 22);
+      if (swing > 0) {
+        const alpha = Math.min(1, swing / 0.22), sweepStart = ang - 1.15 + swingProg * 0.4, sweepEnd = ang + 1.05;
+        ctx.save(); ctx.lineCap = 'round';
+        if (heroId === 'kaelen') {
+          ctx.strokeStyle = `rgba(0, 240, 255, ${alpha * 0.85})`; ctx.lineWidth = 14 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 58, sweepStart, sweepEnd); ctx.stroke();
+          ctx.strokeStyle = `rgba(224, 255, 255, ${alpha})`; ctx.lineWidth = 5 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 62, sweepStart + 0.15, sweepEnd); ctx.stroke();
+        } else if (heroId === 'bram') {
+          ctx.strokeStyle = `rgba(207, 169, 94, ${alpha * 0.9})`; ctx.lineWidth = 20 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 64, sweepStart, sweepEnd); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 243, 207, ${alpha})`; ctx.lineWidth = 6 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 68, sweepStart + 0.2, sweepEnd); ctx.stroke();
+        } else if (heroId === 'nyx') {
+          ctx.strokeStyle = `rgba(220, 38, 38, ${alpha * 0.95})`; ctx.lineWidth = 10 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 52, sweepStart, sweepEnd); ctx.stroke();
+          ctx.strokeStyle = `rgba(254, 202, 202, ${alpha})`; ctx.lineWidth = 4 * alpha;
+          ctx.beginPath(); ctx.arc(0, 0, 44, sweepEnd, sweepStart, true); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.rotate(ang + (swing > 0 ? (-1.1 + swingProg * 2.2) : 0));
+      if (heroId === 'kaelen') {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(10, -2.5, 10, 5);
+        ctx.fillStyle = '#cfa95e'; ctx.fillRect(19, -8, 4, 16);
+        ctx.beginPath(); ctx.moveTo(23, -4.5); ctx.lineTo(54, -2); ctx.lineTo(62, 0); ctx.lineTo(54, 3); ctx.lineTo(23, 4.5); ctx.closePath();
+        ctx.fillStyle = '#e0f2fe'; ctx.fill(); ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(52, 0); ctx.stroke();
+      } else if (heroId === 'bram') {
+        ctx.fillStyle = '#451a03'; ctx.fillRect(8, -3, 12, 6); ctx.fillStyle = '#cfa95e'; ctx.fillRect(19, -11, 5, 22);
+        ctx.beginPath(); ctx.moveTo(24, -7); ctx.lineTo(58, -5); ctx.lineTo(68, 0); ctx.lineTo(58, 5); ctx.lineTo(24, 7); ctx.closePath();
+        ctx.fillStyle = '#78716c'; ctx.fill(); ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (heroId === 'nyx') {
+        ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(10, 0, 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(16, -4); ctx.quadraticCurveTo(32, -8, 46, 0); ctx.quadraticCurveTo(32, 6, 16, 4); ctx.closePath();
+        ctx.fillStyle = '#18181b'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (heroId === 'sylphie') {
+        ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(14, 0, 18, -1.05, 1.05); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(22, -16); ctx.lineTo(22, 16); ctx.stroke();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(38, 0); ctx.stroke();
+      } else if (heroId === 'vespera') {
+        const hover = Math.sin(time * 5) * 3;
+        ctx.fillStyle = '#3b155e'; ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 2;
+        ctx.fillRect(22, -9 + hover, 14, 18); ctx.strokeRect(22, -9 + hover, 14, 18);
+        ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(29, hover, 3.5, 0, Math.PI * 2); ctx.fill();
+      } else if (heroId === 'tinker') {
+        ctx.fillStyle = '#78350f'; ctx.fillRect(14, -3, 22, 6);
+        ctx.strokeStyle = '#cfa95e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(30, -14); ctx.quadraticCurveTo(38, 0, 30, 14); ctx.stroke();
+        ctx.fillStyle = '#84cc16'; ctx.fillRect(28, -2, 12, 4);
+      }
+      ctx.restore();
     }
     const livingWorld = new LivingWorldController({
       moveWithWallSlide: (ent, dx, dy) => moveSlide(ent, dx, dy),
       hasLineOfSight: (x1, y1, x2, y2) => hasLineOfSight(x1, y1, x2, y2),
       damagePlayer: (p, dmg, enemy) => damagePlayer(p, dmg, enemy),
       spawnProjectile: (proj) => state.projectiles.push(proj),
-      spawnDust: (x, y, color) => spawnParticles(x, y, color, 2, 36, 0.3)
+      spawnDust: (x, y, color) => spawnParticles(x, y, color, 2, 36, 0.3),
+      openDialogue: (lines) => openDialogue(lines),
+      showToast: (msg) => showToast(msg),
+      playSfx: (name) => AudioEngine.sfx(name)
     });
 
     class GothicRenderer {
@@ -2514,20 +2618,29 @@
             ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = it.isNearPlayer ? '#f2d99d' : '#ffffff'; ctx.textAlign = 'center';
             ctx.fillText(it.name, it.x, it.y - 92);
           } else if (it.type === 'chest' || it.type === 'easter_mimic') {
+            ctx.save();
+            if (it.collected) ctx.globalAlpha = Math.max(0, (it.despawnTimer || 0) / 0.55);
             const hop = (it.type === 'easter_mimic' && !it.used) ? Math.abs(Math.sin(state.time * 3.5)) * 4 : 0;
             if (!this.sheetAtlas.drawCharacter(ctx, it.type === 'easter_mimic' ? 'prop_chest_crimson' : 'prop_chest_gold', it.x, it.y - hop + 6, { w: 58, h: 52 })) {
               this.spriteAtlas.drawAnchored(ctx, 'prop_chest', it.x, it.y - hop + 6, 58, 52);
             }
+            ctx.restore();
           } else if (it.type === 'easter_bonfire') {
+            ctx.save();
+            if (it.collected) ctx.globalAlpha = Math.max(0, (it.despawnTimer || 0) / 0.55);
             lanterns.push({ x: it.x, y: it.y });
             ctx.fillStyle = '#3b3532'; ctx.beginPath(); ctx.ellipse(it.x, it.y + 4, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(it.x, it.y + 2); ctx.lineTo(it.x + 6, it.y - 34); ctx.stroke();
             ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(it.x, it.y - 6 + Math.sin(state.time * 9) * 3, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
           } else if (it.type === 'easter_statue') {
+            ctx.save();
+            if (it.collected) ctx.globalAlpha = Math.max(0, (it.despawnTimer || 0) / 0.55);
             lanterns.push({ x: it.x, y: it.y });
             ctx.fillStyle = '#cfa95e'; ctx.fillRect(it.x - 14, it.y - 38, 28, 40);
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.strokeRect(it.x - 14, it.y - 38, 28, 40);
+            ctx.restore();
           } else if (it.type === 'lever') {
             ctx.fillStyle = '#3d332a'; ctx.fillRect(it.x - 10, it.y - 6, 20, 12);
             ctx.strokeStyle = it.pulled ? '#4ade80' : '#f97316'; ctx.lineWidth = 4;
@@ -2606,12 +2719,6 @@
         if (p.mounted) { ctx.strokeStyle = '#f2d99d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 30, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
         if (p.parryTimer > 0) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y - 24, 34, 0, Math.PI * 2); ctx.stroke(); }
         else if (p.shield > 0) { ctx.strokeStyle = 'rgba(207, 169, 94, 0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 26, 10, 0, 0, Math.PI * 2); ctx.stroke(); }
-        if (p.swingAnim > 0) {
-          ctx.save(); ctx.strokeStyle = h.trim; ctx.lineWidth = 8 * (p.swingAnim / 0.22);
-          ctx.beginPath(); ctx.arc(p.x, p.y - 20, 58, p.angle - 1.1, p.angle + 1.1); ctx.stroke();
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * (p.swingAnim / 0.22);
-          ctx.beginPath(); ctx.arc(p.x, p.y - 20, 62, p.angle - 0.8, p.angle + 0.8); ctx.stroke(); ctx.restore();
-        }
 
         const drawn = this.spriteAtlas.drawAnimatedCharacter(ctx, 'hero_' + p.heroId, p.x, p.y, p.heroId === 'bram' ? 84 : 76, p.heroId === 'bram' ? 96 : 90, {
           flipX: left, isMoving: moving, attackAnim: p.swingAnim ? p.swingAnim / 0.22 : 0, time: state.time
@@ -2619,6 +2726,7 @@
         if (!drawn) {
           ctx.fillStyle = h.coat; ctx.fillRect(p.x - 10, p.y - 36, 20, 32);
         }
+        drawUniqueHeroWeaponFX(ctx, p, state.time);
 
         ctx.font = '700 13px Cinzel, serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
         ctx.fillText(p.name, p.x, p.y - 84);
@@ -3043,7 +3151,7 @@
       const exe = state.enemies.find(e => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < e.radius + 80 && (e.staggerTimer > 0 || e.hp <= e.maxHp * 0.22));
       if (exe) lbl = `Execute ${exe.name}`;
       else if (state.realm) {
-        const it = state.realm.interactables.find(x => Math.hypot(x.x - me.x, x.y - me.y) < 95 && !x.opened && !x.pulled && !x.used);
+        const it = state.realm.interactables.find(x => Math.hypot(x.x - me.x, x.y - me.y) < 95 && !x.collected && !x.opened && !x.pulled && !x.used);
         if (it) lbl = it.label;
       }
       document.getElementById('interactPrompt').classList.toggle('hidden', !lbl);

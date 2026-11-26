@@ -7,10 +7,20 @@ export const HERO_GRID_3X2 = {
   hero_nyx:     { x0: 0.680, y0: 0.565, x1: 0.965, y1: 0.925, drawW: 110, drawH: 114 }
 };
 
+export const HERO_AURA_COLORS = {
+  hero_kaelen: '#38bdf8',
+  hero_sylphie: '#34d399',
+  hero_bram: '#facc15',
+  hero_vespera: '#c084fc',
+  hero_tinker: '#a3e635',
+  hero_nyx: '#f87171'
+};
+
 export class OptimizedHeroAnimator {
   constructor(options = {}) {
     this.staticImageUrl = options.staticImageUrl || '/assets/sheets/heroes_3x2.png';
     this.videoUrl = options.videoUrl || '/assets/sheets/heroes_animated.mp4';
+    this.useVideo = options.useVideo === true;
     this.frameCount = options.frameCount || 10;
     this.frameSize = options.frameSize || 160;
     this.fps = options.fps || 8;
@@ -21,9 +31,11 @@ export class OptimizedHeroAnimator {
 
   async init(onProgress = null) {
     await this.loadStaticFallback();
-    this.bakeVideoFrames(onProgress).catch((err) => {
-      console.warn('[HeroAnimator] Video bake skipped (using crisp static 3x2 sheet):', err.message);
-    });
+    if (this.useVideo) {
+      this.bakeVideoFrames(onProgress).catch((err) => {
+        console.warn('[HeroAnimator] Video bake skipped (using crisp static 3x2 sheet):', err.message);
+      });
+    }
   }
 
   async loadStaticFallback() {
@@ -171,18 +183,30 @@ export class OptimizedHeroAnimator {
       frameIdx = step < n ? step : (cycle - step);
     }
     const frame = entry.frames[frameIdx];
+    const breath = Math.sin(time * 3.4) * 0.032;
+    let sx = 1 - breath * 0.45, sy = 1 + breath;
     let hopY = 0, tilt = 0, lungeX = 0;
     if (isMoving) { const stride = time * 13.5; hopY = -Math.abs(Math.sin(stride)) * 7.5; tilt = Math.cos(stride) * 0.08; }
-    if (attackProg > 0) { const thrust = Math.sin(attackProg * Math.PI); lungeX = thrust * 16; tilt += thrust * 0.18; }
+    if (attackProg > 0) { const thrust = Math.sin(attackProg * Math.PI); lungeX = thrust * 16; tilt += thrust * 0.18; sx *= 1.07; sy *= 0.94; }
     if (parryActive) tilt = -0.1;
     const w = entry.drawW * scale, h = entry.drawH * scale;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
     ctx.beginPath(); ctx.ellipse(x, y + 6, w * 0.3, w * 0.11, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(x, y + hopY);
-    if (flipX) ctx.scale(-1, 1);
+    ctx.scale((flipX ? -1 : 1) * sx, sy);
     ctx.translate(lungeX, 0); ctx.rotate(tilt);
     if (hitFlash) ctx.filter = 'brightness(3.0) contrast(1.3)';
     ctx.drawImage(frame, -w / 2, -h + 10, w, h);
+    ctx.restore();
+    const auraColor = HERO_AURA_COLORS[key] || '#f2d99d';
+    ctx.save(); ctx.fillStyle = auraColor;
+    for (let i = 0; i < 3; i++) {
+      const p = ((time * 0.65 + i * 0.33) % 1);
+      ctx.globalAlpha = (1 - p) * 0.65;
+      const mx = x + Math.sin(time * 3 + i * 2.1) * (w * 0.24);
+      const my = y - 10 - p * (h * 0.72);
+      ctx.beginPath(); ctx.arc(mx, my, 2.1 * scale, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
     return true;
   }

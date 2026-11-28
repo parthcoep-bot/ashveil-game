@@ -39,6 +39,8 @@ import { ChunkManager } from './world/ChunkManager';
 import { QuestEngine } from './story/QuestEngine';
 import { StoryDirector } from './story/StoryDirector';
 import assetsManifest from './data/assets_manifest.json';
+import { graphicsPipeline } from './graphics/GraphicsPipeline';
+import { graphicsSettings } from './graphics/GraphicsSettings';
 
 // ============================================================================
 // ASSET LOADER (MANIFEST-DRIVEN SPRITE PRELOADER WITH PROCEDURAL FALLBACK)
@@ -203,6 +205,9 @@ export function renderGame(rc: RenderContext): void {
 
   initWeather();
 
+  // Initialize WebGL2 Unified Graphics Pipeline Overlay
+  graphicsPipeline.init(canvas);
+
   // Lazy init off-screen lighting canvas
   if (!lightCanvas || lightCanvas.width !== canvas.width || lightCanvas.height !== canvas.height) {
     lightCanvas = document.createElement('canvas');
@@ -317,6 +322,8 @@ export function renderGame(rc: RenderContext): void {
   if (lightCanvas && lightCtx) {
     renderDynamicLightingPass(ctx, lightCanvas, lightCtx, players, enemies, camera, curRealm, time);
   }
+  // Update Deferred WebGL2 Lights
+  graphicsPipeline.updateLights(players, enemies, projectiles, rc.shrines || [], camera, time);
 
   // 4. Atmospheric Fog-of-War Exploration Vignette (Soft 560px / Flare 1,800px)
   if (fow) {
@@ -365,6 +372,10 @@ export function renderGame(rc: RenderContext): void {
       chunkManager
     );
   }
+
+  // 8. Unified WebGL2 HDR Post-Processing Pass (Bloom, ACES Tone Mapping, Biome LUTs, Shockwaves, Vignette, GPU Particles)
+  // Seamlessly falls back to 2D Canvas Fallback if preset is PERFORMANCE or WebGL2 is unsupported.
+  graphicsPipeline.executePostPass(canvas, ctx, curRealm, camera, time);
 }
 
 // ============================================================================

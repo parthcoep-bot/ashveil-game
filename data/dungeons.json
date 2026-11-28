@@ -1,0 +1,512 @@
+[
+  {
+    "id": "dungeon_aqueduct",
+    "realmId": "verdant_reach",
+    "name": "The Sunken Aqueduct",
+    "recommendedLevel": 5,
+    "elementTheme": "tide",
+    "bossTemplateId": "miniboss_water_gargoyle",
+    "vaultRelicId": "relic_quiet_riposte",
+    "chambers": [
+      {
+        "id": "aqueduct_c1",
+        "index": 1,
+        "name": "Entry Sluice",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 800
+        },
+        "walls": [
+          {
+            "id": "w_c1_1",
+            "x": 0,
+            "y": 0,
+            "w": 1200,
+            "h": 40,
+            "style": "stone_wall"
+          }
+        ],
+        "spawns": [
+          {
+            "templateId": "penitent_guard",
+            "x": 400,
+            "y": 400
+          }
+        ]
+      },
+      {
+        "id": "aqueduct_c2",
+        "index": 2,
+        "name": "Reservoir Chamber",
+        "bounds": {
+          "x": 1200,
+          "y": 0,
+          "w": 1400,
+          "h": 1000
+        },
+        "walls": [
+          {
+            "id": "w_c2_1",
+            "x": 1200,
+            "y": 0,
+            "w": 1400,
+            "h": 40,
+            "style": "stone_wall"
+          }
+        ],
+        "spawns": [
+          {
+            "templateId": "aether_cultist",
+            "x": 1600,
+            "y": 500
+          }
+        ],
+        "puzzleLeverId": "lever_aqueduct_gate"
+      },
+      {
+        "id": "aqueduct_c3",
+        "index": 3,
+        "name": "Vault of the Quiet Riposte",
+        "bounds": {
+          "x": 2600,
+          "y": 0,
+          "w": 1200,
+          "h": 800
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_water_gargoyle",
+            "x": 3200,
+            "y": 400
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_catacombs",
+    "realmId": "verdant_reach",
+    "name": "Catacombs of the Weeping Bell",
+    "recommendedLevel": 10,
+    "elementTheme": "astral",
+    "bossTemplateId": "miniboss_bell_warden",
+    "vaultRelicId": "relic_crimson_penance",
+    "chambers": [
+      {
+        "id": "catacombs_c1",
+        "index": 1,
+        "name": "Crypt of Ash",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1000,
+          "h": 800
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "penitent_guard",
+            "x": 300,
+            "y": 300
+          }
+        ]
+      },
+      {
+        "id": "catacombs_c2",
+        "index": 2,
+        "name": "Tomb of the Saint",
+        "bounds": {
+          "x": 1000,
+          "y": 0,
+          "w": 1200,
+          "h": 900
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_bell_warden",
+            "x": 1500,
+            "y": 450
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_biocave",
+    "realmId": "whispering_canopy",
+    "name": "Bioluminescent Grotto",
+    "recommendedLevel": 16,
+    "elementTheme": "gale",
+    "bossTemplateId": "miniboss_spore_stalker",
+    "vaultRelicId": "relic_zephyr_charm",
+    "chambers": [
+      {
+        "id": "biocave_c1",
+        "index": 1,
+        "name": "Luminous Hall",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1400,
+          "h": 900
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "rogue_stalker",
+            "x": 500,
+            "y": 400
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_spore_depths",
+    "realmId": "whispering_canopy",
+    "name": "The Spore Depths",
+    "recommendedLevel": 22,
+    "elementTheme": "terra",
+    "bossTemplateId": "miniboss_fungal_abomination",
+    "vaultRelicId": "relic_lens_unbroken",
+    "chambers": [
+      {
+        "id": "spore_c1",
+        "index": 1,
+        "name": "Fungal Vault",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1400,
+          "h": 900
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_fungal_abomination",
+            "x": 700,
+            "y": 450
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_magma_shafts",
+    "realmId": "ignis_core",
+    "name": "Molten Sub-Shafts",
+    "recommendedLevel": 28,
+    "elementTheme": "pyre",
+    "bossTemplateId": "miniboss_cinder_knight",
+    "vaultRelicId": "heart_crimson_incense",
+    "chambers": [
+      {
+        "id": "magma_c1",
+        "index": 1,
+        "name": "Furnace Core",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1500,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "ash_born_slinger",
+            "x": 600,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_crucible_vaults",
+    "realmId": "ignis_core",
+    "name": "The Cinder Vaults",
+    "recommendedLevel": 34,
+    "elementTheme": "pyre",
+    "bossTemplateId": "miniboss_pyre_golem",
+    "vaultRelicId": "relic_pearl_peacekeeper",
+    "chambers": [
+      {
+        "id": "cinder_c1",
+        "index": 1,
+        "name": "Crucible Room",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1500,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_pyre_golem",
+            "x": 750,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_sunken_sewers",
+    "realmId": "sunken_bastion",
+    "name": "The Sunken Sewers",
+    "recommendedLevel": 40,
+    "elementTheme": "tide",
+    "bossTemplateId": "miniboss_tide_behemoth",
+    "vaultRelicId": "relic_sightless_parry",
+    "chambers": [
+      {
+        "id": "sewer_c1",
+        "index": 1,
+        "name": "Submerged Siphon",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 900
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "void_spawn",
+            "x": 800,
+            "y": 450
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_drowned_sanctum",
+    "realmId": "sunken_bastion",
+    "name": "Drowned Catacombs",
+    "recommendedLevel": 46,
+    "elementTheme": "volt",
+    "bossTemplateId": "miniboss_coral_colossus",
+    "vaultRelicId": "heart_weeping_iron",
+    "chambers": [
+      {
+        "id": "drowned_c1",
+        "index": 1,
+        "name": "Coral Throne",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_coral_colossus",
+            "x": 800,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_cryo_shaft",
+    "realmId": "dread_frost",
+    "name": "Sub-Zero Cryo Caverns",
+    "recommendedLevel": 52,
+    "elementTheme": "gale",
+    "bossTemplateId": "miniboss_frost_drake",
+    "vaultRelicId": "relic_vane_crest",
+    "chambers": [
+      {
+        "id": "cryo_c1",
+        "index": 1,
+        "name": "Glacial Vault",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "corrupted_lancer",
+            "x": 800,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_icebound_forge",
+    "realmId": "dread_frost",
+    "name": "The Icebound Engine Room",
+    "recommendedLevel": 58,
+    "elementTheme": "volt",
+    "bossTemplateId": "miniboss_cyber_sentinel",
+    "vaultRelicId": "relic_beta_override",
+    "chambers": [
+      {
+        "id": "ice_engine_c1",
+        "index": 1,
+        "name": "Frozen Core",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_cyber_sentinel",
+            "x": 800,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_clockwork_depths",
+    "realmId": "chronos_sanctum",
+    "name": "Clockwork Gear-Shafts",
+    "recommendedLevel": 64,
+    "elementTheme": "volt",
+    "bossTemplateId": "miniboss_chronos_automaton",
+    "vaultRelicId": "heart_unforgiving_bell",
+    "chambers": [
+      {
+        "id": "clock_c1",
+        "index": 1,
+        "name": "Gear Spire",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_chronos_automaton",
+            "x": 800,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_temporal_vault",
+    "realmId": "chronos_sanctum",
+    "name": "The Vault of Paradox",
+    "recommendedLevel": 70,
+    "elementTheme": "astral",
+    "bossTemplateId": "miniboss_time_wraith",
+    "vaultRelicId": "relic_chronos_prism",
+    "chambers": [
+      {
+        "id": "paradox_c1",
+        "index": 1,
+        "name": "Chamber of Echoes",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_time_wraith",
+            "x": 800,
+            "y": 500
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_abyssal_rift",
+    "realmId": "abyssal_maw",
+    "name": "The Void Trench Vault",
+    "recommendedLevel": 76,
+    "elementTheme": "tide",
+    "bossTemplateId": "miniboss_abyssal_terror",
+    "vaultRelicId": "relic_tear_unbroken",
+    "chambers": [
+      {
+        "id": "void_trench_c1",
+        "index": 1,
+        "name": "Black Water Rift",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 1800,
+          "h": 1100
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_abyssal_terror",
+            "x": 900,
+            "y": 550
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  },
+  {
+    "id": "dungeon_sky_spire_roots",
+    "realmId": "aetherial_spire",
+    "name": "Spire Under-Roots",
+    "recommendedLevel": 82,
+    "elementTheme": "astral",
+    "bossTemplateId": "miniboss_astral_archon",
+    "vaultRelicId": "heart_shattered_glass",
+    "chambers": [
+      {
+        "id": "spire_roots_c1",
+        "index": 1,
+        "name": "Astral Core Vault",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "w": 2000,
+          "h": 1200
+        },
+        "walls": [],
+        "spawns": [
+          {
+            "templateId": "miniboss_astral_archon",
+            "x": 1000,
+            "y": 600
+          }
+        ],
+        "isVault": true
+      }
+    ]
+  }
+]

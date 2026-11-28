@@ -1,0 +1,27 @@
+{
+  "scheduleIntervalMinutes": 60,
+  "events": [
+    {
+      "id": "evt_calamity_titan",
+      "name": "The Calamity Awakening: Chronos Behemoth",
+      "realmId": "chronos_sanctum",
+      "spawnX": 18500,
+      "spawnY": 8800,
+      "bossTemplateId": "calamity_titan",
+      "durationMinutes": 20,
+      "announcement": "⚡ REALM ALERT: A Calamity Titan has breached Chronos Sanctum! All Guilds muster to arms!",
+      "rewardLootBox": "loot_calamity_mythic_chest"
+    },
+    {
+      "id": "evt_crimson_invasion",
+      "name": "Crimson Eclipse: Abyssal Incursion",
+      "realmId": "verdant_reach",
+      "spawnX": 4800,
+      "spawnY": 18500,
+      "bossTemplateId": "calamity_abyssal_stalker",
+      "durationMinutes": 15,
+      "announcement": "🩸 REALM ALERT: The Crimson Eclipse descends upon Verdant Reach! Defend Oakhaven!",
+      "rewardLootBox": "loot_calamity_mythic_chest"
+    }
+  ]
+}

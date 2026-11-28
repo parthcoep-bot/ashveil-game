@@ -1,0 +1,238 @@
+{
+  "upgradeCurve": {
+    "maxLevel": 10,
+    "damageBonusPerLevelPct": 12,
+    "materialsByTier": [
+      {
+        "levels": [
+          1,
+          3
+        ],
+        "material": "aether_shard",
+        "costBase": 3
+      },
+      {
+        "levels": [
+          4,
+          7
+        ],
+        "material": "cinder_ore",
+        "costBase": 4
+      },
+      {
+        "levels": [
+          8,
+          10
+        ],
+        "material": "chronos_gear",
+        "costBase": 5
+      }
+    ]
+  },
+  "weapons": [
+    {
+      "id": "wpn_kaelen_starter",
+      "hero": "kaelen",
+      "name": "Sky-Iron Saber & Obsidian Dirk",
+      "rarity": "common",
+      "baseAtk": 32,
+      "poiseDmg": 18,
+      "element": "astral",
+      "passive": "Perfect Dodge restores 15 Stamina.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_kaelen_awakened",
+      "hero": "kaelen",
+      "name": "Zero-Day Horizon Blades",
+      "rarity": "legendary",
+      "baseAtk": 64,
+      "poiseDmg": 32,
+      "element": "astral",
+      "passive": "3rd hit of combo fires a piercing cyan spatial crescent.",
+      "source": "Complete Quest: The Zero-Day Fragment"
+    },
+    {
+      "id": "wpn_sylphie_starter",
+      "hero": "sylphie",
+      "name": "Zephyr's Wing Bow-Staff",
+      "rarity": "common",
+      "baseAtk": 27,
+      "poiseDmg": 14,
+      "element": "gale",
+      "passive": "Arrows travel 20% faster while moving.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_sylphie_awakened",
+      "hero": "sylphie",
+      "name": "Tempest Sovereign Longbow",
+      "rarity": "legendary",
+      "baseAtk": 56,
+      "poiseDmg": 26,
+      "element": "gale",
+      "passive": "Every 4th arrow triggers a mini Gale Vortex that pulls enemies.",
+      "source": "Drop: Ignis-Valkyrie / Sky-Forge Craft"
+    },
+    {
+      "id": "wpn_bram_starter",
+      "hero": "bram",
+      "name": "Aegis Monolith & Gauntlets",
+      "rarity": "common",
+      "baseAtk": 26,
+      "poiseDmg": 38,
+      "element": "terra",
+      "passive": "+25% wider Parry deflect window.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_bram_awakened",
+      "hero": "bram",
+      "name": "Titan-Forged Bastion",
+      "rarity": "legendary",
+      "baseAtk": 54,
+      "poiseDmg": 62,
+      "element": "terra",
+      "passive": "Perfect Parries unleash a Terra shockwave dealing 180% DEF as AoE damage.",
+      "source": "Craft at Ignis Forge (Realm 3)"
+    },
+    {
+      "id": "wpn_vespera_starter",
+      "hero": "vespera",
+      "name": "Codex of Stars",
+      "rarity": "common",
+      "baseAtk": 34,
+      "poiseDmg": 15,
+      "element": "astral",
+      "passive": "+15% damage against Boss Shields.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_vespera_awakened",
+      "hero": "vespera",
+      "name": "Aurelia's Kernel Grimoire",
+      "rarity": "legendary",
+      "baseAtk": 68,
+      "poiseDmg": 28,
+      "element": "astral",
+      "passive": "Link Arts triggered by Vespera refund 35% Aether to the whole party.",
+      "source": "Frostpeak Archive Vault"
+    },
+    {
+      "id": "wpn_tinker_starter",
+      "hero": "tinker",
+      "name": "Omni-Rig Crossbow",
+      "rarity": "common",
+      "baseAtk": 25,
+      "poiseDmg": 16,
+      "element": "volt",
+      "passive": "Bit-1 & Bit-2 drones fire 15% faster.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_tinker_awakened",
+      "hero": "tinker",
+      "name": "Key of Unbinding Launcher",
+      "rarity": "legendary",
+      "baseAtk": 58,
+      "poiseDmg": 30,
+      "element": "volt",
+      "passive": "Drones apply both Volt and Pyre, priming Overload explosions automatically.",
+      "source": "Craft at Clockwork Gearhart"
+    },
+    {
+      "id": "wpn_nyx_starter",
+      "hero": "nyx",
+      "name": "Whisper & Fang",
+      "rarity": "common",
+      "baseAtk": 36,
+      "poiseDmg": 20,
+      "element": "pyre",
+      "passive": "Backstabs deal +30% bonus Crit Damage.",
+      "source": "Starter Equipment"
+    },
+    {
+      "id": "wpn_nyx_awakened",
+      "hero": "nyx",
+      "name": "Crimson Vow Severers",
+      "rarity": "legendary",
+      "baseAtk": 70,
+      "poiseDmg": 34,
+      "element": "pyre",
+      "passive": "Executions reset Chain Grapple cooldown and grant 3s stealth.",
+      "source": "Complete Quest: Severing the Crimson Vow"
+    }
+  ],
+  "armor": [
+    {
+      "id": "arm_pilgrim_cloak",
+      "name": "Pilgrim's Woven Shroud",
+      "rarity": "common",
+      "maxHpBonus": 35,
+      "poiseBonus": 10,
+      "source": "Starter Armor"
+    },
+    {
+      "id": "arm_iron_cuirass",
+      "name": "Penitent Knight Cuirass",
+      "rarity": "rare",
+      "maxHpBonus": 85,
+      "poiseBonus": 25,
+      "source": "Craft: Forge"
+    },
+    {
+      "id": "arm_starfall_vestment",
+      "name": "Starfall Astral Mantle",
+      "rarity": "legendary",
+      "maxHpBonus": 160,
+      "poiseBonus": 45,
+      "source": "Boss Drop: Ignis-Valkyrie"
+    }
+  ],
+  "alchemyRecipes": [
+    {
+      "id": "alch_flask",
+      "name": "Aether Flask",
+      "ingredients": [
+        {
+          "material": "aether_shard",
+          "count": 2
+        }
+      ],
+      "result": "pot_aether_flask"
+    },
+    {
+      "id": "alch_tonic",
+      "name": "Cooling Tonic",
+      "ingredients": [
+        {
+          "material": "aether_shard",
+          "count": 3
+        }
+      ],
+      "result": "pot_cooling_tonic"
+    },
+    {
+      "id": "alch_hearth",
+      "name": "Hearth Draught",
+      "ingredients": [
+        {
+          "material": "cinder_ore",
+          "count": 2
+        }
+      ],
+      "result": "pot_hearth_draught"
+    },
+    {
+      "id": "alch_bomb",
+      "name": "Overclock Bomb",
+      "ingredients": [
+        {
+          "material": "chronos_gear",
+          "count": 2
+        }
+      ],
+      "result": "item_overclock_bomb"
+    }
+  ]
+}

@@ -48,6 +48,7 @@ const staticOptions = {
   }
 };
 app.use(express.static(path.join(__dirname, 'dist'), staticOptions));
+app.use(express.static(path.join(__dirname, 'public'), staticOptions));
 app.use(express.static(__dirname, staticOptions));
 
 const server = http.createServer(app);
@@ -87,8 +88,8 @@ app.get('/api/lan-info', async (req, res) => {
   try {
     const lanIp = getLocalLanIp();
     const serverUrl = `http://${lanIp}:${PORT}`;
-    const roomCode = req.query.roomCode || '';
-    const joinUrl = roomCode ? `${serverUrl}?join=${roomCode}` : serverUrl;
+    const roomCode = req.query.roomCode || req.query.room || req.query.join || '';
+    const joinUrl = roomCode ? `${serverUrl}/?room=${roomCode}` : serverUrl;
     const qrDataUrl = await QRCode.toDataURL(joinUrl, {
       errorCorrectionLevel: 'M',
       margin: 2,
@@ -203,6 +204,134 @@ Reply in character with EXACTLY 2 atmospheric, concise anime RPG sentences. Give
   return res.json({ reply, source: 'offline-lore-dataset' });
 });
 
+// =========================================================================
+// SECURITY & INPUT VALIDATION ENGINE (Token Bucket, Anti-Teleport, Cooldowns)
+// =========================================================================
+
+class TokenBucket {
+  constructor(capacity = 80, refillRate = 40) {
+    this.capacity = capacity;     // Max burst tokens
+    this.refillRate = refillRate; // Refill tokens per second
+    this.tokens = capacity;
+    this.lastRefill = Date.now();
+  }
+
+  consume(cost = 1) {
+    const now = Date.now();
+    const elapsedSec = (now - this.lastRefill) / 1000;
+    this.lastRefill = now;
+    this.tokens = Math.min(this.capacity, this.tokens + elapsedSec * this.refillRate);
+    if (this.tokens >= cost) {
+      this.tokens -= cost;
+      return true;
+    }
+    return false;
+  }
+}
+
+// Maps per socket
+const socketRateLimiters = new Map();  // socket.id -> TokenBucket
+const playerMovementState = new Map(); // socket.id -> { x, y, timestamp, realmId }
+const playerActionState = new Map();   // socket.id -> { [action]: timestamp }
+
+// Movement speed constraints (pixels per second)
+// Normal walking is ~180-260 px/s, dash is ~600 px/s.
+// Generous allowance for network latency jitter & dash chains: 1100 px/s.
+const MAX_MOVEMENT_SPEED_PX_PER_SEC = 1100;
+const MAX_POSITION_LEAD_SLACK = 80; // Buffer for latency jitter
+
+// Minimum cooldowns for player actions (ms)
+const ACTION_COOLDOWNS = {
+  attack: 110,      // Minimum attack swing animation window
+  dash: 450,        // Dash cooldown (base is 1200ms+, with items min 500ms)
+  skill: 1200,      // Hero Skill cooldown (base 3000ms+)
+  ult: 3000,        // Ultimate cooldown
+  parry: 350,       // Shield block / parry window
+  core_swap: 150,   // Elemental core swap
+  interact: 150     // World chest/lever interaction
+};
+
+function validateAndClampMovement(socketId, data) {
+  if (!data || typeof data.x !== 'number' || typeof data.y !== 'number') {
+    return false;
+  }
+  // Sanitize NaN / Infinity
+  if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) {
+    console.warn(`[Security] Invalid non-finite position from ${socketId}: x=${data.x}, y=${data.y}`);
+    return false;
+  }
+
+  const now = Date.now();
+  const prev = playerMovementState.get(socketId);
+
+  // If warp, teleport, respawn, or realm changed, allow direct reposition
+  if (!prev || data.isWarp || data.isTeleport || data.isRespawn || (data.realmId && prev.realmId && data.realmId !== prev.realmId)) {
+    playerMovementState.set(socketId, {
+      x: data.x,
+      y: data.y,
+      timestamp: now,
+      realmId: data.realmId || (prev && prev.realmId)
+    });
+    return true;
+  }
+
+  const dtSec = Math.max(0.016, (now - prev.timestamp) / 1000);
+
+  // If client tabbed out or paused for more than 3 seconds, reset without clamping
+  if (dtSec > 3.0) {
+    playerMovementState.set(socketId, {
+      x: data.x,
+      y: data.y,
+      timestamp: now,
+      realmId: data.realmId || prev.realmId
+    });
+    return true;
+  }
+
+  const dx = data.x - prev.x;
+  const dy = data.y - prev.y;
+  const dist = Math.hypot(dx, dy);
+  const maxAllowedDist = (MAX_MOVEMENT_SPEED_PX_PER_SEC * dtSec) + MAX_POSITION_LEAD_SLACK;
+
+  if (dist > maxAllowedDist) {
+    // Clamp to max allowable distance along direction vector to prevent teleport hacks
+    const ratio = maxAllowedDist / dist;
+    data.x = Math.round(prev.x + dx * ratio);
+    data.y = Math.round(prev.y + dy * ratio);
+    data._clamped = true;
+  }
+
+  playerMovementState.set(socketId, {
+    x: data.x,
+    y: data.y,
+    timestamp: now,
+    realmId: data.realmId || prev.realmId
+  });
+  return true;
+}
+
+function validateActionCooldown(socketId, actionType) {
+  if (!actionType) return true;
+  const actKey = String(actionType).toLowerCase();
+  const minCd = ACTION_COOLDOWNS[actKey];
+  if (!minCd) return true; // Unregulated action or unknown
+
+  const now = Date.now();
+  let acts = playerActionState.get(socketId);
+  if (!acts) {
+    acts = {};
+    playerActionState.set(socketId, acts);
+  }
+
+  const lastTime = acts[actKey] || 0;
+  if (now - lastTime < minCd) {
+    return false; // Action throttled: violates server cooldown
+  }
+
+  acts[actKey] = now;
+  return true;
+}
+
 // Socket.io Room & Relay Management (Up to 6 Players, Sub-20ms Latency)
 const rooms = new Map();
 
@@ -210,25 +339,61 @@ io.on('connection', (socket) => {
   let currentRoom = null;
   let playerId = socket.id;
 
+  // Initialize per-socket token bucket rate limiter
+  const limiter = new TokenBucket(80, 40);
+  socketRateLimiters.set(socket.id, limiter);
+
+  // Incoming socket packet rate limiting middleware
+  socket.use(([event, ...args], next) => {
+    if (!limiter.consume(1)) {
+      console.warn(`[LAN Server] Rate limit exceeded for socket ${socket.id} on event: ${event}`);
+      socket.emit('rate_limit_exceeded', { event, message: 'Rate limit exceeded. Packet dropped.' });
+      return; // Drops packet without processing
+    }
+    next();
+  });
+
+  // Helper to extract room roster
+  const getRoomRoster = (room) => {
+    const takenHeroes = {};
+    const takenNames = [];
+    for (const p of room.players.values()) {
+      takenHeroes[p.heroId] = p.name;
+      takenNames.push(p.name.toLowerCase());
+    }
+    return {
+      code: room.code,
+      realmId: room.realmId || 'realm_01_verdant_reach',
+      takenHeroes,
+      takenNames,
+      count: room.players.size
+    };
+  };
+
   // 1. Host room (Supports both host_room and create_room)
   const handleHost = (data, callback) => {
-    const code = (data && (data.code || data.roomCode)) || String(Math.floor(1000 + Math.random() * 9000));
+    const code = String((data && (data.code || data.roomCode)) || Math.floor(1000 + Math.random() * 9000)).trim();
     currentRoom = code;
     socket.join(code);
     socket.data = socket.data || {};
     socket.data.roomCode = code;
 
+    const hostName = (data && (data.playerName || data.name)) || 'Starfall Host';
+    const heroId = (data && data.heroId) || 'kaelen';
+    const realmId = (data && data.realmId) || 'realm_01_verdant_reach';
+
     const roomData = {
       code,
       hostId: socket.id,
-      hostName: (data && data.playerName) || (data && data.name) || 'Starfall Host',
+      hostName,
       realm: (data && data.realm) || 'Verdant Reach',
+      realmId,
       createdAt: Date.now(),
       players: new Map([[socket.id, {
         id: socket.id,
-        name: (data && data.playerName) || (data && data.name) || 'Starfall Host',
-        heroId: (data && data.heroId) || 'kaelen',
-        realmId: (data && data.realmId) || 'realm_01_verdant_reach',
+        name: hostName,
+        heroId,
+        realmId,
         x: (data && data.x) || 420,
         y: (data && data.y) || 900,
         isHost: true
@@ -243,22 +408,44 @@ io.on('connection', (socket) => {
       code,
       playerId: socket.id,
       hostId: socket.id,
+      realmId,
+      roster: getRoomRoster(roomData),
       lanUrl: `http://${lanIp}:${PORT}`
     };
     if (callback) callback(resPayload);
-    console.log(`[LAN Server] Room created: ${code} by ${roomData.hostName} (${socket.id})`);
+    console.log(`[LAN Server] Room created: ${code} by ${roomData.hostName} (${socket.id}) - Hero: ${heroId}`);
   };
 
   socket.on('host_room', handleHost);
   socket.on('create_room', handleHost);
 
-  // 2. Join room
+  // 2. Query Room Roster / Check availability before choosing hero
+  socket.on('get_roster', (data, callback) => {
+    const cleanCode = String((data && (data.code || data.roomCode)) || '').trim();
+    const room = rooms.get(cleanCode);
+
+    if (!room) {
+      if (callback) callback({ ok: false, success: false, error: `Spire Room "${cleanCode}" not found on server.` });
+      return;
+    }
+
+    if (callback) {
+      callback({
+        ok: true,
+        success: true,
+        code: cleanCode,
+        roster: getRoomRoster(room)
+      });
+    }
+  });
+
+  // 3. Join room (Enforces single-hero exclusivity per room)
   socket.on('join_room', (data, callback) => {
     const cleanCode = String((data && (data.code || data.roomCode)) || '').trim();
     const room = rooms.get(cleanCode);
 
     if (!room) {
-      if (callback) callback({ ok: false, success: false, error: 'Spire Room not found on this server.' });
+      if (callback) callback({ ok: false, success: false, error: `Spire Room "${cleanCode}" not found on this server.` });
       return;
     }
 
@@ -267,26 +454,44 @@ io.on('connection', (socket) => {
       return;
     }
 
+    const pName = String((data && (data.playerName || data.name)) || 'Starfall Ally').trim().slice(0, 16);
+    const hero = (data && data.heroId) || 'sylphie';
+
+    // Verify hero exclusivity: each person gets only 1 character
+    for (const p of room.players.values()) {
+      if (p.heroId === hero) {
+        if (callback) callback({ ok: false, success: false, error: `Hero "${hero}" is already claimed by ${p.name}. Pick another hero.` });
+        return;
+      }
+      if (p.name.toLowerCase() === pName.toLowerCase()) {
+        if (callback) callback({ ok: false, success: false, error: `Name "${pName}" is already taken in this room. Inscribe another name.` });
+        return;
+      }
+    }
+
     currentRoom = cleanCode;
     socket.join(cleanCode);
     socket.data = socket.data || {};
     socket.data.roomCode = cleanCode;
 
-    const pName = (data && (data.playerName || data.name)) || 'Starfall Ally';
-    const hero = (data && data.heroId) || 'sylphie';
+    const hostP = room.players.get(room.hostId);
+    const spawnX = hostP ? hostP.x + 50 : 420;
+    const spawnY = hostP ? hostP.y : 900;
+
     const playerObj = {
       id: socket.id,
       name: pName,
       heroId: hero,
-      realmId: (data && data.realmId) || 'realm_01_verdant_reach',
-      x: (data && data.x) || 420,
-      y: (data && data.y) || 900,
+      realmId: (data && data.realmId) || room.realmId || 'realm_01_verdant_reach',
+      x: spawnX,
+      y: spawnY,
       isHost: false
     };
     room.players.set(socket.id, playerObj);
 
-    // Notify room of new player
-    socket.to(cleanCode).emit('player_joined', playerObj);
+    // Broadcast new player joined to everyone in the room
+    io.to(cleanCode).emit('player_joined', playerObj);
+    io.to(cleanCode).emit('roster_update', getRoomRoster(room));
 
     if (callback) {
       callback({
@@ -295,16 +500,31 @@ io.on('connection', (socket) => {
         code: cleanCode,
         playerId: socket.id,
         hostId: room.hostId,
-        players: Object.fromEntries(room.players)
+        realmId: room.realmId,
+        players: Object.fromEntries(room.players),
+        roster: getRoomRoster(room)
       });
     }
-    console.log(`[LAN Server] Player ${pName} joined room ${cleanCode}`);
+    console.log(`[LAN Server] Player "${pName}" claimed hero "${hero}" in room ${cleanCode}`);
+  });
+
+  // Live NetSync Ping/Pong Telemetry
+  socket.on('net:ping', (data, cb) => {
+    if (typeof cb === 'function') cb(data);
+    else socket.emit('net:pong', data);
   });
 
   // Client position sync (both client_pos and client_sync)
   const handleClientPos = (data) => {
+    if (!data) return;
     const code = (socket.data && socket.data.roomCode) || currentRoom;
     if (!code) return;
+
+    // Validate and clamp player movement to prevent speedhacks and teleportation
+    if (!validateAndClampMovement(socket.id, data)) {
+      return;
+    }
+
     const room = rooms.get(code);
     if (room && room.players.has(socket.id)) {
       const p = room.players.get(socket.id);
@@ -321,8 +541,16 @@ io.on('connection', (socket) => {
 
   // Client action (both client_action and player_action)
   const handleClientAction = (data) => {
+    if (!data) return;
     const code = (socket.data && socket.data.roomCode) || currentRoom;
     if (!code) return;
+
+    // Server-side action cooldown validation
+    const actionType = data.act || data.action || data.type;
+    if (!validateActionCooldown(socket.id, actionType)) {
+      return;
+    }
+
     socket.to(code).emit('client_action', { id: socket.id, ...data });
     socket.to(code).emit('remote_player_action', { id: socket.id, ...data });
   };
@@ -345,9 +573,15 @@ io.on('connection', (socket) => {
 
   // Host authoritative world state sync with Interest Management (1600px radius filter)
   const handleWorldState = (payload) => {
-    if (!currentRoom) return;
+    if (!currentRoom || !payload) return;
     const room = rooms.get(currentRoom);
     if (!room) return;
+
+    // Authoritative check: only current room host can broadcast world state
+    if (room.hostId && socket.id !== room.hostId) {
+      return;
+    }
+
     const playerCount = room.players.size;
 
     // Scale Boss HP (+45% per extra player) and Poise (+30% per extra player)
@@ -411,15 +645,6 @@ io.on('connection', (socket) => {
   socket.on('world_state', handleWorldState);
   socket.on('host_world_state', handleWorldState);
 
-  // Actions: attack, dash, skill, ult, core_swap, interact
-  socket.on('player_action', (data) => {
-    if (!currentRoom) return;
-    socket.to(currentRoom).emit('remote_player_action', {
-      id: socket.id,
-      ...data
-    });
-  });
-
   // Cut-in / Episode banners
   socket.on('broadcast_cutin', (data) => {
     if (!currentRoom) return;
@@ -462,25 +687,79 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    // Cleanup security tracking for this socket
+    socketRateLimiters.delete(socket.id);
+    playerMovementState.delete(socket.id);
+    playerActionState.delete(socket.id);
+
     if (currentRoom && rooms.has(currentRoom)) {
       const room = rooms.get(currentRoom);
+      const wasHost = room.hostId === socket.id;
+      const leavingPlayer = room.players.get(socket.id);
       room.players.delete(socket.id);
-      socket.to(currentRoom).emit('player_left', { id: socket.id });
 
-      if (room.hostId === socket.id || room.players.size === 0) {
+      socket.to(currentRoom).emit('player_left', { id: socket.id, name: leavingPlayer ? leavingPlayer.name : undefined });
+
+      if (room.players.size === 0) {
         rooms.delete(currentRoom);
-        console.log(`[LAN Server] Room ${currentRoom} closed.`);
+        console.log(`[LAN Server] Room ${currentRoom} has no remaining players and was deleted.`);
+      } else {
+        if (wasHost) {
+          // Host Migration: elect next connected player as new host!
+          const nextPlayerEntry = room.players.entries().next().value;
+          if (nextPlayerEntry) {
+            const [newHostId, newHostPlayer] = nextPlayerEntry;
+            room.hostId = newHostId;
+            room.hostName = newHostPlayer.name;
+            newHostPlayer.isHost = true;
+
+            console.log(`[LAN Server] Host disconnected from room ${currentRoom}. Electing new host: ${newHostPlayer.name} (${newHostId})`);
+
+            io.to(currentRoom).emit('host_migrated', {
+              previousHostId: socket.id,
+              newHostId: newHostId,
+              newHostName: newHostPlayer.name,
+              roomCode: currentRoom,
+              roster: getRoomRoster(room)
+            });
+          }
+        }
+
+        // Broadcast updated roster so disconnected player's hero becomes available again
+        io.to(currentRoom).emit('roster_update', getRoomRoster(room));
+        console.log(`[LAN Server] Room ${currentRoom} roster updated (${room.players.size} players remaining).`);
       }
     }
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  const lanIp = getLocalLanIp();
-  console.log(`=======================================================`);
-  console.log(`✨ AETHERIA: SHATTERED SPIRE — True Offline LAN Server`);
-  console.log(`🌐 Localhost:  http://localhost:${PORT}`);
-  console.log(`📡 Same Wi-Fi: http://${lanIp}:${PORT}`);
-  console.log(`📱 QR Code:    http://${lanIp}:${PORT}/api/lan-info`);
-  console.log(`=======================================================`);
-});
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(PORT, '0.0.0.0', () => {
+    const lanIp = getLocalLanIp();
+    console.log(`=======================================================`);
+    console.log(`✨ AETHERIA: SHATTERED SPIRE — True Offline LAN Server`);
+    console.log(`🌐 Localhost:  http://localhost:${PORT}`);
+    console.log(`📡 Same Wi-Fi: http://${lanIp}:${PORT}`);
+    console.log(`📱 QR Code:    http://${lanIp}:${PORT}/api/lan-info`);
+    console.log(`=======================================================`);
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.warn(`[LAN Server] Port ${PORT} in use; server already bound.`);
+    } else {
+      console.error('[LAN Server] Server error:', err);
+    }
+  });
+}
+
+module.exports = {
+  app,
+  server,
+  io,
+  rooms,
+  TokenBucket,
+  validateAndClampMovement,
+  validateActionCooldown,
+  ACTION_COOLDOWNS,
+  MAX_MOVEMENT_SPEED_PX_PER_SEC
+};

@@ -1,0 +1,138 @@
+{
+  "minorArchetypes": [
+    {
+      "id": "penitent_guard",
+      "name": "Penitent Guard",
+      "archetype": "heavy_shield",
+      "hp": 120,
+      "poise": 60,
+      "atk": 18,
+      "speed": 120,
+      "element": "terra",
+      "telegraph": {
+        "type": "amber_parryable",
+        "windupMs": 800,
+        "radius": 85
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_aether_shard",
+          "chance": 0.8
+        },
+        {
+          "itemDefId": "wpn_shield_fragment",
+          "chance": 0.15
+        }
+      ]
+    },
+    {
+      "id": "aether_cultist",
+      "name": "Aether Cultist",
+      "archetype": "ranged_kite",
+      "hp": 85,
+      "poise": 30,
+      "atk": 22,
+      "speed": 180,
+      "element": "astral",
+      "telegraph": {
+        "type": "crimson_unparryable",
+        "windupMs": 1100,
+        "radius": 140
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_aether_shard",
+          "chance": 0.75
+        },
+        {
+          "itemDefId": "pot_aether_flask",
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "corrupted_lancer",
+      "name": "Corrupted Lancer",
+      "archetype": "spear_charge",
+      "hp": 140,
+      "poise": 50,
+      "atk": 24,
+      "speed": 210,
+      "element": "gale",
+      "telegraph": {
+        "type": "amber_parryable",
+        "windupMs": 650,
+        "radius": 180
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_cinder_ore",
+          "chance": 0.6
+        }
+      ]
+    },
+    {
+      "id": "rogue_stalker",
+      "name": "Rogue Stalker",
+      "archetype": "flank_dash",
+      "hp": 95,
+      "poise": 35,
+      "atk": 28,
+      "speed": 260,
+      "element": "pyre",
+      "telegraph": {
+        "type": "amber_parryable",
+        "windupMs": 500,
+        "radius": 90
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_aether_shard",
+          "chance": 0.85
+        }
+      ]
+    },
+    {
+      "id": "ash_born_slinger",
+      "name": "Ash-Born Slinger",
+      "archetype": "kiting_ranged",
+      "hp": 100,
+      "poise": 35,
+      "atk": 25,
+      "speed": 190,
+      "element": "pyre",
+      "telegraph": {
+        "type": "crimson_unparryable",
+        "windupMs": 950,
+        "radius": 120
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_cinder_ore",
+          "chance": 0.7
+        }
+      ]
+    },
+    {
+      "id": "void_spawn",
+      "name": "Void Spawn",
+      "archetype": "abyssal_pounce",
+      "hp": 110,
+      "poise": 40,
+      "atk": 30,
+      "speed": 240,
+      "element": "tide",
+      "telegraph": {
+        "type": "crimson_unparryable",
+        "windupMs": 600,
+        "radius": 110
+      },
+      "drops": [
+        {
+          "itemDefId": "mat_chronos_gear",
+          "chance": 0.5
+        }
+      ]
+    }
+  ]
+}

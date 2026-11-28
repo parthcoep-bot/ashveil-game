@@ -1,0 +1,475 @@
+{
+  "mainQuests": [
+    {
+      "id": "quest_act1_main",
+      "act": 1,
+      "realmId": "verdant",
+      "title": "Act I: The Sky That Forgot How to Fall",
+      "summary": "Awaken in Oakhaven, restore the Sunken Aqueduct, and pierce Sylvanus's vine armor.",
+      "objectives": [
+        {
+          "id": "obj_talk_blacksmith",
+          "description": "Speak to Master Golan at the Oakhaven Blacksmith",
+          "type": "talk",
+          "targetId": "npc_golan",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 3820,
+          "targetY": 19480
+        },
+        {
+          "id": "obj_activate_shrine",
+          "description": "Resonate with the Sunken Aqueduct Aether Shrine",
+          "type": "interact",
+          "targetId": "shrine_verdant_aqueduct",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 4900,
+          "targetY": 17200
+        },
+        {
+          "id": "obj_defeat_sylvanus",
+          "description": "Shatter the Root-Bound Colossus Sylvanus using Pyre flame",
+          "type": "defeat",
+          "targetId": "warden_sylvanus",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 6200,
+          "targetY": 18500
+        }
+      ],
+      "rewards": {
+        "xp": 800,
+        "soulTears": 450
+      },
+      "state": "active"
+    },
+    {
+      "id": "quest_act2_main",
+      "act": 2,
+      "realmId": "canopy",
+      "title": "Act II: Spores of the Twilight Maze",
+      "summary": "Navigate the illusion fog of Whispering Canopy and dethrone the Hollow Monarch Oberon.",
+      "objectives": [
+        {
+          "id": "obj_find_lagoon",
+          "description": "Cross the rope bridges to the Bioluminescent Lagoon",
+          "type": "explore",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 11200,
+          "targetY": 18000
+        },
+        {
+          "id": "obj_defeat_oberon",
+          "description": "Dispel Oberon's 4 illusions and claim the Astral Core",
+          "type": "defeat",
+          "targetId": "warden_oberon",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 12600,
+          "targetY": 19600
+        }
+      ],
+      "rewards": {
+        "xp": 1800,
+        "soulTears": 900
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_act3_main",
+      "act": 3,
+      "realmId": "cinderfall",
+      "title": "Act III: Ashes of the Crimson Vow",
+      "summary": "Survive the Crimson Vow PK ambush and duel the aerial Ignis-Valkyrie.",
+      "objectives": [
+        {
+          "id": "obj_reach_forge",
+          "description": "Reach the underground dwarf refuge of Ignis Forge",
+          "type": "explore",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 16000,
+          "targetY": 15500
+        },
+        {
+          "id": "obj_counter_valkyrie",
+          "description": "Counter Ignis-Valkyrie's dive-bomb using Bram or Sylphie",
+          "type": "defeat",
+          "targetId": "warden_ignis",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 19200,
+          "targetY": 14800
+        }
+      ],
+      "rewards": {
+        "xp": 3200,
+        "soulTears": 1600
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_hero_kaelen",
+      "act": 1,
+      "realmId": "verdant",
+      "title": "Hero Story: The Zero-Day Fragment",
+      "summary": "Kaelen senses a memory corrupted before the Shattering.",
+      "heroSpecific": "kaelen",
+      "objectives": [
+        {
+          "id": "obj_kaelen_ruin",
+          "description": "Examine the shattered server terminal behind the Aqueduct waterfall",
+          "type": "interact",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 5100,
+          "targetY": 17000
+        }
+      ],
+      "rewards": {
+        "xp": 600,
+        "soulTears": 300
+      },
+      "state": "active"
+    },
+    {
+      "id": "quest_hero_vespera",
+      "act": 2,
+      "realmId": "canopy",
+      "title": "Hero Story: Sister Aurelia's Footsteps",
+      "summary": "Vespera searches for logs left by her sister before she merged with the Spire.",
+      "heroSpecific": "vespera",
+      "objectives": [
+        {
+          "id": "obj_vespera_tablet",
+          "description": "Decipher the Architect Data Tablet in the Hollow Court",
+          "type": "interact",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 12500,
+          "targetY": 19400
+        }
+      ],
+      "rewards": {
+        "xp": 1200,
+        "soulTears": 600
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_act4_main",
+      "act": 4,
+      "realmId": "thalassa",
+      "title": "Act IV: Beneath the Floating Ocean",
+      "summary": "Dive into the Sunken Sanctum, activate coral resonance pillars, and defeat Charybdis.",
+      "objectives": [
+        {
+          "id": "obj_thalassa_shrine",
+          "description": "Harmonize with the Pearl Dome Entry Shrine",
+          "type": "interact",
+          "targetId": "shrine_coral_gate",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 18200,
+          "targetY": 8900
+        },
+        {
+          "id": "obj_defeat_charybdis",
+          "description": "Lure Charybdis into Volt-charged Coral Pillars to shatter its abyssal barrier",
+          "type": "defeat",
+          "targetId": "boss_charybdis",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 20300,
+          "targetY": 4400
+        }
+      ],
+      "rewards": {
+        "xp": 4500,
+        "soulTears": 2200
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_act5_main",
+      "act": 5,
+      "realmId": "frostpeak",
+      "title": "Act V: The Archive Beneath the Ice",
+      "summary": "Ascend razor glaciers, bypass blizzard hypothermia, and defeat Fenrir-Zero.",
+      "objectives": [
+        {
+          "id": "obj_frost_vault",
+          "description": "Decrypt the Buried Data-Center Gate",
+          "type": "interact",
+          "targetId": "shrine_genesis_vault",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 9800,
+          "targetY": 9600
+        },
+        {
+          "id": "obj_defeat_fenrir",
+          "description": "Parry Fenrir-Zero's Triple Cyber-Claw Rush in rhythm to shatter its poise",
+          "type": "defeat",
+          "targetId": "boss_fenrir_zero",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 10100,
+          "targetY": 8400
+        }
+      ],
+      "rewards": {
+        "xp": 6000,
+        "soulTears": 3000
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_act6_main",
+      "act": 6,
+      "realmId": "gearhart",
+      "title": "Act VI: Gears of the Sky Metropolis",
+      "summary": "Navigate spinning brass cogs and dismantle Chronos-Prime's 4 temporal anchors.",
+      "objectives": [
+        {
+          "id": "obj_gear_belfry",
+          "description": "Reach the Belfry of Brass atop the Metropolis",
+          "type": "explore",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 5100,
+          "targetY": 5400
+        },
+        {
+          "id": "obj_defeat_chronos",
+          "description": "Destroy all 4 Temporal Anchors before Chronos-Prime rewinds time",
+          "type": "defeat",
+          "targetId": "boss_chronos_prime",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 5200,
+          "targetY": 4600
+        }
+      ],
+      "rewards": {
+        "xp": 8000,
+        "soulTears": 4000
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_finale_main",
+      "act": 7,
+      "realmId": "spire",
+      "title": "Finale: Shattered Spire of Aurelia",
+      "summary": "Climb the apex of the Shattered Spire and break Aurelia's corrupted server seal.",
+      "objectives": [
+        {
+          "id": "obj_spire_apex",
+          "description": "Breach the Shattered Sky-Mirror Chamber",
+          "type": "explore",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 13200,
+          "targetY": 4100
+        },
+        {
+          "id": "obj_defeat_aurelia",
+          "description": "Trigger Co-op Resonance Link Arts to free Aurelia's soul",
+          "type": "defeat",
+          "targetId": "boss_aurelia",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 13200,
+          "targetY": 2900
+        }
+      ],
+      "rewards": {
+        "xp": 15000,
+        "soulTears": 10000
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_hero_sylphie",
+      "act": 2,
+      "realmId": "canopy",
+      "title": "Hero Story: The Neural Bridge",
+      "summary": "Sylphie calibrates the aerial wind-tunnels connecting the high canopies.",
+      "heroSpecific": "sylphie",
+      "objectives": [
+        {
+          "id": "obj_sylphie_snare",
+          "description": "Channel Gale vortex through the ancient rope bridge wind-chime",
+          "type": "interact",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 11800,
+          "targetY": 18400
+        }
+      ],
+      "rewards": {
+        "xp": 1000,
+        "soulTears": 500
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_hero_bram",
+      "act": 1,
+      "realmId": "verdant",
+      "title": "Hero Story: Shield of the Hearth",
+      "summary": "Bram reinforces Oakhaven's outer barrier against wandering corrupted automatons.",
+      "heroSpecific": "bram",
+      "objectives": [
+        {
+          "id": "obj_bram_fortify",
+          "description": "Drive Terra Aegis into the eastern barrier stone",
+          "type": "interact",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 4900,
+          "targetY": 18800
+        }
+      ],
+      "rewards": {
+        "xp": 900,
+        "soulTears": 450
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_hero_tinker",
+      "act": 6,
+      "realmId": "gearhart",
+      "title": "Hero Story: Key of Unbinding",
+      "summary": "Tinker recovers the original blueprint used to forge the Spire's central clockwork core.",
+      "heroSpecific": "tinker",
+      "objectives": [
+        {
+          "id": "obj_tinker_blueprint",
+          "description": "Hack the terminal in Gearhart Pier 7 Sky-Dock",
+          "type": "interact",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 4500,
+          "targetY": 8200
+        }
+      ],
+      "rewards": {
+        "xp": 3500,
+        "soulTears": 1800
+      },
+      "state": "locked"
+    },
+    {
+      "id": "quest_hero_nyx",
+      "act": 3,
+      "realmId": "cinderfall",
+      "title": "Hero Story: Severing the Crimson Vow",
+      "summary": "Nyx faces her former syndicate mentor Vane at the Obsidian Span.",
+      "heroSpecific": "nyx",
+      "objectives": [
+        {
+          "id": "obj_nyx_duel",
+          "description": "Defeat the Crimson Vow Enforcer at the Obsidian Span",
+          "type": "defeat",
+          "targetCount": 1,
+          "currentCount": 0,
+          "completed": false,
+          "targetX": 15400,
+          "targetY": 16200
+        }
+      ],
+      "rewards": {
+        "xp": 2800,
+        "soulTears": 1400
+      },
+      "state": "locked"
+    }
+  ],
+  "heroQuests": [
+    {
+      "id": "hq_kaelen",
+      "hero": "kaelen",
+      "title": "The Zero-Day Fragment",
+      "rewardWeapon": "wpn_kaelen_awakened"
+    },
+    {
+      "id": "hq_sylphie",
+      "hero": "sylphie",
+      "title": "Tempest's Sovereign Roar",
+      "rewardWeapon": "wpn_sylphie_awakened"
+    },
+    {
+      "id": "hq_bram",
+      "hero": "bram",
+      "title": "The Unyielding Monolith",
+      "rewardWeapon": "wpn_bram_awakened"
+    },
+    {
+      "id": "hq_vespera",
+      "hero": "vespera",
+      "title": "Tears of the Void Gate",
+      "rewardWeapon": "wpn_vespera_awakened"
+    },
+    {
+      "id": "hq_tinker",
+      "hero": "tinker",
+      "title": "Gear of Perpetual Silence",
+      "rewardWeapon": "wpn_tinker_awakened"
+    },
+    {
+      "id": "hq_nyx",
+      "hero": "nyx",
+      "title": "Requiem of the Severed Shadow",
+      "rewardWeapon": "wpn_nyx_awakened"
+    }
+  ],
+  "campfireSkits": [],
+  "whisperingCorpses": [
+    {
+      "id": "corpse_01",
+      "x": 1850,
+      "y": 920,
+      "realm": "verdant_reach",
+      "hint": "The Great Bell tolling in the dark... It broke the sky. Do not trust Aurelius."
+    },
+    {
+      "id": "corpse_02",
+      "x": 3100,
+      "y": 1750,
+      "realm": "verdant_reach",
+      "hint": "Cracked stone hides treasures. Heavy steel or stone shatter can open them."
+    },
+    {
+      "id": "corpse_03",
+      "x": 7400,
+      "y": 4500,
+      "realm": "whispering_canopy",
+      "hint": "Look only for the shadow... Oberon's illusions have no earthly weight."
+    }
+  ]
+}

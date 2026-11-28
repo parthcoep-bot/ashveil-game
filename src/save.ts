@@ -2,11 +2,12 @@ import { BASE_SOUL_CORES, HEROES } from './heroes';
 import { ALL_RELICS } from './rpg/Inventory';
 import { GameSaveData, HeroId, SoulCore } from './types';
 
-const SAVE_KEY = 'aetheria_shattered_spire_save_v2';
+const SAVE_KEY = 'ashveil_save_v2';
+const LEGACY_SAVE_KEY = 'aetheria_shattered_spire_save_v2';
 
 export function loadGameSave(): GameSaveData {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
     if (raw) {
       const data: GameSaveData = JSON.parse(raw);
       if (data && data.version >= 1) {

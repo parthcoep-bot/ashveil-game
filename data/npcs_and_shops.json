@@ -1,0 +1,102 @@
+{
+  "npcs": [
+    {
+      "id": "npc_elder_veyra",
+      "name": "Elder Veyra",
+      "role": "Village Matron",
+      "realmId": "verdant_reach",
+      "x": 980,
+      "y": 780,
+      "dialogue": "Pilgrim of the Bell, the eastern portcullis awaits your resonance."
+    },
+    {
+      "id": "npc_master_kael",
+      "name": "Master Kael",
+      "role": "Blacksmith (Tempering +0..+5)",
+      "realmId": "verdant_reach",
+      "x": 1100,
+      "y": 650,
+      "dialogue": "Bring me Aether Shards. Steel without a tempered edge is mere scrap."
+    },
+    {
+      "id": "npc_priestess_saria",
+      "name": "Priestess Saria",
+      "role": "Chapel Healer & Guilt Absolution",
+      "realmId": "verdant_reach",
+      "x": 1220,
+      "y": 400,
+      "dialogue": "Kneel, wanderer. Let your Guilt and Soul Fractures be cleansed in the fountain."
+    },
+    {
+      "id": "npc_barnaby_keep",
+      "name": "Barnaby the Keep",
+      "role": "Tavern Host & Hearth Ale Refills",
+      "realmId": "verdant_reach",
+      "x": 1350,
+      "y": 820,
+      "dialogue": "A hot broth and cold ale to fortify your spirit."
+    },
+    {
+      "id": "npc_hermit_eldred",
+      "name": "Hermit Eldred",
+      "role": "Scroll Scholar & Lore Merchant",
+      "realmId": "verdant_reach",
+      "x": 2600,
+      "y": 950,
+      "dialogue": "The Wardens bleed only when struck by their opposing element."
+    },
+    {
+      "id": "npc_blind_beggar",
+      "name": "The Blind Beggar",
+      "role": "Secret Quest Giver",
+      "realmId": "sunken_bastion",
+      "x": 3400,
+      "y": 18200,
+      "dialogue": "Three shards for an old blind man... and the sightless art is yours."
+    },
+    {
+      "id": "npc_forge_brokk",
+      "name": "Forge-Master Brokk",
+      "role": "Master Smith (Tempering +6..+10)",
+      "realmId": "ignis_core",
+      "x": 14500,
+      "y": 19200,
+      "dialogue": "Only Chronos Gears can withstand the heat of the Sovereign Forge!"
+    },
+    {
+      "id": "npc_commander_thalira",
+      "name": "Commander Thalira",
+      "role": "Nerida Enclave Commander",
+      "realmId": "sunken_bastion",
+      "x": 5500,
+      "y": 16500,
+      "dialogue": "Hold the line against Charybdis! The tides yield only to Volt."
+    },
+    {
+      "id": "npc_chief_volt",
+      "name": "Chief Engineer Volt",
+      "role": "Airship Navigator",
+      "realmId": "chronos_sanctum",
+      "x": 18200,
+      "y": 8500,
+      "dialogue": "Ready for airship transit to the Shattered Spire, Commander."
+    }
+  ],
+  "altarTithes": [
+    {
+      "tier": 1,
+      "costShards": 5,
+      "reward": "Full MP restored upon resting at any Prie-Dieu Altar."
+    },
+    {
+      "tier": 2,
+      "costShards": 12,
+      "reward": "Unlocks Altar-to-Altar Fast Travel across all 10 Realms."
+    },
+    {
+      "tier": 3,
+      "costShards": 25,
+      "reward": "Auto-cleanses Guilt and repairs 1 Soul Fracture on rest."
+    }
+  ]
+}

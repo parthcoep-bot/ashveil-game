@@ -1,0 +1,87 @@
+// ============================================================================
+// AETHERIA: SHATTERED SPIRE — SHARED GAME CONSTANTS & BALANCE PARAMETERS
+// ============================================================================
+
+export const GAME_CONSTANTS = {
+  // Tick rates
+  SERVER_TICK_RATE_HZ: 20,
+  SERVER_TICK_MS: 50,
+  CLIENT_RENDER_RATE_HZ: 60,
+  REMOTE_INTERPOLATION_DELAY_MS: 100,
+
+  // Spatial AOI parameters
+  AOI_RADIUS_PX: 1600,
+  SPATIAL_CELL_SIZE_PX: 256,
+  MAX_PLAYERS_PER_SHARD: 100,
+  SHARD_SOFT_CAP: 80,
+
+  // Combat balance
+  INPUT_BUFFER_WINDOW_MS: 160,
+  PARRY_WINDOW_MS: 200,
+  PERFECT_PARRY_WINDOW_MS: 90,
+  RIPOSTE_DAMAGE_MULT: 2.8,
+  HITSTOP_PARRY_MS: 90,
+  HITSTOP_LIGHT_ATK_MS: 30,
+  HITSTOP_EXECUTION_MS: 200,
+  DODGE_IFRAMES_MS: 300,
+  DODGE_COOLDOWN_MS: 700,
+  BASE_STAMINA: 100,
+  STAMINA_REGEN_PER_SEC: 28,
+  DODGE_STAMINA_COST: 25,
+  POISE_REGEN_DELAY_MS: 2500,
+  POISE_REGEN_PER_SEC: 15,
+  EXECUTION_WINDOW_MS: 3500,
+
+  // Soul Integrity & Guilt
+  MAX_SOUL_INTEGRITY: 6,
+  SOUL_FRACTURE_HP_PENALTY: 0.15, // -15% max HP per lost bar
+  GUILT_EFFIGY_DESPAWN_MS: 3600000, // 1 hour
+
+  // Upgrade curve
+  MAX_WEAPON_TEMPER_LEVEL: 10,
+  DAMAGE_BONUS_PER_TEMPER_TIER: 0.12, // +12% per tier
+
+  // Co-op Scaling
+  BOSS_HP_SCALE_PER_PLAYER: 0.45,
+  BOSS_POISE_SCALE_PER_PLAYER: 0.30,
+  REVIVE_BLEEDOUT_TIME_MS: 15000,
+  REVIVE_INTERACT_TIME_MS: 2500,
+  REVIVE_HEALTH_PCT: 0.40,
+
+  // Flasks & Alchemy
+  BASE_MAX_FLASKS: 3,
+  UPGRADED_MAX_FLASKS: 6,
+  FLASK_HEAL_PCT: 0.45,
+
+  // Mount
+  MOUNT_SPEED_MULT: 2.15,
+
+  // Economy & Chat
+  CHAT_RATE_LIMIT_COUNT: 5,
+  CHAT_RATE_LIMIT_WINDOW_MS: 5000,
+  AUCTION_HOUSE_FEE_PCT: 0.05,
+  AUCTION_EXPIRY_HOURS: 48
+} as const;
+
+export const XP_CURVE: number[] = [
+  0,
+  100,   // Lv 2
+  250,   // Lv 3
+  450,   // Lv 4
+  700,   // Lv 5
+  1000,  // Lv 6
+  1400,  // Lv 7
+  1900,  // Lv 8
+  2500,  // Lv 9
+  3200,  // Lv 10
+  4000,  // Lv 11
+  5000,  // Lv 12
+  6200,  // Lv 13
+  7600,  // Lv 14
+  9200,  // Lv 15
+  11000, // Lv 16
+  13200, // Lv 17
+  15800, // Lv 18
+  18800, // Lv 19
+  22400  // Lv 20
+];

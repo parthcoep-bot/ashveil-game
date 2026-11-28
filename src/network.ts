@@ -11,6 +11,9 @@
 import { io, Socket } from 'socket.io-client';
 import Peer, { DataConnection } from 'peerjs';
 import { CoopVaultDef, HeroId, RallyBeacon, TacticalPing } from './types';
+import { NetSync } from './net/NetSync';
+
+const DEFAULT_WS_URL = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:3000';
 
 export interface LanInfo {
   lanIp: string;
@@ -29,6 +32,10 @@ export class NetworkManager {
   public localId: string = 'p_' + Math.random().toString(36).slice(2, 8);
   private lastSyncTime = 0;
 
+  // Senior Multiplayer Netcode Engine
+  public netSync: NetSync = NetSync.getInstance();
+  private pingHeartbeatTimer: any = null;
+
   // PeerJS WebRTC P2P Fallback
   public isPeerFallback = false;
   private peer: Peer | null = null;
@@ -38,6 +45,7 @@ export class NetworkManager {
   // Callbacks
   public onPlayerJoined?: (data: { id: string; name: string; heroId: HeroId; realmId?: string }) => void;
   public onPlayerLeft?: (data: { id: string }) => void;
+  public onHostMigrated?: (data: { previousHostId: string; newHostId: string; newHostName: string; roomCode: string; roster: any; isHost: boolean }) => void;
   public onWorldState?: (payload: any) => void;
   public onRemoteClientSync?: (data: { id: string; x: number; y: number; angle: number; anim: number; realmId?: string }) => void;
   public onRemoteAction?: (data: { id: string; act: string; angle: number; extra?: any }) => void;
@@ -75,7 +83,7 @@ export class NetworkManager {
 
     // Try LAN Socket.io first
     try {
-      this.socket = io(window.location.origin, {
+      this.socket = io(DEFAULT_WS_URL, {
         reconnection: false,
         timeout: 2500,
         transports: ['websocket', 'polling']
@@ -88,7 +96,9 @@ export class NetworkManager {
           if (res.success) {
             this.mode = 'host';
             this.roomCode = res.code;
+            this.netSync.telemetry.setTransport('socket');
             this.setupSocketListeners();
+            this.startPingHeartbeat();
             onReady(res.code);
           } else {
             this.startPeerHostFallback(code, playerName, heroId, onReady, onError);
@@ -122,7 +132,9 @@ export class NetworkManager {
 
       this.peer.on('open', (id) => {
         this.localId = id;
+        this.netSync.telemetry.setTransport('p2p');
         this.setupPeerHostListeners();
+        this.startPingHeartbeat();
         onReady(code);
       });
 
@@ -154,8 +166,8 @@ export class NetworkManager {
     const cleanCode = code.trim();
 
     try {
-      const connectUrl = targetUrl.startsWith('http') ? targetUrl : `http://${targetUrl}`;
-      this.socket = io(connectUrl, {
+      const baseUrl = targetUrl ? (targetUrl.startsWith('http') || targetUrl.startsWith('ws') ? targetUrl : `http://${targetUrl}`) : DEFAULT_WS_URL;
+      this.socket = io(baseUrl, {
         reconnection: false,
         timeout: 2500,
         transports: ['websocket', 'polling']
@@ -168,7 +180,9 @@ export class NetworkManager {
           if (res.success) {
             this.mode = 'client';
             this.roomCode = res.code;
+            this.netSync.telemetry.setTransport('socket');
             this.setupSocketListeners();
+            this.startPingHeartbeat();
             onSuccess();
           } else {
             this.startPeerJoinFallback(cleanCode, playerName, heroId, onSuccess, onError);
@@ -206,11 +220,13 @@ export class NetworkManager {
 
         conn.on('open', () => {
           this.clientPeerConn = conn;
+          this.netSync.telemetry.setTransport('p2p');
           conn.send({
             type: 'player_joined',
             data: { id: myId, name: playerName, heroId, realmId: 'realm_01_verdant_reach' }
           });
           this.setupPeerClientListeners(conn);
+          this.startPingHeartbeat();
           onSuccess();
         });
 
@@ -241,6 +257,16 @@ export class NetworkManager {
 
     this.socket.on('player_joined', (data) => this.onPlayerJoined?.(data));
     this.socket.on('player_left', (data) => this.onPlayerLeft?.(data));
+    this.socket.on('host_migrated', (data: any) => {
+      const isHost = (this.socket && data.newHostId === this.socket.id) || data.newHostId === this.localId;
+      if (isHost) {
+        this.mode = 'host';
+        this.onToast?.({ msg: '👑 The previous host disconnected. You are now the Room Host!', kind: 'success' });
+      } else {
+        this.onToast?.({ msg: `👑 Room Host migrated to ${data.newHostName}.`, kind: 'info' });
+      }
+      this.onHostMigrated?.({ ...data, isHost });
+    });
     this.socket.on('world_state', (payload) => this.onWorldState?.(payload));
     this.socket.on('remote_client_sync', (data) => this.onRemoteClientSync?.(data));
     this.socket.on('client_pos', (data) => this.onRemoteClientSync?.(data));
@@ -254,6 +280,17 @@ export class NetworkManager {
     this.socket.on('remote_rally_beacon', (data) => this.onRemoteRallyBeacon?.(data));
     this.socket.on('remote_starfall_overdrive', (data) => this.onRemoteStarfallOverdrive?.(data));
     this.socket.on('remote_coop_vault_sync', (data) => this.onRemoteCoopVaultSync?.(data));
+    this.socket.on('net:pong', (data: any) => {
+      if (data && data.t) {
+        this.netSync.telemetry.recordPing(Date.now() - data.t);
+      }
+    });
+    this.socket.on('disconnect', () => {
+      this.netSync.reconnect.triggerReconnection('Socket disconnected');
+    });
+    this.socket.on('connect_error', () => {
+      this.netSync.reconnect.triggerReconnection('Socket connection error');
+    });
   }
 
   private setupPeerHostListeners() {
@@ -269,6 +306,10 @@ export class NetworkManager {
           this.onPlayerJoined?.(packet.data);
           // Broadcast to other peers
           this.broadcastPeerPacket(packet, conn.peer);
+        } else if (packet.type === 'net:ping') {
+          conn.send({ type: 'net:pong', data: packet.data });
+        } else if (packet.type === 'net:pong' && packet.data?.t) {
+          this.netSync.telemetry.recordPing(Date.now() - packet.data.t);
         } else if (packet.type === 'client_sync') {
           this.onRemoteClientSync?.({ id: conn.peer, ...packet.data });
           this.broadcastPeerPacket({ type: 'remote_client_sync', data: { id: conn.peer, ...packet.data } }, conn.peer);
@@ -292,7 +333,17 @@ export class NetworkManager {
   private setupPeerClientListeners(conn: DataConnection) {
     conn.on('data', (packet: any) => {
       if (!packet || !packet.type) return;
+      if (packet.type === 'net:ping') {
+        conn.send({ type: 'net:pong', data: packet.data });
+        return;
+      } else if (packet.type === 'net:pong' && packet.data?.t) {
+        this.netSync.telemetry.recordPing(Date.now() - packet.data.t);
+        return;
+      }
       this.handleIncomingPeerEvent(packet.type, packet.data);
+    });
+    conn.on('close', () => {
+      this.netSync.reconnect.triggerReconnection('P2P Host connection closed');
     });
   }
 
@@ -426,8 +477,7 @@ export class NetworkManager {
   public getInviteLink(): string {
     if (!this.roomCode) return window.location.href;
     const base = window.location.origin + window.location.pathname;
-    const netParam = this.isPeerFallback ? 'p2p' : 'socket';
-    return `${base}?join=${encodeURIComponent(this.roomCode)}&net=${netParam}`;
+    return `${base}?room=${encodeURIComponent(this.roomCode)}`;
   }
 
   public hostGlobal(
@@ -478,5 +528,48 @@ export class NetworkManager {
       return this.mode === 'host' ? this.peerConnections.size > 0 : !!(this.clientPeerConn?.open);
     }
     return !!(this.socket && this.socket.connected);
+  }
+
+  public startPingHeartbeat() {
+    this.stopPingHeartbeat();
+    this.pingHeartbeatTimer = setInterval(() => {
+      const now = Date.now();
+      if (this.socket && this.socket.connected) {
+        this.socket.emit('net:ping', { t: now }, (res: any) => {
+          if (res && res.t) {
+            this.netSync.telemetry.recordPing(Date.now() - res.t);
+          }
+        });
+      } else if (this.isPeerFallback && this.clientPeerConn?.open) {
+        this.clientPeerConn.send({ type: 'net:ping', data: { t: now } });
+      }
+    }, 1500);
+  }
+
+  public stopPingHeartbeat() {
+    if (this.pingHeartbeatTimer) {
+      clearInterval(this.pingHeartbeatTimer);
+      this.pingHeartbeatTimer = null;
+    }
+  }
+
+  public disconnect() {
+    this.stopPingHeartbeat();
+    try {
+      if (this.socket) {
+        this.socket.disconnect();
+        this.socket = null;
+      }
+      if (this.peer) {
+        this.peer.destroy();
+        this.peer = null;
+      }
+      for (const c of this.peerConnections.values()) c.close();
+      this.peerConnections.clear();
+      this.clientPeerConn = null;
+    } catch {}
+    this.mode = 'solo';
+    this.roomCode = null;
+    this.netSync.telemetry.setTransport('solo');
   }
 }

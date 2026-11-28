@@ -20,6 +20,8 @@ import {
   swapActiveCore
 } from './heroes';
 import { LanInfo, NetworkManager } from './network';
+import { ReconnectionManager } from './net/NetSync';
+import { initGlitchFreeSafetyGuards, UnstuckSafetyGuard } from './guards/UnstuckAndSafetyGuards';
 import {
   buildAetheriaWorld,
   CAMPFIRE_SKITS,
@@ -516,9 +518,7 @@ net.onPlayerLeft = (data) => {
 net.onRemoteClientSync = (data) => {
   const p = state.players[data.id];
   if (p && !p.dead) {
-    p.x += (data.x - p.x) * 0.45;
-    p.y += (data.y - p.y) * 0.45;
-    p.angle = data.angle;
+    net.netSync.pushEntitySnapshot(data.id, data.x, data.y, data.angle, undefined, undefined, data.anim);
     p.anim = data.anim;
   }
 };
@@ -566,9 +566,7 @@ net.onWorldState = (payload) => {
     }
     const p = state.players[sp.id];
     if (sp.id !== net.localId) {
-      p.x += (sp.x - p.x) * 0.45;
-      p.y += (sp.y - p.y) * 0.45;
-      p.angle = sp.angle;
+      net.netSync.pushEntitySnapshot(sp.id, sp.x, sp.y, sp.angle, undefined, undefined, sp.anim, sp);
       Object.assign(p, {
         hp: sp.hp,
         maxHp: sp.maxHp,
@@ -584,6 +582,22 @@ net.onWorldState = (payload) => {
     } else if (p.dead && !sp.dead) {
       p.x = sp.x;
       p.y = sp.y;
+      net.netSync.movementPredictor.setPosition(sp.x, sp.y);
+      Object.assign(p, {
+        hp: sp.hp,
+        maxHp: sp.maxHp,
+        mp: sp.mp,
+        maxMp: sp.maxMp,
+        level: sp.level,
+        soulIntegrity: sp.soulIntegrity,
+        dead: sp.dead,
+        shield: sp.shield,
+        swingAnim: sp.swingAnim,
+        activeCoreIndex: sp.activeCoreIndex
+      });
+    } else {
+      // Soft server reconciliation (lerp corrections < 24px)
+      net.netSync.reconcileServerPosition(sp.x, sp.y);
       Object.assign(p, {
         hp: sp.hp,
         maxHp: sp.maxHp,
@@ -597,12 +611,20 @@ net.onWorldState = (payload) => {
         activeCoreIndex: sp.activeCoreIndex
       });
     }
-    // For local player in normal state, keep local authoritative values
   });
 
   Object.keys(state.players).forEach(id => {
-    if (!seen.has(id) && id !== net.localId) delete state.players[id];
+    if (!seen.has(id) && id !== net.localId) {
+      delete state.players[id];
+      net.netSync.entityBuffer.removeEntity(id);
+    }
   });
+
+  if (Array.isArray(payload.enemies)) {
+    for (const e of payload.enemies) {
+      net.netSync.pushEntitySnapshot(e.id, e.x, e.y, undefined, undefined, undefined, undefined, e);
+    }
+  }
 
   state.enemies = payload.enemies;
   state.projectiles = payload.projectiles;
@@ -636,6 +658,28 @@ function updateSimulation(dt: number) {
 
   const me = state.players[net.localId];
   if (!me) return;
+
+  // 100ms Entity Interpolation Buffer for remote players & enemies
+  const now = performance.now();
+  for (const p of Object.values(state.players)) {
+    if (p.id !== net.localId && !p.dead) {
+      const interpolated = net.netSync.getInterpolatedEntity(p.id, now);
+      if (interpolated) {
+        p.x = interpolated.x;
+        p.y = interpolated.y;
+        p.angle = interpolated.angle;
+      }
+    }
+  }
+  for (const e of state.enemies) {
+    if (!e.dead) {
+      const interpolated = net.netSync.getInterpolatedEntity(e.id, now);
+      if (interpolated) {
+        e.x = interpolated.x;
+        e.y = interpolated.y;
+      }
+    }
+  }
 
   // Local authoritative respawn check (prevents permanent 0 HP / death lock in all modes)
   if (me.dead) {
@@ -689,14 +733,100 @@ function updateSimulation(dt: number) {
 
     // 2. Check world chunk collision with axis-independent sliding
     const canWalk = (wx: number, wy: number) => !state.chunkManager.isColliding(wx, wy, me.radius || 18);
+    let finalX = me.x;
+    let finalY = me.y;
     if (canWalk(resolvedX, resolvedY)) {
-      me.x = resolvedX;
-      me.y = resolvedY;
+      finalX = resolvedX;
+      finalY = resolvedY;
     } else if (canWalk(resolvedX, me.y)) {
-      me.x = resolvedX;
+      finalX = resolvedX;
     } else if (canWalk(me.x, resolvedY)) {
-      me.y = resolvedY;
+      finalY = resolvedY;
     }
+
+    if (net.mode === 'client') {
+      const pred = net.netSync.predictMovement({
+        mx,
+        my,
+        sprint: im.isActionDown('dodge') || me.isMounted,
+        speed: spd,
+        dt,
+        angle: me.angle
+      }, (cx, cy, targetX, targetY) => {
+        let rx = targetX;
+        let ry = targetY;
+        if (state.storyDirector) {
+          const res = state.storyDirector.resolveWallCollision(rx, ry, me.radius || 18);
+          rx = res.x;
+          ry = res.y;
+        }
+        if (!canWalk(rx, ry)) {
+          if (canWalk(rx, cy)) ry = cy;
+          else if (canWalk(cx, ry)) rx = cx;
+          else { rx = cx; ry = cy; }
+        }
+        return { x: rx, y: ry };
+      });
+      me.x = pred.visualX;
+      me.y = pred.visualY;
+    } else {
+      me.x = finalX;
+      me.y = finalY;
+    }
+
+    // Automatic Unstuck Safety Guard
+    UnstuckSafetyGuard.getInstance().checkPlayer(me, dt, {
+      isColliding: (wx, wy, rad) => state.chunkManager.isColliding(wx, wy, rad || 18),
+      isWalkable: (wx, wy) => isPointOnWalkable(wx, wy, defeatedCount()),
+      getNearestShrine: (wx, wy) => {
+        let bestDist = Infinity;
+        let best: any = null;
+        for (const s of state.shrines) {
+          const d = Math.hypot(s.x - wx, s.y - wy);
+          if (d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+        return best || me.lastShrine || { x: 32000, y: 32000, name: 'Sanctum' };
+      },
+      spawnParticles: (px, py, color, count, speed, life) => {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = (Math.random() * 0.7 + 0.3) * speed;
+          state.particles.push({
+            x: px,
+            y: py,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life,
+            maxLife: life,
+            color,
+            size: 3
+          } as any);
+        }
+      },
+      playSound: (sfx) => Sound.play(sfx),
+      showToast: (msg, type) => showToast(msg, type === 'warn' || type === 'error' ? 'danger' : type === 'success' ? 'success' : 'info')
+    });
+
+    // Preserve player state across Wi-Fi reconnects
+    net.netSync.reconnect.preserveState({
+      realmId: state.chunkManager.currentRealmId,
+      x: me.x,
+      y: me.y,
+      angle: me.angle,
+      hp: me.hp,
+      maxHp: me.maxHp,
+      mp: me.mp,
+      maxMp: me.maxMp,
+      level: me.level,
+      soulIntegrity: me.soulIntegrity,
+      activeCoreIndex: me.activeCoreIndex,
+      inventory: save.inventoryItems,
+      roomCode: net.roomCode,
+      mode: net.mode
+    });
 
     // Shared Cartography Update (broadcast newly revealed 256px cells)
     const newlyRevealed = state.chunkManager.fogOfWar.updatePlayerVision(me.x, me.y, (me.skyFlareTimer || 0) > 0);
@@ -2914,6 +3044,7 @@ function gameLoop(now: number) {
   });
 
   InputManager.get().postUpdate();
+  net.netSync.update(dt, now);
   requestAnimationFrame(gameLoop);
 }
 
@@ -2923,14 +3054,90 @@ function gameLoop(now: number) {
 window.onload = async () => {
   renderHeroCards();
 
-  // Check URL params for 1-click ?join=xxxx auto-fill
+  // Non-intrusive auto-reconnection handler preserving Realm, HP, MP, and Inventory
+  net.netSync.reconnect = new ReconnectionManager({
+    onReconnectAttempt: async () => {
+      if (net.roomCode) {
+        try {
+          const me = state.players[net.localId];
+          await new Promise((res, rej) => {
+            net.joinSpire(net.roomCode!, me?.name || 'Pilgrim', me?.heroId || 'kaelen', 'auto', () => res(true), (err) => rej(err));
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    },
+    onReconnectSuccess: () => {
+      const cached = net.netSync.reconnect.getPreservedState();
+      if (cached) {
+        const me = state.players[net.localId];
+        if (me) {
+          me.hp = cached.hp;
+          me.maxHp = cached.maxHp;
+          me.mp = cached.mp;
+          me.maxMp = cached.maxMp;
+          me.level = cached.level;
+          me.soulIntegrity = cached.soulIntegrity;
+          me.activeCoreIndex = cached.activeCoreIndex;
+          if (cached.inventory) save.inventoryItems = cached.inventory;
+        }
+        showToast('✦ Connection Restored! Realm & Inventory Preserved. ✦', 'success');
+        updateHUD();
+      }
+    }
+  });
+
+  // Check URL params for 1-click ?room=xxxx or ?join=xxxx auto-fill
   const params = new URLSearchParams(window.location.search);
-  const joinParam = params.get('join');
+  const joinParam = params.get('room') || params.get('join');
   if (joinParam) {
     const codeInput = document.getElementById('joinCodeInput') as HTMLInputElement;
     if (codeInput) codeInput.value = joinParam;
     showToast(`Joining Spire ${joinParam} from invitation link!`, 'info');
   }
+
+  // Initialize Glitch-Free Safety Guards (Unstuck / Web Audio Unlocker / WebGL Error Boundary)
+  initGlitchFreeSafetyGuards({
+    getPlayer: () => state.players[net.localId] || null,
+    getContext: () => ({
+      isColliding: (wx, wy, rad) => state.chunkManager.isColliding(wx, wy, rad || 18),
+      isWalkable: (wx, wy) => isPointOnWalkable(wx, wy, defeatedCount()),
+      getNearestShrine: (wx, wy) => {
+        let bestDist = Infinity;
+        let best: any = null;
+        for (const s of state.shrines) {
+          const d = Math.hypot(s.x - wx, s.y - wy);
+          if (d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+        return best || state.players[net.localId]?.lastShrine || { x: 32000, y: 32000, name: 'Sanctum' };
+      },
+      spawnParticles: (px, py, color, count, speed, life) => {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = (Math.random() * 0.7 + 0.3) * speed;
+          state.particles.push({
+            x: px,
+            y: py,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life,
+            maxLife: life,
+            color,
+            size: 3
+          } as any);
+        }
+      },
+      playSound: (sfx) => Sound.play(sfx),
+      showToast: (msg, type) => showToast(msg, type === 'warn' || type === 'error' ? 'danger' : type === 'success' ? 'success' : 'info')
+    }),
+    showToast: (msg, type) => showToast(msg, type === 'warn' || type === 'error' ? 'danger' : type === 'success' ? 'success' : 'info')
+  });
 
   // Auto-detect LAN IP on start
   const info = await net.fetchLanInfo();

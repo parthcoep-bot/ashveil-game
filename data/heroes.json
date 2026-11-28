@@ -1,0 +1,260 @@
+[
+  {
+    "id": "kaelen",
+    "name": "Kaelen",
+    "title": "Spatial Duelist",
+    "icon": "⚔️",
+    "colors": {
+      "primary": "#121a2f",
+      "accent": "#00f0ff"
+    },
+    "element": "astral",
+    "skillElement": "gale",
+    "stats": {
+      "hp": 185,
+      "maxHp": 185,
+      "mp": 110,
+      "maxMp": 110,
+      "atk": 32,
+      "speed": 270,
+      "range": 96,
+      "poiseDmg": 20
+    },
+    "cooldowns": {
+      "atk": 0.28,
+      "skill": 4.2,
+      "ult": 13
+    },
+    "skillName": "Eclipse Sever",
+    "ultName": "Horizon Fracture",
+    "role": "Rift Cutter & Boss Stagger Finisher",
+    "coopTask": {
+      "id": "task_rift_cut",
+      "name": "Sever Cyan Rift Walls",
+      "bossJob": "Intercept boss dash clones with Beta Instinct slow-time."
+    },
+    "microPixelConfig": {
+      "width": 48,
+      "height": 56,
+      "weaponColor": "#00f0ff",
+      "capeColor": "#1e293b",
+      "armorColor": "#0f172a"
+    },
+    "sprite": "/assets/sprites/heroes/kaelen.webp"
+  },
+  {
+    "id": "sylphie",
+    "name": "Sylphie",
+    "title": "Sky-Strider",
+    "icon": "🏹",
+    "colors": {
+      "primary": "#143322",
+      "accent": "#4ade80"
+    },
+    "element": "gale",
+    "skillElement": "pyre",
+    "stats": {
+      "hp": 155,
+      "maxHp": 155,
+      "mp": 135,
+      "maxMp": 135,
+      "atk": 27,
+      "speed": 305,
+      "range": 480,
+      "poiseDmg": 14
+    },
+    "cooldowns": {
+      "atk": 0.22,
+      "skill": 3.8,
+      "ult": 11.5
+    },
+    "skillName": "Gale Flare",
+    "ultName": "Zephyr Tempest",
+    "role": "Long-Range Scout & Aerial Grounder",
+    "coopTask": {
+      "id": "task_aerial_shot",
+      "name": "Ground Airborne Targets",
+      "bossJob": "Snipe airborne dive-bomb bosses to crash-land them."
+    },
+    "microPixelConfig": {
+      "width": 48,
+      "height": 56,
+      "weaponColor": "#4ade80",
+      "capeColor": "#15803d",
+      "armorColor": "#14532d"
+    },
+    "sprite": "/assets/sprites/heroes/sylphie.webp"
+  },
+  {
+    "id": "bram",
+    "name": "Bram",
+    "title": "Iron Bastion",
+    "icon": "🛡️",
+    "colors": {
+      "primary": "#3b2f1e",
+      "accent": "#f59e0b"
+    },
+    "element": "terra",
+    "skillElement": "volt",
+    "stats": {
+      "hp": 260,
+      "maxHp": 260,
+      "mp": 85,
+      "maxMp": 85,
+      "atk": 26,
+      "speed": 235,
+      "range": 80,
+      "poiseDmg": 38
+    },
+    "cooldowns": {
+      "atk": 0.38,
+      "skill": 5.5,
+      "ult": 15
+    },
+    "skillName": "Aegis Slam",
+    "ultName": "Titan's Bulwark",
+    "role": "Heavy Vanguard & Shatter Enforcer",
+    "coopTask": {
+      "id": "task_wall_smash",
+      "name": "Shatter Heavy Cracked Fortifications",
+      "bossJob": "Hold aggro and absorb full-screen unparryable wipe mechanics with Aegis."
+    },
+    "microPixelConfig": {
+      "width": 56,
+      "height": 60,
+      "weaponColor": "#f59e0b",
+      "capeColor": "#78350f",
+      "armorColor": "#451a03"
+    },
+    "sprite": "/assets/sprites/heroes/bram.webp"
+  },
+  {
+    "id": "vespera",
+    "name": "Vespera",
+    "title": "Abyssal Occultist",
+    "icon": "🔮",
+    "colors": {
+      "primary": "#2a1538",
+      "accent": "#c084fc"
+    },
+    "element": "astral",
+    "skillElement": "tide",
+    "stats": {
+      "hp": 140,
+      "maxHp": 140,
+      "mp": 175,
+      "maxMp": 175,
+      "atk": 36,
+      "speed": 250,
+      "range": 380,
+      "poiseDmg": 16
+    },
+    "cooldowns": {
+      "atk": 0.35,
+      "skill": 4.8,
+      "ult": 14
+    },
+    "skillName": "Singularity Vortex",
+    "ultName": "Eclipse Nova",
+    "role": "Crowd Control & Status Amplification",
+    "coopTask": {
+      "id": "task_rift_purify",
+      "name": "Purify Cursed Totems",
+      "bossJob": "Group split add waves and debuff boss elemental defenses."
+    },
+    "microPixelConfig": {
+      "width": 48,
+      "height": 56,
+      "weaponColor": "#c084fc",
+      "capeColor": "#581c87",
+      "armorColor": "#3b0764"
+    },
+    "sprite": "/assets/sprites/heroes/vespera.webp"
+  },
+  {
+    "id": "tinker",
+    "name": "Tinker",
+    "title": "Chrono-Artisan",
+    "icon": "🔧",
+    "colors": {
+      "primary": "#182635",
+      "accent": "#38bdf8"
+    },
+    "element": "volt",
+    "skillElement": "terra",
+    "stats": {
+      "hp": 170,
+      "maxHp": 170,
+      "mp": 120,
+      "maxMp": 120,
+      "atk": 29,
+      "speed": 280,
+      "range": 240,
+      "poiseDmg": 24
+    },
+    "cooldowns": {
+      "atk": 0.25,
+      "skill": 4,
+      "ult": 12
+    },
+    "skillName": "Temporal Overclock",
+    "ultName": "Chrono Blitz",
+    "role": "Trap Specialist & Party Haste Buffer",
+    "coopTask": {
+      "id": "task_gear_repair",
+      "name": "Rewire Ancient Clockwork Relics",
+      "bossJob": "Deploy stasis traps to interrupt boss rage casts."
+    },
+    "microPixelConfig": {
+      "width": 48,
+      "height": 56,
+      "weaponColor": "#38bdf8",
+      "capeColor": "#0369a1",
+      "armorColor": "#082f49"
+    },
+    "sprite": "/assets/sprites/heroes/tinker.webp"
+  },
+  {
+    "id": "nyx",
+    "name": "Nyx",
+    "title": "Shadow Weeper",
+    "icon": "🗡️",
+    "colors": {
+      "primary": "#1f1418",
+      "accent": "#fb7185"
+    },
+    "element": "pyre",
+    "skillElement": "astral",
+    "stats": {
+      "hp": 160,
+      "maxHp": 160,
+      "mp": 125,
+      "maxMp": 125,
+      "atk": 35,
+      "speed": 310,
+      "range": 110,
+      "poiseDmg": 28
+    },
+    "cooldowns": {
+      "atk": 0.2,
+      "skill": 3.2,
+      "ult": 10.5
+    },
+    "skillName": "Crimson Flurry",
+    "ultName": "Executioner's Requiem",
+    "role": "Critical Striker & Execution Master",
+    "coopTask": {
+      "id": "task_shadow_step",
+      "name": "Bypass Laser Grids & Sensor Locks",
+      "bossJob": "Execute staggered bosses dealing double fatal execution damage."
+    },
+    "microPixelConfig": {
+      "width": 48,
+      "height": 56,
+      "weaponColor": "#fb7185",
+      "capeColor": "#881337",
+      "armorColor": "#4c0519"
+    },
+    "sprite": "/assets/sprites/heroes/nyx.webp"
+  }
+]

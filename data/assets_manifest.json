@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "manifestVersion": "1.0.0",
+    "game": "Aetheria: Shattered Spire",
+    "basePath": "/assets/",
+    "fallbackToProceduralIfMissing": true
+  },
+  "engineConfig": {
+    "renderer": {
+      "library": "pixi.js",
+      "maxMobileDpr": 1.5,
+      "antialias": true,
+      "bloomEnabled": true,
+      "dynamicLightingHalfRes": true
+    },
+    "audio": {
+      "library": "howler",
+      "musicCrossfadeMs": 1200,
+      "masterVolume": 0.85,
+      "musicVolume": 0.55,
+      "sfxVolume": 0.85,
+      "voiceVolume": 0.95,
+      "voiceGruntCooldownMs": 800
+    },
+    "mobileControls": {
+      "library": "nipplejs",
+      "mode": "dynamic",
+      "zoneColor": "#38bdf8",
+      "joystickSizePx": 110,
+      "autoAimRadiusPx": 460
+    }
+  },
+  "sprites": {
+    "heroes": {
+      "kaelen": {
+        "sheet": "sprites/heroes/kaelen.webp",
+        "frameSize": 64,
+        "palette": [
+          "#121a2f",
+          "#00f0ff"
+        ]
+      },
+      "sylphie": {
+        "sheet": "sprites/heroes/sylphie.webp",
+        "frameSize": 64,
+        "palette": [
+          "#f8fafc",
+          "#10b981"
+        ]
+      },
+      "bram": {
+        "sheet": "sprites/heroes/bram.webp",
+        "frameSize": 80,
+        "palette": [
+          "#78350f",
+          "#fbbf24"
+        ]
+      },
+      "vespera": {
+        "sheet": "sprites/heroes/vespera.webp",
+        "frameSize": 64,
+        "palette": [
+          "#3b0764",
+          "#fde047"
+        ]
+      },
+      "tinker": {
+        "sheet": "sprites/heroes/tinker.webp",
+        "frameSize": 64,
+        "palette": [
+          "#ea580c",
+          "#84cc16"
+        ]
+      },
+      "nyx": {
+        "sheet": "sprites/heroes/nyx.webp",
+        "frameSize": 64,
+        "palette": [
+          "#09090b",
+          "#dc2626"
+        ]
+      }
+    },
+    "particles": {
+      "spark": "sprites/particles/kenney_spark.webp",
+      "smoke": "sprites/particles/kenney_smoke.webp",
+      "slashRibbon": "sprites/particles/slash_ribbon.webp"
+    }
+  },
+  "uiIcons": {
+    "elements": {
+      "gale": {
+        "icon": "icons/skills/wind-slap.svg",
+        "tint": "#10b981"
+      },
+      "pyre": {
+        "icon": "icons/skills/fire-ring.svg",
+        "tint": "#f97316"
+      },
+      "tide": {
+        "icon": "icons/skills/water-splash.svg",
+        "tint": "#38bdf8"
+      },
+      "terra": {
+        "icon": "icons/skills/stone-pile.svg",
+        "tint": "#f59e0b"
+      },
+      "volt": {
+        "icon": "icons/skills/lightning-arc.svg",
+        "tint": "#84cc16"
+      },
+      "astral": {
+        "icon": "icons/skills/star-swirl.svg",
+        "tint": "#a855f7"
+      }
+    },
+    "inputPrompts": {
+      "Mouse0": "icons/inputs/mouse_left.webp",
+      "Mouse2": "icons/inputs/mouse_right.webp",
+      "Space": "icons/inputs/key_space.webp",
+      "KeyQ": "icons/inputs/key_q.webp",
+      "KeyE": "icons/inputs/key_e.webp",
+      "KeyF": "icons/inputs/key_f.webp",
+      "KeyX": "icons/inputs/key_x.webp"
+    }
+  },
+  "audio": {
+    "musicByRealm": {
+      "realm_01_verdant_reach": "audio/music/bgm_verdant.ogg",
+      "realm_02_whispering_canopy": "audio/music/bgm_canopy.ogg",
+      "realm_03_cinderfall_wastes": "audio/music/bgm_cinderfall.ogg",
+      "realm_04_sunken_sanctum": "audio/music/bgm_sanctum.ogg",
+      "realm_05_frostpeak_citadel": "audio/music/bgm_frostpeak.ogg",
+      "realm_06_clockwork_gearhart": "audio/music/bgm_gearhart.ogg",
+      "realm_07_aether_spire": "audio/music/bgm_spire.ogg",
+      "realm_08_sunken_catacombs": "audio/music/bgm_catacombs.ogg",
+      "realm_09_crimson_badlands": "audio/music/bgm_badlands.ogg",
+      "realm_10_astral_origin_core": "audio/music/bgm_origin_core.ogg"
+    },
+    "bossMusic": {
+      "standardWarden": "audio/music/bgm_boss_warden.ogg",
+      "finalAurelia": "audio/music/bgm_aurelia_finale.ogg"
+    },
+    "sfx": {
+      "swordSlash": "audio/sfx/sword_slash.ogg",
+      "perfectParry": "audio/sfx/parry_clang.ogg",
+      "poiseBreak": "audio/sfx/poise_shatter.ogg",
+      "brutalExecute": "audio/sfx/execution_boom.ogg",
+      "linkArtCutIn": "audio/sfx/link_art_chime.ogg",
+      "shrineActivate": "audio/sfx/shrine_chime.ogg",
+      "bossFelled": "audio/sfx/boss_felled_stinger.ogg"
+    },
+    "realHumanVoices": {
+      "policy": "Real human voice clips only (CC0 / CC-BY / Casting Call Club)",
+      "heroes": {
+        "kaelen": {
+          "parry": "audio/voices/kaelen/parry_01.ogg",
+          "ult": "audio/voices/kaelen/ult_horizon.ogg"
+        },
+        "sylphie": {
+          "parry": "audio/voices/sylphie/parry_01.ogg",
+          "ult": "audio/voices/sylphie/ult_feather.ogg"
+        },
+        "bram": {
+          "parry": "audio/voices/bram/parry_01.ogg",
+          "ult": "audio/voices/bram/ult_suplex.ogg"
+        },
+        "vespera": {
+          "parry": "audio/voices/vespera/parry_01.ogg",
+          "ult": "audio/voices/vespera/ult_starfall.ogg"
+        },
+        "tinker": {
+          "parry": "audio/voices/tinker/parry_01.ogg",
+          "ult": "audio/voices/tinker/ult_mecha.ogg"
+        },
+        "nyx": {
+          "parry": "audio/voices/nyx/parry_01.ogg",
+          "ult": "audio/voices/nyx/ult_crimson.ogg"
+        }
+      }
+    }
+  },
+  "tiledMapLoader": {
+    "chunkPattern": "maps/{realmId}_{chunkX}_{chunkY}.json",
+    "fallbackToProceduralChunk": true,
+    "layers": [
+      "ground",
+      "decor",
+      "collision",
+      "foreground"
+    ]
+  }
+}

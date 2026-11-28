@@ -43,6 +43,7 @@ export interface InteractableDef {
   h?: number;
   name?: string;
   label?: string;
+  prompt?: string;
   reward?: string;
   storyEvent?: string;
   unlocks?: string;
@@ -347,15 +348,38 @@ export class StoryDirector {
     return null;
   }
 
+  public isDialogueActive(): boolean {
+    return !!(this.activeDialogue && this.activeDialogue.active);
+  }
+
+  public isCameraPanning(): boolean {
+    return !!(this.cameraPan && this.cameraPan.active);
+  }
+
+  public pullLever(leverId: string): boolean {
+    if (this.pulledLevers.has(leverId)) return false;
+    this.pulledLevers.add(leverId);
+    return true;
+  }
+
+  public openChest(chestId: string): boolean {
+    if (this.openedChests.has(chestId)) return false;
+    this.openedChests.add(chestId);
+    return true;
+  }
+
   // Start story event dialogue & camera pan
   public triggerStoryEvent(
     eventId: string,
-    callbacks: {
+    callbacksOrHeroId?: string | {
       onArcCard?: (arc: string, title: string) => void;
       onToast?: (msg: string) => void;
       onGateUnlock?: (gateId: string) => void;
     }
   ) {
+    const callbacks = (typeof callbacksOrHeroId === 'object' && callbacksOrHeroId !== null)
+      ? callbacksOrHeroId
+      : {};
     const eventDef = (zoneDataset.storyline.events as Record<string, StoryEventDef>)[eventId];
     if (!eventDef) return;
 

@@ -29,6 +29,7 @@ export interface AnywhereNetCallbacks {
   onEvent?: (payload: any) => void;
   onWorldInteractSync?: (data: any) => void;
   onStatus?: (message: string, kind: 'info' | 'success' | 'danger') => void;
+  onHostMigrated?: (data: { previousHostId: string; newHostId: string; newHostName: string; isYou: boolean }) => void;
 }
 
 export class AnywhereNetworkManager {
@@ -83,7 +84,7 @@ export class AnywhereNetworkManager {
     inviteNet: string | null;
   }> {
     const params = new URLSearchParams(window.location.search);
-    const inviteCode = params.get('join');
+    const inviteCode = params.get('room') || params.get('join');
     const inviteNet = params.get('net');
 
     let lanInfo: any = null;
@@ -95,7 +96,7 @@ export class AnywhereNetworkManager {
       clearTimeout(timer);
       if (res.ok) {
         lanInfo = await res.json();
-        this.serverUrl = customCloudServerUrl || window.location.origin;
+        this.serverUrl = customCloudServerUrl || (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:3000';
       }
     } catch {
       lanInfo = null;
@@ -115,8 +116,7 @@ export class AnywhereNetworkManager {
   public getInviteLink(): string {
     if (!this.roomCode) return window.location.href;
     const base = window.location.origin + window.location.pathname;
-    const netParam = this.transport === 'peerjs' ? 'p2p' : 'socket';
-    return `${base}?join=${encodeURIComponent(this.roomCode)}&net=${netParam}`;
+    return `${base}?room=${encodeURIComponent(this.roomCode)}`;
   }
 
   /* ==========================================================================
@@ -390,6 +390,16 @@ export class AnywhereNetworkManager {
   private bindSocketListeners() {
     this.socket.on('player_joined', (p: any) => this.callbacks.onPlayerJoin?.(p));
     this.socket.on('player_left', (p: any) => this.callbacks.onPlayerLeave?.(p));
+    this.socket.on('host_migrated', (data: any) => {
+      const isYou = data.newHostId === this.localId || (this.socket && data.newHostId === this.socket.id);
+      if (isYou) {
+        this.role = 'host';
+        this.emitStatus('👑 The previous host disconnected. You are now the Room Host!', 'success');
+      } else {
+        this.emitStatus(`👑 Host migrated to ${data.newHostName}.`, 'info');
+      }
+      this.callbacks.onHostMigrated?.({ ...data, isYou });
+    });
     this.socket.on('world_state', (snap: any) => this.callbacks.onWorldState?.(snap));
     this.socket.on('client_pos', (pos: any) => this.callbacks.onClientPos?.(pos));
     this.socket.on('client_action', (act: any) => this.callbacks.onClientAction?.(act));
